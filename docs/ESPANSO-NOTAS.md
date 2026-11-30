@@ -382,6 +382,40 @@ O app grava o atalho pessoal sempre entre aspas duplas, então o problema só ex
 
 ---
 
+## P13. Formatação em matches `html` (Google Docs)
+
+**Resposta (VERIFICADO em 30/11/2026, Google Docs): negrito, itálico, sublinhado, tachado, cor, grifo, fonte, tamanho, listas e variáveis chegam, tanto pelo Espanso quanto pelo "Copiar texto".** Nada precisou de ajuste: a lista da decisão 4 dos Marcos 14 a 17 (`b i u s span ol ul li`; `color`, `background-color`, `font-family`, `font-size`) funciona inteira.
+
+**Como verifiquei:** numa cópia do motor em `%TEMP%` (roteiro do fim deste arquivo; `vendor\` intocado), com nove matches `html:` de `;fa` a `;fi`. O TextCDSP instalado foi fechado antes (P4) e a cópia foi apagada ao final. `espansod.exe match list -t` e `-j` listaram os nove (exit 0), o log não teve nenhum `ERROR` ou `WARN`, e o validador do projeto deu 9 snippets, 0 erros. Os atalhos foram digitados num documento novo do Google Docs. O "Copiar texto" foi reproduzido por um script Electron temporário (fora do git) que chama `areaTransferencia.escreverFormatado` com o html do caso f, colado com Ctrl+V.
+
+| Caso | Marcação testada | Espanso (Docs) | Copiar texto (Docs) | Bloco de Notas |
+|---|---|---|---|---|
+| a. negrito, itálico, sublinhado, tachado | `<b> <i> <u> <s>` | VERIFICADO: os quatro | NÃO VERIFICADO (não testado isolado) | NÃO VERIFICADO (só o `;ff`) |
+| b. cor do texto | `<span style="color:#c00000">` e `#0000ff` | VERIFICADO | VERIFICADO (azul, no 2º parágrafo) | NÃO VERIFICADO (só o `;ff`) |
+| c. grifo | `<span style="background-color:#ffff00">` e `#00ff00` | VERIFICADO | NÃO VERIFICADO (só dentro do caso f) | NÃO VERIFICADO (só o `;ff`) |
+| d. fonte | `font-family:'Times New Roman'`, `Courier New`, `Arial` | VERIFICADO: as três | VERIFICADO (Times e Courier New) | NÃO VERIFICADO (só o `;ff`) |
+| e. tamanho | `font-size:14pt` e `18pt` | VERIFICADO: os dois | VERIFICADO (14 pt e 18 pt) | NÃO VERIFICADO (só o `;ff`) |
+| f. tudo num mesmo `span` | cor + grifo + fonte + tamanho + `<b>` | VERIFICADO | VERIFICADO | VERIFICADO: texto puro |
+| g. listas | `<ol>` e `<ul>` com `<li>` | VERIFICADO | NÃO VERIFICADO | NÃO VERIFICADO |
+| h. formulário, campo dentro de `<b>` e de um `span` com cor | `{{form1.campo}}` | VERIFICADO | não se aplica | NÃO VERIFICADO |
+| i. variável `date` dentro do html | `{{data}}` em `<b>` e em `span` com cor | VERIFICADO | não se aplica | NÃO VERIFICADO |
+
+**Caracteres especiais num campo de formulário (caso h): VERIFICADO.** O texto `<teste> & "cia"` digitado no campo apareceu no Google Docs exatamente como digitado, em negrito (e, na segunda ocorrência, em azul). Não somem, não quebram o texto e não são tratados como tag. O resultado vem do relato do usuário ("tudo certo"). Isso vale para o que a pessoa digita no formulário. O html que o app grava (Marco 15 em diante) deve escapar `<`, `>` e `&` no texto ao serializar; isso é decisão de projeto, não foi testado aqui.
+
+**Word (VERIFICADO só com o `;ff`, por relato do usuário):** a formatação chegou, **menos o tamanho**. Sem importância para este projeto: o setor não usa o Word. A causa não foi investigada.
+
+**Bloco de Notas (VERIFICADO só com o `;ff`):** entrou como **texto puro**, sem tags. O motivo provável é que o Espanso põe o texto puro na área de transferência junto do html (dedução; não inspecionei a área de transferência).
+
+**Observações:**
+
+- `match list -j` mostra o conteúdo de um match `html:` sob a chave `"replace"`, com as tags. O JSON **não distingue** `html:` de `replace:`; só o que aparece ao digitar mostra a diferença.
+- Um `html:` em bloco dobrado (`>-`) junta as linhas com um espaço (visível no caso g: `...</p> <ol>...`). Não houve efeito visível no Google Docs.
+- **NÃO VERIFICADO:** itálico, sublinhado e tachado pelo "Copiar texto"; listas pelo "Copiar texto"; grifo isolado pelo "Copiar texto" (foi verificado dentro do caso f); outros programas além do Google Docs, do Bloco de Notas e do Word (o PJe, por exemplo); o `Inserir` (usa o mesmo caminho do "Copiar texto", mas não foi exercitado, e só passa a aceitar html no Marco 15).
+
+**Conclusão para os Marcos 15 a 17:** a lista de estilos permitidos da decisão 4 pode ser adotada sem corte. Nenhum motivo para parar antes do Marco 15.
+
+---
+
 ## Roteiro de teste manual (a partir do zero)
 
 Use uma **cópia**, para não sujar `vendor\`: qualquer comando rodado de dentro de `vendor\` (até `service status`) grava log e pastas em `.espanso\` e `.espanso-runtime\`. Se isso acontecer, apague `vendor\` e rode `npm run baixar-espanso`. Não funciona com outro Espanso rodando (feche o instalado, se houver).

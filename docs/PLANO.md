@@ -58,11 +58,11 @@ Cada prompt depende destas escolhas. Se mudar alguma, ajuste também o `CLAUDE.m
 ## Como usar cada prompt
 
 1. Abra uma sessão nova do Claude Code na pasta do projeto e troque o modelo com `/model sonnet`.
-2. **Nos marcos 3 a 14**, ative o *plan mode* (Shift+Tab) antes de colar o prompt. Leia o plano que o Sonnet propõe e aprove só se ele bater com os critérios de aceite. É aqui que se evita retrabalho.
+2. **Nos marcos 3 a 18**, ative o *plan mode* (Shift+Tab) antes de colar o prompt. Leia o plano que o Sonnet propõe e aprove só se ele bater com os critérios de aceite. É aqui que se evita retrabalho.
 3. Cole o prompt do marco **inteiro**.
 4. Ao final, confira você mesmo os **critérios de aceite**. Se algum falhar, use o *prompt de correção* no fim deste documento, **na mesma sessão**.
 5. Com tudo aprovado, rode `git push`. O Sonnet faz o commit, mas não o push.
-6. (Opcional) Numa sessão com Opus, rode `/code-review` antes do push nos marcos 3, 4, 6, 10, 12 e 13.
+6. (Opcional) Numa sessão com Opus, rode `/code-review` antes do push nos marcos 3, 4, 6, 10, 12, 13, 15, 16 e 17.
 
 Se o Sonnet relatar que um fato contradiz o plano, **não improvise**. Por exemplo, se o Espanso portable não puder mudar de pasta. Traga o relatório para uma sessão com Opus e ajuste o plano primeiro.
 
@@ -704,7 +704,7 @@ Commit: "Marco 12: inserir snippet de texto na caixa de texto ativa"
 
 ---
 
-## Marcos 13 e 14: atualizações pelo GitHub Releases
+## Marcos 13 e 18: atualizações pelo GitHub Releases
 
 ### Decisões já tomadas (30/11/2026)
 
@@ -723,7 +723,7 @@ Commit: "Marco 12: inserir snippet de texto na caixa de texto ativa"
 ## Marco 13: botão "Analisar" e atualização pelo GitHub Releases
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 13 e 14: decisões já tomadas") e o src/main/atualizacao.js inteiro. Execute o MARCO 13.
+Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 13 e 18: decisões já tomadas") e o src/main/atualizacao.js inteiro. Execute o MARCO 13.
 
 Objetivo: as Configurações ganham a seção "Atualizações". O botão "Analisar" consulta o último Release do GitHub (repositório público akauanmb/TextCDSP), diz se há versão nova e, se houver, o botão "Instalar" baixa o instalador, confere o sha256 e o executa, reaproveitando o fluxo do Marco 7. Nenhuma dependência nova: use o net.fetch do Electron.
 
@@ -787,8 +787,8 @@ Fora do escopo:
 - token do GitHub;
 - assinatura digital do .exe;
 - GitHub Actions;
-- publicar um Release (isso é o Marco 14);
-- mudar a versão do package.json (Marco 14).
+- publicar um Release (isso é o Marco 18);
+- mudar a versão do package.json (Marco 18).
 
 Critérios de aceite:
 - npm test passa.
@@ -803,10 +803,233 @@ Commit: "Marco 13: botão Analisar e atualização pelo GitHub Releases"
 
 ---
 
-## Marco 14: primeira publicação no GitHub e teste de ponta a ponta
+## Marcos 14 a 17: textos formatados (cor, grifo, fonte e tamanho)
+
+**Ordem:** os Marcos 14 a 17 vêm **antes** do Marco 18 (a publicação da 0.2.0). Assim, a versão que precisa ser instalada à mão em cada máquina já sai com a formatação.
+
+### Decisões já tomadas (30/11/2026)
+
+1. **O que a formatação precisa ter:** negrito, cor e grifo, como no Text Blaze, e também fonte e tamanho. Itálico, sublinhado e listas continuam valendo, como já previa o Marco 8. O destino principal é o **Google Docs**. O texto puro vai sempre junto, para os programas que não aceitam formatação.
+2. **A formatação do Text Blaze não pode ser recuperada de forma automática.** O JSON usado em 27/11 foi montado à mão e só tem texto. A recuperação é manual, pelo editor dos oficiais (Marco 17): copiar o trecho formatado no painel do Text Blaze e colar no editor, que guarda o que está na lista permitida e descarta o resto.
+3. **Formato de gravação: `html:` do Espanso**, só com o que está na lista permitida. Novos snippets formatados não usam `markdown:`; os que já existem continuam aceitos.
+4. **Lista permitida**, única, em `src/shared/formatacao.js`:
+   - tags `p`, `br`, `b`, `i`, `u`, `s`, `span`, `ol`, `ul` e `li` (`strong` vira `b` e `em` vira `i` ao limpar);
+   - atributo, só `style` e só no `span`;
+   - estilos: `color` e `background-color` (grifo), sempre como `#rrggbb`; `font-family`, só da lista de fontes; `font-size`, só da lista de tamanhos, em `pt`.
+5. **Fontes:** Arial, Times New Roman, Calibri, Verdana e Courier New. **Tamanhos:** 10, 11, 12, 14, 16 e 18 pt.
+6. **Atalhos pessoais podem ser formatados** (Marco 16). Sem formatação, continuam gravados como `replace:`; com formatação, como `html:`. O `CLAUDE.md` deixa de dizer "texto simples".
+7. **O "Inserir" passa a aceitar snippets formatados sem campos** (Marco 15). Revê a decisão 4 dos Marcos 9 a 12.
+8. **Oficiais editáveis só com "Modo administrador"** (Marco 17), opção que hoje é só guardada. O editor grava numa **pasta de trabalho** escolhida nas Configurações: no computador de quem mantém os oficiais, a pasta `snippets-oficiais/` do projeto. Nunca grava dentro do programa instalado. A mudança chega às máquinas com um instalador novo (roteiro do Marco 18).
+9. **Segurança da janela:** a página nunca usa `innerHTML` (nem `outerHTML`, `insertAdjacentHTML` ou `document.write`) com texto de snippet. A prévia e o editor montam os elementos um a um e aplicam os estilos por `elemento.style` (CSSOM). A Content-Security-Policy continua com `style-src 'self'`, **sem `'unsafe-inline'`**.
+10. **Antes de qualquer código, o Marco 14 verifica no Espanso real** se a formatação chega ao Google Docs. Se fonte, tamanho, cor ou grifo não chegarem, **pare** e traga o resultado para uma sessão com Opus antes do Marco 15.
+
+---
+
+## Marco 14: formatação no Espanso real (só verificação)
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 13 e 14: decisões já tomadas") e o scripts/publicar.js. Execute o MARCO 14. O Marco 13 precisa estar concluído.
+Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 14 a 17: decisões já tomadas") e o docs/ESPANSO-NOTAS.md inteiro (principalmente o roteiro de teste manual do fim e a P12). Execute o MARCO 14.
+
+Objetivo: descobrir, no Espanso real e no Google Docs, o que acontece com cada tipo de formatação em um match `html:`. Este marco NÃO altera o código do app.
+
+Entregas:
+1. Numa CÓPIA do motor (roteiro do fim do ESPANSO-NOTAS.md; nunca dentro de vendor\), um arquivo de teste com um match `html:` para cada caso. Use atalhos ;fa a ;fi:
+   a. negrito, itálico, sublinhado e tachado (<b>, <i>, <u>, <s>);
+   b. cor do texto: <span style="color:#c00000">;
+   c. grifo: <span style="background-color:#ffff00">;
+   d. fonte: <span style="font-family:'Times New Roman'"> e <span style="font-family:Courier New">;
+   e. tamanho: <span style="font-size:14pt"> e <span style="font-size:18pt">;
+   f. tudo junto num mesmo span (cor + grifo + fonte + tamanho + negrito);
+   g. listas <ol> e <ul> com <li>;
+   h. html com um formulário (var form, um campo) e o campo dentro de um <b>. Ao expandir, digite no campo: <teste> & "cia";
+   i. html com uma variável date.
+2. Rode `espansod.exe match list -j` na cópia e confira que os nove atalhos carregaram (VERIFICADO).
+3. Peça ao usuário para digitar cada atalho num documento novo do Google Docs e informar, caso a caso, o que se manteve. Peça também o teste de ;ff no Word (se houver) e no Bloco de Notas (deve sair texto puro).
+4. Teste do "Copiar texto": um script Electron temporário, fora do git, que grava com areaTransferencia.escreverFormatado o mesmo HTML do caso f. O usuário cola no Google Docs e informa o resultado.
+5. docs/ESPANSO-NOTAS.md, nova pergunta "P13. Formatação em matches html (Google Docs)":
+   - uma tabela com os casos a a i, as colunas "Espanso (Docs)", "Copiar texto (Docs)" e "Bloco de Notas", e VERIFICADO / NÃO VERIFICADO em cada linha;
+   - o que acontece com <, & e " digitados num campo de formulário dentro do html: aparecem certos, somem ou quebram o texto?
+   - a conclusão: quais estilos da lista da decisão 4 funcionam pelos dois caminhos.
+6. snippets/exemplos.yml: acrescente um exemplo `html:` com cor, grifo, fonte e tamanho, só com o que funcionou. `npm run validar -- snippets` continua com 0 erros.
+
+Fora do escopo: qualquer alteração em src/; módulo de formatação; editor.
+
+Critérios de aceite:
+- npm test passa (nada em src/ mudou).
+- A P13 tem a tabela completa, com a confirmação do usuário em cada caso do Google Docs.
+- Se algum dos itens cor, grifo, fonte ou tamanho NÃO funcionar pelo Espanso, a resposta final diz isso em destaque e recomenda parar antes do Marco 15.
+
+Commit: "Marco 14: formatação no Espanso verificada (P13)"
+````
+
+---
+
+## Marco 15: formatação segura no validador, na Biblioteca e no Inserir
+
+````text
+Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 14 a 17: decisões já tomadas") e a P13 do docs/ESPANSO-NOTAS.md. Execute o MARCO 15. O Marco 14 precisa estar concluído; respeite o que a P13 concluiu.
+
+Objetivo: uma lista única do que é permitido em snippets formatados, aplicada pelo validador. A Biblioteca passa a mostrar a prévia formatada, e o "Inserir" aceita snippets formatados sem campos.
+
+Entregas:
+1. src/shared/formatacao.js (novo, puro: sem DOM, sem fs, sem electron). Carregável também pela página, no mesmo padrão de src/shared/inserir.js (module.exports quando houver `module`; senão, um objeto global):
+   - FONTES = ['Arial', 'Times New Roman', 'Calibri', 'Verdana', 'Courier New'] e TAMANHOS_PT = [10, 11, 12, 14, 16, 18]. São as únicas cópias dessas listas;
+   - analisarHtml(html): árvore simples { tipo: 'elemento', tag, estilo: {}, filhos } | { tipo: 'texto', valor }, com um tokenizador próprio. Entende as entidades &amp; &lt; &gt; &quot; &#39; &nbsp; e as numéricas. Nunca lança erro com HTML malformado;
+   - limparHtml(html) -> { html, removidos: [...] }:
+     - mantém só a lista da decisão 4;
+     - strong vira b, em vira i;
+     - de uma tag desconhecida, tira a tag e mantém o texto. Exceção: script, style, iframe, object, template e head saem COM o conteúdo;
+     - tira todos os atributos, exceto o style do span;
+     - normaliza cores (rgb(), rgba() opaco, #rgb e os nomes básicos) para #rrggbb;
+     - font-family: fica a primeira fonte da lista, sem diferenciar maiúsculas e aspas; se nenhuma estiver na lista, a propriedade sai;
+     - font-size: px vira pt (×0,75) e vai para o tamanho da lista mais próximo;
+     - um span sem estilo some, e o texto dele fica;
+     - {{variavel}} e {{form1.campo}} ficam intactos;
+   - conferirHtml(html) -> lista de problemas (tag, atributo ou estilo fora da lista), para o validador;
+   - serializarArvore(arvore) -> HTML, escapando o texto (& < > ").
+   - Mova para cá o htmlParaTexto do validador, e o validador passa a importá-lo daqui, sem mudar o comportamento.
+2. src/shared/validador.js: regra nova `html-nao-permitido` (erro) para saídas `html:` com algo fora da lista. A mensagem cita a tag ou o estilo e a lista permitida. Vale para oficiais e pessoais. `markdown:` continua como está.
+3. Prévia formatada na Biblioteca:
+   - para snippets do tipo "formatado", src/main/biblioteca.js manda, junto do preview em texto, a árvore de limparHtml (campo previewFormatado), cortada no mesmo tamanho da prévia;
+   - a página monta os elementos com createElement, textContent e elemento.style.setProperty, só para propriedades da lista (confira de novo na página com formatacao.js). Nunca use innerHTML.
+4. Inserir com formatação:
+   - src/shared/inserir.js: um snippet formatado SEM variáveis pode ser inserido;
+   - src/main/inserir.js: o pedido aceita `html` opcional. Com html, grava com area.escreverFormatado({ texto, html }); a conferência antes de restaurar a área de transferência continua pelo texto puro;
+   - janelaPrincipal.js (biblioteca:inserir) e src/main/biblioteca.js (prepararInsercao) passam o html.
+5. Testes:
+   - test/formatacao.test.js:
+     - tokenizador e entidades;
+     - script e style removidos com o conteúdo;
+     - strong vira b; rgb() vira hex; px vira pt;
+     - fonte fora da lista removida; atributo onclick e href removidos;
+     - {{campo}} preservado; HTML malformado não lança;
+     - limparHtml(limparHtml(x)) é igual a limparHtml(x);
+   - validador: html-nao-permitido com <script>, <img>, style="position:absolute" e font-family fora da lista; html válido com cor, grifo, fonte e tamanho passa;
+   - inserir: formatado sem variáveis pode ser inserido, com variáveis não pode; com html, escreverFormatado é chamado;
+   - test/principal.test.js: nenhum arquivo de src/renderer usa innerHTML, outerHTML, insertAdjacentHTML ou document.write; a CSP continua sem 'unsafe-inline'.
+6. Documentação: CLAUDE.md, seção Snippets: "formatados usam `html:` só com a lista de src/shared/formatacao.js". Na Trilha C deste PLANO.md, troque a linha sobre html pela mesma regra.
+
+Fora do escopo: editor de formatação (Marco 16); atalhos pessoais formatados (Marco 16); editar oficiais (Marco 17); converter os oficiais existentes.
+
+Critérios de aceite:
+- npm test passa.
+- npm run validar -- snippets: 0 erros.
+- Pasta temporária com um html que tenha <script> e outra com style="position:absolute": npm run validar sai com código 1 e mostra html-nao-permitido.
+- npm start: na Biblioteca, o exemplo formatado de snippets/exemplos.yml mostra a prévia com negrito. Para testar cor, grifo, fonte e tamanho, use um arquivo temporário zz-teste-formatacao.yml em snippets-oficiais/ (arquivos iniciados por "_" são ignorados) e apague-o no fim.
+- O console da janela (DevTools) não mostra nenhum erro de Content-Security-Policy.
+- "Inserir" de um formatado sem campos, num documento do Google Docs, mantém a formatação (o usuário confirma).
+
+Commit: "Marco 15: formatação segura (validador, prévia e Inserir)"
+````
+
+---
+
+## Marco 16: editor de formatação e atalhos pessoais formatados
+
+````text
+Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 14 a 17: decisões já tomadas"), src/shared/formatacao.js, src/shared/pessoais.js e src/renderer/principal/biblioteca.js. Execute o MARCO 16. O Marco 15 precisa estar concluído.
+
+Objetivo: um editor de texto formatado, reutilizável e sem framework, usado no formulário de atalhos pessoais da Biblioteca. O Marco 17 usa o mesmo editor para os oficiais.
+
+Entregas:
+1. src/renderer/principal/editor.js (novo): criarEditor(contêiner) -> { obterHtml(), obterTexto(), definirHtml(html), definirTexto(texto), estaVazio(), aoMudar(fn) }.
+   - Área contenteditable com uma barra de botões (cada um com aria-label e title em português):
+     - Negrito, Itálico e Sublinhado, também por Ctrl+B, Ctrl+I e Ctrl+U;
+     - Cor do texto: uma paleta fixa de 8 cores, mais "Automática";
+     - Grifo: uma paleta fixa de 6 cores, mais "Sem grifo";
+     - Fonte e Tamanho: listas de seleção com FONTES e TAMANHOS_PT de formatacao.js;
+     - Lista numerada, Lista com marcadores e Limpar formatação.
+   - Aplicar estilo: envolva a seleção em <span> e aplique o estilo por elemento.style (CSSOM). Não use document.execCommand, que está obsoleto e grava atributos style que a CSP bloqueia. Se algo exigir execCommand, explique na resposta e confira que não aparece erro de CSP.
+   - Colar: intercepte o evento paste. Leia text/html (se não houver, text/plain), passe por limparHtml e insira os nós montados com createElement e textContent (o mesmo montador da prévia do Marco 15). Nunca use innerHTML.
+   - obterHtml(): percorre o DOM do editor, monta a árvore, chama serializarArvore e limparHtml. É o único caminho de saída do editor.
+   - O texto {{...}} digitado ou colado fica intacto.
+2. Atalhos pessoais formatados:
+   - o campo "Texto" do formulário vira o editor;
+   - ao salvar SEM nenhuma formatação, grava `replace:` (como hoje); COM formatação, grava `html:`;
+   - ao editar um pessoal existente, o editor abre com a formatação dele;
+   - src/shared/pessoais.js: validarCamposPessoais aceita { texto } ou { html }. aplicarAlteracaoPessoal grava `html:` e tira o `replace:`, ou o contrário, preservando trigger, label, comentários e os outros matches;
+   - src/main/biblioteca.js (salvarPessoal) passa o html recebido da página por limparHtml antes de gravar. O processo principal não confia na página.
+3. CLAUDE.md: "(texto simples)" na regra dos pessoais passa a ser "(texto simples ou formatado, com a lista de src/shared/formatacao.js)". Atualize também o texto de ajuda da Biblioteca que diz que pessoais não têm formatação.
+4. Testes:
+   - pessoais: html grava html:; sem formatação grava replace:; a troca entre um e outro preserva o resto do arquivo; html com <script> chega limpo; um pessoal.yml editado à mão continua lido;
+   - test/principal.test.js: editor.js carregado na página; nenhum execCommand (ou, se usado, a justificativa no código).
+
+Fora do escopo: editar oficiais (Marco 17); imagens, links, tabelas, alinhamento, cores livres (fora da paleta).
+
+Critérios de aceite:
+- npm test passa.
+- Criar um pessoal com cada formatação (negrito, cor, grifo, Times New Roman, 14 pt), digitar o atalho no Google Docs: a formatação aparece (o usuário confirma).
+- Um pessoal sem formatação continua gravado como replace: no pessoal.yml.
+- Copiar do Google Docs um trecho com negrito, cor e grifo e colar no editor: a formatação fica. Colar de uma página com imagem e link: o texto fica, e a imagem e o link somem.
+- O console da janela não mostra nenhum erro de Content-Security-Policy.
+
+Commit: "Marco 16: editor de formatação e atalhos pessoais formatados"
+````
+
+---
+
+## Marco 17: editor dos snippets oficiais (modo administrador)
+
+````text
+Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 14 a 17: decisões já tomadas"), a P12 e a P13 do docs/ESPANSO-NOTAS.md, src/shared/pessoais.js e scripts/converter-textblaze.js (gerarYamlConferido). Execute o MARCO 17. O Marco 16 precisa estar concluído.
+
+Objetivo: com "Modo administrador" ligado, quem mantém os oficiais edita o texto e a formatação deles pela Biblioteca, gravando na pasta de trabalho, que no computador de quem mantém é snippets-oficiais/ do projeto. É assim que a formatação do Text Blaze é recuperada: copiar no painel do Text Blaze e colar no editor.
+
+Entregas:
+1. Configurações:
+   - nova chave pastaOficiaisTrabalho (texto, padrão vazio) em src/main/config.js;
+   - com "Modo administrador" marcado, aparece o campo "Pasta de trabalho dos snippets oficiais" e o botão "Selecionar pasta...";
+   - a ajuda "O modo administrador ainda não tem efeito" sai.
+   - ATENÇÃO: os testes da pasta compartilhada desativada proíbem no HTML ativo os ids fonte, escolher, testar e resultado-teste e o texto "Escolher...". Use ids e textos próprios (por exemplo, pasta-trabalho e selecionar-pasta-trabalho).
+2. Biblioteca em modo administrador, com a pasta configurada:
+   - cada oficial ganha o botão "Editar". Ele abre um formulário com Nome (label), Atalho (trigger) e o editor do Marco 16 com o texto do snippet, lido da PASTA DE TRABALHO (pelo arquivo e pelo trigger). Se o snippet não estiver lá, mostre uma mensagem clara.
+   - Um oficial `replace:` abre com cada linha como um parágrafo. Se for gravado sem formatação, volta a ser `replace:` com o mesmo texto: abrir e salvar sem mexer não muda o arquivo.
+   - Campos, escolhas e datas: o bloco `vars` do match não é alterado, e os {{...}} do texto ficam intactos. Se a pessoa apagar um {{...}} que o snippet usa, ou criar um que não existe, o validador recusa e nada é gravado.
+3. Gravação:
+   - src/shared/oficiais.js (novo, puro): aplicarAlteracaoOficial(conteudoYaml, { arquivo, triggerOriginal, trigger, label, texto | html }). Usa a API Document do yaml, como pessoais.js. Altera só aquele match e preserva comentários, a ordem e os outros matches;
+   - src/main/oficiais.js (novo): lê a pasta de trabalho e aplica a alteração em memória. Antes de gravar, valida a pasta inteira com validarBiblioteca; com algum erro, não grava e devolve os problemas. Grava de forma atômica (arquivo temporário e renomear). Confere por ida e volta (o YAML gravado, lido de novo, dá o mesmo match) e respeita a P12: nenhum bloco literal começa por espaço ou TAB;
+   - grava só dentro da pasta de trabalho (path.resolve e conferência de prefixo) e só em arquivos .yml que já existem lá. Nunca em resources\ nem em %APPDATA%\TextCDSP\engine;
+   - novos canais IPC (oficial:ler, oficial:salvar, config:escolher-pasta-trabalho), todos por somenteDaJanela. O processo principal recusa oficial:* quando modoAdmin estiver desligado na configuração gravada; não confia na página.
+4. Depois de gravar, a mensagem diz onde gravou e o que falta para chegar às máquinas: "npm run dist e publicar uma versão nova (Marco 18)". Se a pasta de trabalho for a mesma de onde o app lê os oficiais (em desenvolvimento, snippets-oficiais/), a sincronização aplica na hora, e a Biblioteca mostra o texto novo.
+5. Roteiro "Recuperar a formatação do Text Blaze", em docs/INSTALACAO.md:
+   - abrir o snippet no painel do Text Blaze, selecionar o texto formatado e copiar;
+   - no TextCDSP, com o modo administrador, clicar em Editar no oficial correspondente;
+   - se o snippet NÃO tiver campos, colar no lugar do texto inteiro;
+   - se TIVER campos, não substituir tudo, porque os campos do Text Blaze chegam como texto comum. Aplicar a formatação sobre o texto que já está no editor ou colar trecho a trecho entre os {{...}};
+   - conferir a prévia e gravar.
+6. Testes:
+   - test/oficiais.test.js:
+     - altera só o match pedido; preserva comentários e os outros matches;
+     - vars intactas;
+     - replace sem mudança fica idêntico; replace vira html quando há formatação;
+     - trigger duplicado recusado; {{campo}} apagado recusado;
+     - texto começando por TAB não vira bloco literal (P12);
+   - config: pastaOficiaisTrabalho;
+   - test/principal.test.js: a lista de canais inclui os novos.
+
+Fora do escopo: criar, excluir ou mover oficiais; editar o bloco vars (campos, escolhas, datas) pela interface; publicar (Marco 18).
+
+Critérios de aceite:
+- npm test passa.
+- Modo administrador desligado: nenhum botão "Editar" nos oficiais, e oficial:salvar é recusado pelo processo principal.
+- Numa CÓPIA da pasta snippets-oficiais configurada como pasta de trabalho:
+  - editar um oficial com formulário, aplicar cor e grifo num trecho e gravar. Só aquele match muda (compare a cópia com o original);
+  - npm run validar -- <cópia> dá 0 erros;
+  - o Espanso real carrega o mesmo número de atalhos (match list -t, P12);
+  - no Google Docs, o atalho expande com a cor, o grifo e o campo funcionando (o usuário confirma).
+- Abrir e salvar um oficial sem mexer não muda o arquivo.
+- Uma edição que quebra a validação não grava nada e mostra o motivo.
+- Colar no editor um snippet sem campos copiado do painel do Text Blaze mantém negrito, cor e grifo (o usuário confirma).
+
+Commit: "Marco 17: editor dos snippets oficiais (modo administrador)"
+````
+
+---
+
+## Marco 18: primeira publicação no GitHub e teste de ponta a ponta
+
+````text
+Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 13 e 18: decisões já tomadas") e o scripts/publicar.js. Execute o MARCO 18. Os Marcos 13 a 17 precisam estar concluídos.
 
 Objetivo: documentar e testar o roteiro de publicação de uma versão nova pelo GitHub Releases, e publicar a 0.2.0, a primeira versão com o botão Analisar.
 
@@ -844,7 +1067,7 @@ Critérios de aceite:
 - Um Release com o versao.json alterado à mão (sha256 errado): Analisar mostra a versão, Instalar recusa com a mensagem de arquivo que não confere, e nada é executado. Apague esse Release depois.
 - docs/INSTALACAO.md e CLAUDE.md descrevem o roteiro novo, e nada nos dois ainda manda publicar na pasta compartilhada como caminho principal.
 
-Commit: "Marco 14: publicação pelo GitHub Releases"
+Commit: "Marco 18: publicação pelo GitHub Releases"
 ````
 
 ---

@@ -108,7 +108,8 @@ test('os dados do snippet: tipo, campos, preview completo (datas resolvidas) e r
   assert.deepEqual(por('/qualif').campos.map((c) => c.nome), ['nome', 'cnj', 'medicamento', 'obs']);
   assert.match(por('/fmt').previewCompleto, /^DOS PEDIDOS/);
   assert.equal(r.atualizadoEmTexto, '25/11 18:30');
-  assert.equal(r.snippets.length, 6);
+  assert.equal(r.snippets.length, 7);
+  assert.equal(por('/estilo').tipo, 'formatado');
 });
 
 test('a lista vai em ordem alfabética de atalho e cada item tem um id único', async (t) => {

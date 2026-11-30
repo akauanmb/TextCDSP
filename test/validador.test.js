@@ -53,7 +53,7 @@ test('a biblioteca de exemplo (snippets/exemplos.yml) não tem erros nem avisos'
   const conteudo = fs.readFileSync(path.join(raiz, 'snippets', 'exemplos.yml'), 'utf8');
   const r = validarBiblioteca([{ nome: 'exemplos.yml', conteudo }]);
   semProblemas(r);
-  assert.deepEqual(r.snippets.map((s) => s.trigger).sort(), ['/cont', '/fmt', '/hoje', '/prazo', '/prelim', '/qualif']);
+  assert.deepEqual(r.snippets.map((s) => s.trigger).sort(), ['/cont', '/estilo', '/fmt', '/hoje', '/prazo', '/prelim', '/qualif']);
 });
 
 test('src/shared/validador.js não importa fs, path nem electron', () => {

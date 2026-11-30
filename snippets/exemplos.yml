@@ -10,6 +10,7 @@
 #    /qualif  formulário (nome, CNJ, medicamento, observações) + data
 #    /prelim  menu de escolha que insere o parágrafo correspondente
 #    /fmt     texto formatado (negrito, itálico, lista) para o Google Docs
+#    /estilo  texto formatado com cor, grifo, fonte e tamanho (docs/ESPANSO-NOTAS.md, P13)
 #
 #  Observação: nenhum atalho pode ser o começo de outro (por exemplo,
 #  /cont e /contestacao), porque o mais curto dispara primeiro.
@@ -135,3 +136,19 @@ matches:
         type: form
         params:
           layout: "Nome da parte autora: [[nome]]"
+
+  # -------------------------------------------------------------------
+  # 6. Texto formatado com cor, grifo, fonte e tamanho (P13)
+  #    Só o que a P13 verificou no Google Docs: color, background-color
+  #    (grifo), font-family e font-size em pt.
+  # -------------------------------------------------------------------
+  - trigger: "/estilo"
+    label: "Texto formatado: cor, grifo, fonte e tamanho"
+    html: >-
+      <p><b>EXEMPLO DE FORMATAÇÃO</b></p>
+      <p>Texto normal, <span style="color:#c00000">texto em vermelho</span>,
+      <span style="background-color:#ffff00">trecho grifado</span>,
+      <span style="font-family:'Times New Roman'">em Times New Roman</span> e
+      <span style="font-size:14pt">em 14 pontos</span>.</p>
+      <p>Tudo junto: <span style="color:#c00000;background-color:#ffff00;font-family:'Times New Roman';font-size:14pt"><b>negrito, vermelho, grifado, Times, 14 pt</b></span>.</p>
+      <p>[TEXTO DE EXEMPLO]</p>

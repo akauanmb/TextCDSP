@@ -8,7 +8,7 @@ Os atalhos de teste estão em `snippets/exemplos.yml`. Este roteiro confere, no 
 npm run validar -- snippets
 ```
 
-Deve terminar com `6 snippets, 0 erros, 0 avisos`.
+Deve terminar com `7 snippets, 0 erros, 0 avisos`.
 
 ## 2. Subir o motor
 
@@ -28,6 +28,7 @@ Abra um documento em branco e digite cada atalho:
 | `/qualif` | Formulário | Abre uma janela com nome, CNJ, menu de medicamento e observações. Preencha e confirme com `Ctrl + Enter`. |
 | `/prelim` | Escolha de parágrafo (condicional) | Abre uma lista. A opção escolhida decide qual parágrafo entra. |
 | `/fmt` | Texto formatado | Pede o nome da parte e cola um bloco com negrito, itálico e lista numerada. |
+| `/estilo` | Cor, grifo, fonte e tamanho | Cola um bloco com texto vermelho, trecho grifado, Times New Roman, 14 pontos e uma linha com tudo junto. |
 
 Segundo a documentação do Espanso, `Alt + Espaço` abre uma busca com todos os atalhos. Isso ainda não foi verificado neste projeto.
 
