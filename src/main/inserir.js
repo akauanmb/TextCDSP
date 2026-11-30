@@ -62,7 +62,7 @@ function colarComCtrlV({ tempoMaximoMs = TEMPO_MAXIMO_COLAR_MS, executar = spawn
 /**
  * @param {object} p
  * @param {object} p.log
- * @param {object} p.area                    de areaTransferencia.js: guardar, restaurar, escreverTexto, lerTexto
+ * @param {object} p.area                    de areaTransferencia.js: guardar, restaurar, escreverTexto, escreverFormatado, lerTexto
  * @param {() => Promise<void>} p.esconderJanela  minimiza/esconde a janela e só volta com o foco de volta
  * @param {() => Promise<{ok: boolean, codigo: number|null, esgotou: boolean}>} [p.colar]
  * @param {(info: {copiado: boolean}) => void} [p.aoFalhar]  `copiado` = o texto ficou na área de transferência
@@ -83,10 +83,11 @@ function criarInseridor({
   let emAndamento = false;
 
   /**
-   * @param {{texto: string, trigger: string}} pedido
+   * @param {{texto: string, trigger: string, html?: string|null}} pedido  `html` (Marco 15): o texto formatado, que
+   *   vai à área de transferência junto do texto puro; sem ele, só o texto puro.
    * @returns {Promise<{ok: boolean, ignorado?: boolean}>}
    */
-  async function inserir({ texto, trigger }) {
+  async function inserir({ texto, trigger, html = null }) {
     // Uma inserção por vez: um segundo pedido durante outra é ignorado.
     if (emAndamento) return { ok: false, ignorado: true };
     emAndamento = true;
@@ -103,7 +104,9 @@ function criarInseridor({
       await esperar(esperaAposEsconderMs);
 
       const paraColar = normalizarQuebrasDeLinha(texto);
-      await area.escreverTexto(paraColar);
+      // A conferência antes de restaurar usa sempre o texto puro, que vai nos dois casos.
+      if (html) await area.escreverFormatado({ texto: paraColar, html });
+      else await area.escreverTexto(paraColar);
       copiado = true;
 
       const resultado = await colar();

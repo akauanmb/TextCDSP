@@ -1085,7 +1085,7 @@ Regras:
 - Trigger começando por um destes caracteres: / ; ! # = + (lista PREFIXOS_TRIGGER, em src/shared/validador.js), seguido de 2 a 30 letras minúsculas sem acento ou números, curto e fácil de lembrar. Escreva-o sempre entre aspas no YAML ("!cont"): sem aspas, ! e # quebram o arquivo. Nenhum trigger pode ser prefixo de outro com o mesmo caractere inicial, nem dos que já existem na pasta (/cont e ;cont convivem).
 - Todo match tem label descritivo.
 - Partes variáveis (nome, CNJ, medicamento, datas...) viram campos de formulário. Escolhas entre parágrafos alternativos viram var choice com label curto e id contendo o parágrafo.
-- Se o texto tiver formatação (negrito, listas), use html. Caso contrário, replace.
+- Se o texto tiver formatação (negrito, listas, cor, grifo, fonte, tamanho), use html, só com o que `src/shared/formatacao.js` permite (tags p br b i u s span ol ul li; estilos color, background-color, font-family e font-size das listas fixas). Caso contrário, replace.
 - Não altere uma palavra do texto jurídico além de trocar as partes variáveis por campos.
 - Ao final, rode npm run validar -- <pasta-fonte> e corrija até 0 erros. Liste os triggers criados numa tabela (trigger, label, campos).
 

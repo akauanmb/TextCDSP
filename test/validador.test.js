@@ -59,7 +59,7 @@ test('a biblioteca de exemplo (snippets/exemplos.yml) não tem erros nem avisos'
 test('src/shared/validador.js não importa fs, path nem electron', () => {
   const codigo = fs.readFileSync(path.join(raiz, 'src', 'shared', 'validador.js'), 'utf8');
   const importados = [...codigo.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]);
-  assert.deepEqual(importados, ['yaml']);
+  assert.deepEqual(importados, ['yaml', './formatacao']);
 });
 
 // ---------------------------------------------------------------------------
@@ -706,4 +706,56 @@ test('trigger-duplicado e trigger-prefixo trazem os triggers e arquivos envolvid
   const p = doRegra(pre.erros, 'trigger-prefixo')[0];
   assert.deepEqual(p.triggers, ['/cont', '/contestacao']);
   assert.deepEqual(p.arquivos, ['a.yml', 'pessoal.yml']);
+});
+
+// ---------------------------------------------------------------------------
+// html-nao-permitido (Marco 15): o html só pode ter o que src/shared/formatacao.js permite
+// ---------------------------------------------------------------------------
+
+const matchHtml = (html, trigger = '/fmt1') => `  - trigger: ${JSON.stringify(trigger)}\n    label: "Formatado"\n    html: ${JSON.stringify(html)}\n`;
+
+test('html-nao-permitido: <script>, <img>, onclick e style fora da lista são erros', () => {
+  for (const html of ['<p>oi</p><script>alert(1)</script>', '<img src="x.png">', '<p onclick="x()">oi</p>', '<span style="position:absolute">oi</span>', '<a href="x">oi</a>']) {
+    const r = valida(lista(matchHtml(html)));
+    assert.ok(regras(r.erros).length > 0 && regras(r.erros).every((x) => x === 'html-nao-permitido'), html);
+    assert.match(r.erros[0].mensagem, /fora da lista permitida: .*permitido/);
+    assert.equal(r.erros[0].arquivo, 'a.yml');
+    assert.ok(r.erros[0].linha > 0, html);
+  }
+});
+
+test('html-nao-permitido: a mensagem cita a tag, a fonte, o tamanho ou a cor que está fora', () => {
+  assert.match(valida(lista(matchHtml('<script>x</script>'))).erros[0].mensagem, /<script>/);
+  assert.match(valida(lista(matchHtml('<span style="font-family:Comic Sans MS">x</span>'))).erros[0].mensagem, /Comic Sans MS/);
+  assert.match(valida(lista(matchHtml('<span style="font-size:13pt">x</span>'))).erros[0].mensagem, /13pt/);
+  assert.match(valida(lista(matchHtml('<span style="color:red">x</span>'))).erros[0].mensagem, /#rrggbb/);
+});
+
+test('html com cor, grifo, fonte e tamanho da lista passa sem erro nem aviso', () => {
+  const html = '<p><b>negrito</b> <i>i</i> <u>u</u> <s>s</s></p><p><span style="color:#c00000;background-color:#ffff00;font-family:\'Times New Roman\';font-size:14pt">tudo</span></p><ol><li>a</li></ol><ul><li>b</li></ul>';
+  const r = valida(lista(matchHtml(html)));
+  semProblemas(r);
+  assert.equal(r.snippets[0].tipo, 'formatado');
+  assert.equal(r.snippets[0].temVariaveis, false);
+});
+
+test('html com {{variável}} dentro de tags da lista passa, e temVariaveis diz que há variável', () => {
+  const conteudo = lista(`  - trigger: "/fmt1"\n    label: "F"\n    html: '<p><b>{{form1.nome}}</b> {{data}}</p>'\n    vars:\n      - name: data\n        type: date\n        params:\n          format: "%d/%m/%Y"\n      - name: form1\n        type: form\n        params:\n          layout: "Nome: [[nome]]"\n`);
+  const r = valida(conteudo);
+  semProblemas(r);
+  assert.equal(r.snippets[0].temVariaveis, true);
+});
+
+test('html-nao-permitido: um por problema, e só para saídas html (replace e markdown não são conferidos)', () => {
+  const r = valida(lista(matchHtml('<div>a</div><script>x</script><div>b</div>')));
+  assert.deepEqual(regras(r.erros), ['html-nao-permitido', 'html-nao-permitido']); // <div> uma vez e <script> uma vez
+  const replace = valida(lista('  - trigger: "/r1"\n    label: "R"\n    replace: "<script>x</script>"\n'));
+  semProblemas(replace);
+  const markdown = valida(lista('  - trigger: "/m1"\n    label: "M"\n    markdown: "**a** <script>x</script>"\n'));
+  semProblemas(markdown);
+});
+
+test('html-nao-permitido: vale também para pessoais (a Biblioteca valida o pessoal.yml como um arquivo oficial)', () => {
+  const r = validarBiblioteca([arq(lista(matchHtml('<script>x</script>')), 'pessoal.yml')]);
+  assert.deepEqual(regras(r.erros), ['html-nao-permitido']);
 });

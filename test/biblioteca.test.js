@@ -477,7 +477,7 @@ test('inserir: formulário (/qualif) é recusado com a explicação do plano', a
   assert.deepEqual(await prepararInsercao(a.caminhos, { id: s.id }, hoje), { ok: false, mensagem: MENSAGEM_NAO_INSERIVEL });
 });
 
-test('inserir: data, formatado e os outros tipos dos exemplos também são recusados', async (t) => {
+test('inserir: data, formulário, escolha e misto dos exemplos são recusados; texto e formatado sem variável, aceitos', async (t) => {
   const a = ambiente(t, { oficiais: { 'exemplos.yml': exemplos() } });
   const lista = await carregarBiblioteca(a.caminhos, { agora: hoje });
   const recusados = [];
@@ -488,8 +488,10 @@ test('inserir: data, formatado e os outros tipos dos exemplos também são recus
     if (!r.ok) assert.equal(r.mensagem, MENSAGEM_NAO_INSERIVEL, s.trigger);
   }
   assert.ok(recusados.length > 0);
-  assert.ok(aceitos.every((tipo) => tipo === 'texto'), JSON.stringify(aceitos));
+  assert.ok(aceitos.every((tipo) => tipo === 'texto' || tipo === 'formatado'), JSON.stringify(aceitos));
+  assert.ok(aceitos.includes('formatado'), '/estilo (html sem variável) pode ser inserido');
   assert.ok(recusados.every((tipo) => tipo !== 'texto'));
+  assert.ok(recusados.includes('misto'), '/fmt (html com formulário e data) não pode');
 });
 
 test('inserir: id inexistente e pedidos inválidos são recusados', async (t) => {
@@ -506,4 +508,81 @@ test('inserir: o texto vem do snippet no processo principal, nunca do que a pág
   const s = await achar(a, '/ola');
   const r = await prepararInsercao(a.caminhos, { id: s.id, texto: 'texto falso vindo da página', trigger: '/outro' }, hoje);
   assert.deepEqual(r, { ok: true, texto: 'texto verdadeiro', trigger: '/ola' });
+});
+
+// ---------------------------------------------------------------------------
+// Texto formatado (Marco 15): prévia formatada e Inserir com html
+// ---------------------------------------------------------------------------
+
+const blocoHtml = (trigger, html, extra = '') => `  - trigger: "${trigger}"\n    label: "Formatado"\n    html: ${JSON.stringify(html)}\n${extra}`;
+const SERIE = '<p><b>Negrito</b> e <span style="color:#c00000;background-color:#ffff00;font-family:\'Times New Roman\';font-size:14pt">tudo</span></p><ol><li>um</li></ol>';
+
+test('Marco 15: snippet html traz previewFormatado (árvore limpa), formato e temVariaveis; texto simples traz null', async (t) => {
+  const a = ambiente(t, { oficiais: { 'm.yml': yml(bloco('/ola', 'Saudação', 'Olá'), blocoHtml('/estilo', SERIE)) } });
+  const r = await carregarBiblioteca(a.caminhos, { agora: hoje });
+  const por = (trigger) => r.snippets.find((s) => s.trigger === trigger);
+  assert.equal(por('/ola').previewFormatado, null);
+  const f = por('/estilo');
+  assert.equal(f.tipo, 'formatado');
+  assert.equal(f.formato, 'html');
+  assert.equal(f.temVariaveis, false);
+  assert.equal(f.previewCompleto, 'Negrito e tudo\num');
+  const [p, ol] = f.previewFormatado;
+  assert.deepEqual([p.tag, ol.tag], ['p', 'ol']);
+  assert.equal(p.filhos[0].tag, 'b');
+  assert.deepEqual(p.filhos[2].estilo, { color: '#c00000', 'background-color': '#ffff00', 'font-family': 'Times New Roman', 'font-size': '14pt' });
+});
+
+test('Marco 15: a previewFormatado vem LIMPA, mesmo que o arquivo tenha script ou atributo', async (t) => {
+  const sujo = '<p onclick="x()">oi <script>alert(1)</script><span style="position:absolute;color:red">c</span></p>';
+  const a = ambiente(t, { oficiais: { 'm.yml': yml(blocoHtml('/sujo', sujo)) } });
+  const r = await carregarBiblioteca(a.caminhos, { agora: hoje });
+  const arvore = JSON.stringify(r.snippets[0].previewFormatado);
+  assert.doesNotMatch(arvore, /script|onclick|position|alert/);
+  assert.match(arvore, /#ff0000/);
+});
+
+test('Marco 15: a previewFormatado resolve as datas e troca os campos por [nome], como o previewCompleto', async (t) => {
+  const a = ambiente(t, { oficiais: { 'exemplos.yml': exemplos() } });
+  const r = await carregarBiblioteca(a.caminhos, { agora: hoje });
+  const fmt = r.snippets.find((s) => s.trigger === '/fmt');
+  assert.equal(fmt.temVariaveis, true);
+  const texto = JSON.stringify(fmt.previewFormatado);
+  assert.match(texto, /26 de novembro de 2026/);
+  assert.match(texto, /\[nome\]/);
+  assert.doesNotMatch(texto, /\{\{/);
+});
+
+test('Marco 15: markdown não tem previewFormatado (continua texto)', async (t) => {
+  const a = ambiente(t, { oficiais: { 'm.yml': yml('  - trigger: "/md"\n    label: "M"\n    markdown: "**a**"\n') } });
+  const r = await carregarBiblioteca(a.caminhos, { agora: hoje });
+  assert.equal(r.snippets[0].previewFormatado, null);
+  assert.equal(r.snippets[0].formato, 'markdown');
+});
+
+test('Marco 15: inserir um formatado sem variável devolve o html LIMPO e o texto puro', async (t) => {
+  const a = ambiente(t, { oficiais: { 'm.yml': yml(blocoHtml('/estilo', SERIE)) } });
+  const s = await achar(a, '/estilo');
+  const r = await prepararInsercao(a.caminhos, { id: s.id }, hoje);
+  assert.deepEqual(r, { ok: true, texto: 'Negrito e tudo\num', html: SERIE, trigger: '/estilo' });
+});
+
+test('Marco 15: o html que vai ser colado é o limpo, não o do arquivo (script e atributos nunca chegam à área de transferência)', async (t) => {
+  const sujo = '<p onclick="x()">oi <strong>forte</strong><script>alert(1)</script><img src="x"></p>';
+  const a = ambiente(t, { oficiais: { 'm.yml': yml(blocoHtml('/sujo', sujo)) } });
+  const s = await achar(a, '/sujo');
+  const r = await prepararInsercao(a.caminhos, { id: s.id }, hoje);
+  assert.equal(r.ok, true);
+  assert.equal(r.html, '<p>oi <b>forte</b></p>');
+  assert.equal(r.texto, 'oi forte');
+});
+
+test('Marco 15: formatado COM variável (/fmt dos exemplos) continua recusado; markdown também', async (t) => {
+  const a = ambiente(t, { oficiais: { 'exemplos.yml': exemplos(), 'm.yml': yml('  - trigger: "/md"\n    label: "M"\n    markdown: "**a**"\n') } });
+  for (const trigger of ['/fmt', '/md']) {
+    const s = await achar(a, trigger);
+    assert.deepEqual(await prepararInsercao(a.caminhos, { id: s.id }, hoje), { ok: false, mensagem: MENSAGEM_NAO_INSERIVEL }, trigger);
+  }
+  const estilo = await achar(a, '/estilo');
+  assert.equal((await prepararInsercao(a.caminhos, { id: estilo.id }, hoje)).ok, true);
 });

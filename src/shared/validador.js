@@ -5,6 +5,8 @@
 // Os fatos do Espanso em que as regras se apoiam estão em docs/ESPANSO-NOTAS.md (P6, P8, P9).
 
 const { parseDocument, LineCounter, isMap, isSeq, isScalar } = require('yaml');
+// A lista do que um `html:` pode ter (Marco 15) fica em formatacao.js, que também roda na janela.
+const { conferirHtml, htmlParaTexto } = require('./formatacao');
 
 // Caracteres com que um atalho pode começar (Marco 9). É a ÚNICA lista: nenhum outro módulo repete estes
 // caracteres; quem precisar deles (mensagens, ajuda da janela) importa daqui ou recebe por parâmetro.
@@ -236,18 +238,6 @@ function validarVariavel(variavel, arquivo, linha, problemas) {
 // Preview, campos e tipo
 // ---------------------------------------------------------------------------
 
-function htmlParaTexto(html) {
-  return html
-    .replace(/<\s*br\s*\/?>/gi, '\n')
-    .replace(/<\/\s*(p|li|div|h[1-6]|tr)\s*>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&amp;/gi, '&');
-}
-
 // Texto puro, até 300 caracteres, com {{var}} e {{form.campo}} trocados por [var] e [campo].
 function montarPreview(saida, formato) {
   let texto = formato === 'html' ? htmlParaTexto(saida) : saida;
@@ -360,6 +350,12 @@ function validarMatch(item, lido, globais, problemas, contexto) {
       if (saida.trim() === '') {
         aviso('texto-vazio', `O match ${nomeDoMatch}tem a saída "${formato}" vazia.`, linhaDaChave(formato));
       }
+      // Só o que a lista de formatacao.js permite (tags, atributos e estilos). `markdown` não é conferido.
+      if (formato === 'html') {
+        for (const problema of conferirHtml(saida)) {
+          erro('html-nao-permitido', `O html do match ${nomeDoMatch}tem algo fora da lista permitida: ${problema.mensagem}.`, linhaDaChave('html'));
+        }
+      }
     }
   }
 
@@ -415,6 +411,8 @@ function validarMatch(item, lido, globais, problemas, contexto) {
     // Dados para a Biblioteca copiar o texto com as datas resolvidas e os campos como [campo].
     formato,
     saida,
+    // Qualquer variável (campo, escolha, data, echo...): o Inserir só aceita formatado sem nenhuma.
+    temVariaveis: variaveis.length > 0,
     datas: variaveis
       .filter((v) => v.tipo === 'date' && ehTextoNaoVazio(v.params.format))
       .map((v) => ({ nome: v.nome, formato: v.params.format, offset: Number(v.params.offset) || 0 })),

@@ -28,7 +28,7 @@ const SECOES = Object.freeze(['biblioteca', 'configuracoes']);
  * @param {(entrada: object) => Promise<object>} p.salvarConfig
  * @param {object} p.sincronizador
  * @param {() => string|null} p.obterAplicadoEm
- * @param {(pedido: {texto: string, trigger: string}) => Promise<object>} p.inserirTexto  o Inserir (src/main/inserir.js)
+ * @param {(pedido: {texto: string, trigger: string, html?: string|null}) => Promise<object>} p.inserirTexto  o Inserir (src/main/inserir.js)
  * @param {string} [p.versaoApp]  versão instalada (app.getVersion()), mostrada em Configurações → Atualizações
  * @param {() => Promise<object>} [p.analisarAtualizacao]  consulta se há versão nova (o botão Analisar)
  * @param {() => Promise<void>} [p.instalarAtualizacao]    confirma e instala a versão nova (o botão Instalar)
@@ -85,7 +85,7 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, sincro
   ipcMain.handle('biblioteca:inserir', somenteDaJanela(async (pedido) => {
     const preparo = await prepararInsercao(caminhos, pedido);
     if (!preparo.ok) return preparo;
-    inserirTexto({ texto: preparo.texto, trigger: preparo.trigger }).catch((erro) => log.erro('Falha ao inserir o texto', erro));
+    inserirTexto({ texto: preparo.texto, html: preparo.html, trigger: preparo.trigger }).catch((erro) => log.erro('Falha ao inserir o texto', erro));
     return { ok: true };
   }));
 

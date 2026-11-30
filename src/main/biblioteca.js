@@ -19,11 +19,14 @@ const {
 } = require('../shared/pessoais');
 const { montarTextoParaCopia } = require('../shared/textoCopia');
 const { podeInserir, MENSAGEM_NAO_INSERIVEL } = require('../shared/inserir');
+const { limparHtml, limparArvore, cortarArvore } = require('../shared/formatacao');
 const { formatarDataHora } = require('../shared/statusSync');
 const { lerFonte } = require('./sincronizacao');
 
 const ARQUIVO_PESSOAL = 'pessoal.yml';
 const CATEGORIA_PESSOAL = 'Pessoal';
+// Limite de segurança da prévia formatada (texto, em caracteres). A prévia em texto puro (previewCompleto) não tem limite.
+const LIMITE_PREVIEW_FORMATADO = 20000;
 
 const comparar = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
 
@@ -46,6 +49,12 @@ async function lerPessoalTexto(caminhos) {
     if (erro.code === 'ENOENT') return null;
     throw erro;
   }
+}
+
+function montarPreviewFormatado(snippet, agora) {
+  if (snippet.formato !== 'html') return null;
+  const { html } = montarTextoParaCopia(snippet, agora);
+  return cortarArvore(limparArvore(html).arvore, LIMITE_PREVIEW_FORMATADO);
 }
 
 // Monta a biblioteca completa: a lista (com os dados brutos usados para copiar) e o estado do pessoal.yml.
@@ -82,6 +91,12 @@ async function montar(caminhos, agora) {
         campos: s.campos,
         preview: s.preview,
         previewCompleto: montarTextoParaCopia(s, agora).texto,
+        // Para snippets em html: a árvore já limpa pela lista de formatacao.js, que a janela monta elemento a elemento
+        // (nunca como HTML). null nos outros.
+        previewFormatado: montarPreviewFormatado(s, agora),
+        // O que podeInserir (src/shared/inserir.js) precisa saber do snippet.
+        formato: s.formato,
+        temVariaveis: s.temVariaveis,
         editavel,
         // O texto original só é necessário (e só vai à janela) para preencher o formulário de edição.
         textoOriginal: editavel ? dadosDoArquivo.texto : null,
@@ -138,7 +153,9 @@ async function prepararCopia(caminhos, pedido, agora = new Date()) {
  * Monta o texto que o "Inserir" vai colar. O texto sai SEMPRE do snippet que tem esse id aqui no processo principal,
  * nunca do que a página mandar, e podeInserir é conferida de novo (a janela já a conferiu, mas não se confia nela).
  * @param {{id: string}} pedido
- * @returns {Promise<{ok: true, texto: string, trigger: string} | {ok: false, mensagem: string}>}
+ * Snippet formatado (html): `html` é o texto já limpo pela lista de formatacao.js (o que a pessoa vê na prévia é o que
+ * é colado) e `texto` sai dele; nos outros, a chave `html` não existe.
+ * @returns {Promise<{ok: true, texto: string, html?: string, trigger: string} | {ok: false, mensagem: string}>}
  */
 async function prepararInsercao(caminhos, pedido, agora = new Date()) {
   if (!pedido || typeof pedido.id !== 'string') return { ok: false, mensagem: 'Pedido de inserção inválido.' };
@@ -146,6 +163,11 @@ async function prepararInsercao(caminhos, pedido, agora = new Date()) {
   const item = itens.find((i) => i.visivel.id === pedido.id);
   if (!item) return { ok: false, mensagem: 'Este snippet não existe mais. A lista foi atualizada.' };
   if (!podeInserir(item.bruto)) return { ok: false, mensagem: MENSAGEM_NAO_INSERIVEL };
+  if (item.bruto.formato === 'html') {
+    const limpo = limparHtml(item.bruto.saida).html;
+    const { texto, html } = montarTextoParaCopia({ ...item.bruto, saida: limpo }, agora);
+    return { ok: true, texto, html, trigger: item.bruto.trigger };
+  }
   const { texto } = montarTextoParaCopia(item.bruto, agora);
   return { ok: true, texto, trigger: item.bruto.trigger };
 }

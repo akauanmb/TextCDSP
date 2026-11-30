@@ -1,0 +1,295 @@
+'use strict';
+
+// A lista do que um html pode ter (src/shared/formatacao.js, Marco 15). Função pura, só com texto em memória.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const F = require('../src/shared/formatacao');
+
+const limpo = (html) => F.limparHtml(html).html;
+
+// ---------------------------------------------------------------------------
+// As listas
+// ---------------------------------------------------------------------------
+
+test('as listas da decisão: fontes, tamanhos, tags e estilos', () => {
+  assert.deepEqual([...F.FONTES], ['Arial', 'Times New Roman', 'Calibri', 'Verdana', 'Courier New']);
+  assert.deepEqual([...F.TAMANHOS_PT], [10, 11, 12, 14, 16, 18]);
+  assert.deepEqual([...F.TAGS_PERMITIDAS], ['p', 'br', 'b', 'i', 'u', 's', 'span', 'ol', 'ul', 'li']);
+  assert.deepEqual([...F.PROPRIEDADES_PERMITIDAS], ['color', 'background-color', 'font-family', 'font-size']);
+});
+
+// ---------------------------------------------------------------------------
+// Tokenizador e entidades
+// ---------------------------------------------------------------------------
+
+test('analisarHtml: árvore de elementos e textos, com atributos e estilo', () => {
+  const [p] = F.analisarHtml('<p class="x">Oi <span style="color: red; font-size:14pt">tudo</span> bem</p>');
+  assert.equal(p.tag, 'p');
+  assert.deepEqual(p.atributos, { class: 'x' });
+  assert.deepEqual(p.filhos.map((n) => n.tipo), ['texto', 'elemento', 'texto']);
+  assert.deepEqual(p.filhos[1].estilo, { color: 'red', 'font-size': '14pt' });
+  assert.equal(p.filhos[1].filhos[0].valor, 'tudo');
+});
+
+test('analisarHtml: entidades nomeadas e numéricas viram o caractere', () => {
+  const [p] = F.analisarHtml('<p>a &amp; b &lt;c&gt; &quot;d&quot; &#39;e&#39; &#x41;&#66; &nbsp;f &foo; &#0;</p>');
+  assert.equal(p.filhos[0].valor, `a & b <c> "d" 'e' AB ${String.fromCharCode(160)}f &foo; &#0;`);
+});
+
+test('analisarHtml: tags e atributos em maiúsculas, aspas simples, sem aspas e sem valor', () => {
+  const [p] = F.analisarHtml("<P ID=a CLASS='b c' hidden>x</P>");
+  assert.equal(p.tag, 'p');
+  assert.deepEqual(p.atributos, { id: 'a', class: 'b c', hidden: '' });
+});
+
+test('analisarHtml: um ">" dentro de um atributo entre aspas não fecha a tag', () => {
+  const [span] = F.analisarHtml('<span title="a > b" style="color:#c00000">x</span>');
+  assert.equal(span.atributos.title, 'a > b');
+  assert.equal(span.filhos[0].valor, 'x');
+});
+
+test('analisarHtml: comentários, doctype e instruções somem; "<" solto é texto', () => {
+  const nos = F.analisarHtml('<!DOCTYPE html><!-- nota --><?xml v?>a < b e 1<2<p>x</p>');
+  assert.equal(nos[0].tipo, 'texto');
+  assert.equal(nos[0].valor, 'a < b e 1<2');
+  assert.equal(nos[1].tag, 'p');
+});
+
+test('analisarHtml: o conteúdo de script e style é texto cru (um "<" lá dentro não abre tag)', () => {
+  const [s, p] = F.analisarHtml('<script>if (a<b) { x = "</p>"; }</script><p>fica</p>');
+  assert.equal(s.tag, 'script');
+  assert.equal(s.filhos.length, 1);
+  assert.match(s.filhos[0].valor, /^if \(a<b\)/);
+  assert.equal(p.tag, 'p');
+});
+
+test('analisarHtml: p dentro de p e li dentro de li fecham o anterior; sublista não', () => {
+  assert.equal(limpo('<p>a<p>b'), '<p>a</p><p>b</p>');
+  assert.equal(limpo('<ol><li>a<li>b</ol>'), '<ol><li>a</li><li>b</li></ol>');
+  assert.equal(limpo('<ul><li>a<ul><li>x</li></ul></li><li>b</li></ul>'), '<ul><li>a<ul><li>x</li></ul></li><li>b</li></ul>');
+});
+
+test('analisarHtml: nunca lança erro com html malformado', () => {
+  const ruins = ['<', '<p', '<p x="', '</', '</p', '<<<>>>', '<b><i></b></i>', '</p>sobra', '<p>aberto', '<!--', '<script>', '<style', '&', '&#', '', null, undefined, 123,
+    '<a href="x" ', '<span style=>x</span>', '<b/>x', '<br/><br />'];
+  for (const ruim of ruins) {
+    assert.doesNotThrow(() => F.analisarHtml(ruim), String(ruim));
+    assert.doesNotThrow(() => F.limparHtml(ruim), String(ruim));
+    assert.doesNotThrow(() => F.conferirHtml(ruim), String(ruim));
+  }
+});
+
+test('aninhamento muito fundo não estoura a pilha', () => {
+  const fundo = '<b>'.repeat(50000) + 'x' + '</b>'.repeat(50000);
+  assert.doesNotThrow(() => F.limparHtml(fundo));
+  assert.match(limpo(fundo), /x/);
+});
+
+// ---------------------------------------------------------------------------
+// limparHtml
+// ---------------------------------------------------------------------------
+
+test('limparHtml: o que já está na lista passa sem mudar', () => {
+  const html = '<p><b>DOS PEDIDOS</b></p><p>o <i>ESTADO</i> <u>requer</u> <s>nada</s>:</p><ol><li>um</li><li>dois</li></ol><ul><li>a</li></ul><p>linha<br>outra</p>';
+  assert.deepEqual(F.limparHtml(html), { html, removidos: [] });
+});
+
+test('limparHtml: cor, grifo, fonte e tamanho da lista ficam', () => {
+  const html = '<span style="color:#c00000;background-color:#ffff00;font-family:\'Times New Roman\';font-size:14pt">x</span>';
+  assert.equal(limpo(html), html);
+});
+
+test('limparHtml: script, style, iframe, object e template saem COM o conteúdo; head também', () => {
+  const entrada = '<p>a</p><script>alert(1)</script><style>p{color:red}</style><iframe src="x">dentro</iframe><object>o</object><template><b>t</b></template><head><title>tit</title></head><p>b</p>';
+  const r = F.limparHtml(entrada);
+  assert.equal(r.html, '<p>a</p><p>b</p>');
+  for (const tag of ['script', 'style', 'iframe', 'object', 'template', 'head']) assert.ok(r.removidos.some((x) => x.includes(`<${tag}>`)), tag);
+});
+
+test('limparHtml: strong vira b e em vira i', () => {
+  assert.equal(limpo('<strong>forte</strong> e <em>ênfase</em>'), '<b>forte</b> e <i>ênfase</i>');
+});
+
+test('limparHtml: tag desconhecida perde a tag e mantém o texto', () => {
+  const r = F.limparHtml('<div><h1>Título</h1><a href="http://x">link</a><img src="x.png"><font color="red">f</font></div>');
+  assert.equal(r.html, 'Títulolinkf');
+  assert.ok(r.removidos.includes('<a>') && r.removidos.includes('<img>'));
+});
+
+test('limparHtml: todo atributo sai, exceto o style do span (onclick, href, class, id...)', () => {
+  const r = F.limparHtml('<p onclick="x()" class="c" id="i" style="color:red"><b title="t">a</b> <span class="k" style="color:#ff0000" onmouseover="y()">b</span></p>');
+  assert.equal(r.html, '<p><b>a</b> <span style="color:#ff0000">b</span></p>');
+  for (const atributo of ['onclick', 'class', 'id', 'style', 'title', 'onmouseover']) assert.ok(r.removidos.includes(`atributo ${atributo}`), atributo);
+});
+
+test('limparHtml: cores viram #rrggbb (rgb, rgba opaco, #rgb e nomes); transparente sai', () => {
+  const caso = (valor) => limpo(`<span style="color:${valor}">x</span>`);
+  assert.equal(caso('rgb(192, 0, 0)'), '<span style="color:#c00000">x</span>');
+  assert.equal(caso('rgba(0,0,255,1)'), '<span style="color:#0000ff">x</span>');
+  assert.equal(caso('#F00'), '<span style="color:#ff0000">x</span>');
+  assert.equal(caso('#C00000'), '<span style="color:#c00000">x</span>');
+  assert.equal(caso('Red'), '<span style="color:#ff0000">x</span>');
+  assert.equal(caso('rgba(0,0,0,0)'), 'x');
+  assert.equal(caso('transparent'), 'x');
+  assert.equal(caso('rgb(300,0,0)'), 'x');
+  assert.equal(caso('vermelhão'), 'x');
+  assert.equal(caso('var(--x)'), 'x');
+});
+
+test('limparHtml: font-size px vira pt (x 0,75) e vai para o tamanho da lista mais próximo', () => {
+  const tam = (valor) => limpo(`<span style="font-size:${valor}">x</span>`);
+  assert.equal(tam('16px'), '<span style="font-size:12pt">x</span>');
+  assert.equal(tam('14pt'), '<span style="font-size:14pt">x</span>');
+  assert.equal(tam('15px'), '<span style="font-size:11pt">x</span>'); // 11,25 pt
+  assert.equal(tam('9pt'), '<span style="font-size:10pt">x</span>');
+  assert.equal(tam('40pt'), '<span style="font-size:18pt">x</span>');
+  assert.equal(tam('13pt'), '<span style="font-size:12pt">x</span>'); // empate: o menor
+  assert.equal(tam('1.5em'), 'x');
+  assert.equal(tam('large'), 'x');
+  assert.equal(tam('120%'), 'x');
+});
+
+test('limparHtml: fonte fora da lista é removida; da lista fica com o nome canônico', () => {
+  const fonte = (valor) => limpo(`<span style="font-family:${valor}">x</span>`);
+  assert.equal(fonte('Comic Sans MS'), 'x');
+  assert.equal(fonte("'Comic Sans MS', cursive"), 'x');
+  assert.equal(fonte('arial'), '<span style="font-family:Arial">x</span>');
+  assert.equal(fonte("'TIMES NEW ROMAN', serif"), '<span style="font-family:\'Times New Roman\'">x</span>');
+  assert.equal(fonte("Georgia, 'Courier New', monospace"), '<span style="font-family:\'Courier New\'">x</span>');
+});
+
+test('limparHtml: outras propriedades saem e um span sem estilo some (o texto fica)', () => {
+  const r = F.limparHtml('<span style="position:absolute;top:0;color:#ff0000">a</span><span style="position:fixed">b</span><span>c</span><span style="">d</span>');
+  assert.equal(r.html, '<span style="color:#ff0000">a</span>bcd');
+  assert.ok(r.removidos.includes('estilo position') && r.removidos.includes('estilo top'));
+});
+
+test('limparHtml: a ordem das propriedades é sempre a mesma', () => {
+  assert.equal(
+    limpo('<span style="font-size:12pt;font-family:Arial;background-color:#ffff00;color:#c00000">x</span>'),
+    '<span style="color:#c00000;background-color:#ffff00;font-family:Arial;font-size:12pt">x</span>',
+  );
+});
+
+test('limparHtml: {{variavel}} e {{form1.campo}} ficam intactos, dentro e fora de tags', () => {
+  const html = '<p>{{data}} <b>{{form1.nome}}</b> <span style="color:#c00000">{{ form1.cnj }}</span></p>';
+  assert.equal(limpo(html), html);
+});
+
+test('limparHtml: o texto é escapado na saída (& < > ")', () => {
+  assert.equal(limpo('<p>a &amp; b &lt;c&gt; &quot;d&quot;</p>'), '<p>a &amp; b &lt;c&gt; &quot;d&quot;</p>');
+  assert.equal(limpo('<p>1 < 2 & 3 > 2</p>'), '<p>1 &lt; 2 &amp; 3 &gt; 2</p>');
+  // Texto que parece tag mas veio como entidade não vira tag.
+  assert.equal(limpo('<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>'), '<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>');
+});
+
+test('limparHtml: idempotente (limpar o já limpo não muda nada)', () => {
+  const entradas = [
+    '<p>a<p>b <strong>c</strong> <span style="color: rgb(1,2,3); font-size:16px; font-family: arial">d &amp; e</span></p><script>x</script>',
+    '<ol><li>a<li>b</ol><ul><li><b>c</b></li></ul>x<br/>y',
+    '<div><h1 onclick="x">T</h1> {{form1.campo}} &nbsp; &lt;a&gt;</div>',
+    '<b><i></b></i>texto<<>',
+  ];
+  for (const entrada of entradas) {
+    const primeira = F.limparHtml(entrada);
+    const segunda = F.limparHtml(primeira.html);
+    assert.equal(segunda.html, primeira.html, entrada);
+    assert.deepEqual(segunda.removidos, [], entrada);
+  }
+});
+
+test('limparHtml: html vazio ou sem texto vira ""', () => {
+  assert.equal(limpo(''), '');
+  assert.equal(limpo(null), '');
+  assert.equal(limpo('<script>x</script>'), '');
+});
+
+// ---------------------------------------------------------------------------
+// conferirHtml (o validador)
+// ---------------------------------------------------------------------------
+
+const tipos = (html) => F.conferirHtml(html).map((p) => p.tipo);
+
+test('conferirHtml: html dentro da lista não tem problema', () => {
+  assert.deepEqual(F.conferirHtml('<p><b>a</b> <span style="color:#c00000;background-color:#ffff00;font-family:\'Times New Roman\';font-size:14pt">b</span></p><ol><li>x</li></ol><ul><li>y</li></ul>{{form1.nome}}'), []);
+  assert.deepEqual(F.conferirHtml('<span style="font-family:Courier New">x</span>'), []);
+  assert.deepEqual(F.conferirHtml('texto puro sem tag'), []);
+  assert.deepEqual(F.conferirHtml(''), []);
+});
+
+test('conferirHtml: tags fora da lista, com o nome da tag na mensagem', () => {
+  assert.deepEqual(tipos('<script>x</script>'), ['tag']);
+  assert.match(F.conferirHtml('<img src="x">')[0].mensagem, /<img>/);
+  assert.deepEqual(tipos('<div>a</div><h1>b</h1><a href="x">c</a>'), ['tag', 'tag', 'tag', 'atributo']);
+  // strong e em não estão na lista: o validador pede b e i.
+  assert.deepEqual(tipos('<strong>a</strong>'), ['tag']);
+});
+
+test('conferirHtml: atributos fora da lista (só style, e só no span)', () => {
+  assert.deepEqual(tipos('<p onclick="x()">a</p>'), ['atributo']);
+  assert.deepEqual(tipos('<b style="color:#ff0000">a</b>'), ['atributo']);
+  assert.deepEqual(tipos('<span class="x" style="color:#ff0000">a</span>'), ['atributo']);
+});
+
+test('conferirHtml: estilos fora da lista e valores fora do padrão', () => {
+  assert.match(F.conferirHtml('<span style="position:absolute">x</span>')[0].mensagem, /position/);
+  assert.deepEqual(tipos('<span style="color:red">x</span>'), ['estilo']); // só #rrggbb
+  assert.deepEqual(tipos('<span style="color:#f00">x</span>'), ['estilo']);
+  assert.deepEqual(tipos('<span style="background-color:rgb(1,2,3)">x</span>'), ['estilo']);
+  assert.deepEqual(tipos('<span style="font-family:Comic Sans MS">x</span>'), ['estilo']);
+  assert.deepEqual(tipos('<span style="font-family:Arial, sans-serif">x</span>'), ['estilo']);
+  assert.deepEqual(tipos('<span style="font-size:13pt">x</span>'), ['estilo']);
+  assert.deepEqual(tipos('<span style="font-size:16px">x</span>'), ['estilo']);
+});
+
+test('conferirHtml: cada problema aparece uma vez só', () => {
+  assert.equal(F.conferirHtml('<div>a</div><div>b</div><div>c</div>').length, 1);
+});
+
+// ---------------------------------------------------------------------------
+// serializarArvore e htmlParaTexto
+// ---------------------------------------------------------------------------
+
+test('serializarArvore: escapa o texto e o valor do atributo; br não fecha', () => {
+  const arvore = [
+    { tipo: 'elemento', tag: 'p', estilo: {}, filhos: [{ tipo: 'texto', valor: '1 < 2 & "x"' }, { tipo: 'elemento', tag: 'br', estilo: {}, filhos: [] }] },
+    { tipo: 'elemento', tag: 'span', estilo: { 'font-family': 'Times New Roman', color: '#c00000' }, filhos: [{ tipo: 'texto', valor: 'y' }] },
+  ];
+  assert.equal(F.serializarArvore(arvore), '<p>1 &lt; 2 &amp; &quot;x&quot;<br></p><span style="color:#c00000;font-family:\'Times New Roman\'">y</span>');
+  assert.equal(F.serializarArvore([]), '');
+  assert.equal(F.serializarArvore(null), '');
+});
+
+test('htmlParaTexto: o mesmo comportamento de antes (mudou só de arquivo)', () => {
+  assert.equal(F.htmlParaTexto('<p>a &amp; b</p><p>c<br>d</p><ol><li>x</li></ol>'), 'a & b\nc\nd\nx\n');
+});
+
+test('cortarArvore: corta depois de N caracteres de texto', () => {
+  const { arvore } = F.limparArvore('<p>abcdef<b>ghij</b></p><p>kl</p>');
+  assert.equal(F.serializarArvore(F.cortarArvore(arvore, 8)), '<p>abcdef<b>gh…</b></p>');
+  assert.equal(F.serializarArvore(F.cortarArvore(arvore, 1000)), F.serializarArvore(arvore));
+});
+
+// ---------------------------------------------------------------------------
+// Pureza e navegador
+// ---------------------------------------------------------------------------
+
+test('formatacao.js é puro: não importa nada e não usa DOM, fs nem Electron', () => {
+  const codigo = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'shared', 'formatacao.js'), 'utf8');
+  const semComentarios = codigo.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  assert.deepEqual([...semComentarios.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)], []);
+  assert.doesNotMatch(semComentarios, /\b(document|window|innerHTML|DOMParser)\b/);
+});
+
+test('no navegador (sem module), o arquivo publica window.CDSPFormatacao', () => {
+  const codigo = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'shared', 'formatacao.js'), 'utf8');
+  const janela = {};
+  vm.runInNewContext(codigo, { self: janela });
+  assert.equal(typeof janela.CDSPFormatacao.limparHtml, 'function');
+  assert.equal(janela.CDSPFormatacao.limparHtml('<b>x</b><script>y</script>').html, '<b>x</b>');
+  assert.deepEqual([...janela.CDSPFormatacao.FONTES], [...F.FONTES]);
+});

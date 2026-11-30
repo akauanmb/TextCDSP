@@ -10,18 +10,21 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else raiz.CDSPInserir = api;
 })(typeof self !== 'undefined' ? self : this, function () {
-  const MENSAGEM_NAO_INSERIVEL = 'Só atalhos de texto simples podem ser inseridos. Use Copiar texto.';
+  const MENSAGEM_NAO_INSERIVEL = 'Só atalhos sem campos, escolhas ou datas (com ou sem formatação) podem ser inseridos. Use Copiar texto.';
 
   /**
-   * Só o tipo "texto" pode ser inserido: sem variáveis (campos, escolhas, datas...) e sem html/markdown. Vale para
-   * snippets oficiais e pessoais. Aceita o snippet bruto do validador e o que a Biblioteca entrega à janela.
+   * Pode inserir: texto simples (tipo "texto", sem variáveis) e, desde o Marco 15, texto formatado em html SEM variável
+   * nenhuma (sem campos, escolhas, datas...). Markdown não. Vale para snippets oficiais e pessoais. Aceita o snippet
+   * bruto do validador e o que a Biblioteca entrega à janela (ambos trazem tipo, campos, formato e temVariaveis).
    */
   function podeInserir(snippet) {
     if (!snippet || typeof snippet !== 'object') return false;
-    if (snippet.tipo !== 'texto') return false;
     if (Array.isArray(snippet.campos) && snippet.campos.length > 0) return false;
-    if (snippet.formato === 'html' || snippet.formato === 'markdown') return false;
-    return true;
+    if (snippet.formato === 'markdown') return false;
+    if (snippet.tipo === 'texto') return snippet.formato !== 'html';
+    // Formatado: sem a confirmação explícita de que não há variável, não insere.
+    if (snippet.tipo === 'formatado') return snippet.formato === 'html' && snippet.temVariaveis === false;
+    return false;
   }
 
   // Quebras de linha de qualquer tipo viram \r\n, a convenção do Windows (aceita também pelo Chrome, no Google Docs).

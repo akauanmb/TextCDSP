@@ -8,6 +8,7 @@
   const { filtrarSnippets } = window.CDSPBusca;
   const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, caminhoDoSnippet, SEPARADOR } = window.CDSPArvore;
   const { podeInserir, MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
+  const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, normalizarCor, normalizarFonte, normalizarTamanho } = window.CDSPFormatacao;
 
   const ROTULO_TIPO = {
     texto: 'Texto',
@@ -23,6 +24,39 @@
     lista: 'Lista de opções',
     escolha: 'Escolha de parágrafo',
   };
+
+  // Texto formatado (Marco 15): monta a árvore que o processo principal já limpou, elemento por elemento. Nunca usa
+  // innerHTML. Confere de novo na página (tags e estilos da lista) e aplica o estilo pelo CSSOM (elemento.style), que
+  // a Content-Security-Policy da janela (style-src 'self', sem 'unsafe-inline') permite.
+  function valorDeEstilo(propriedade, valor) {
+    if (propriedade === 'color' || propriedade === 'background-color') return normalizarCor(valor);
+    if (propriedade === 'font-family') return normalizarFonte(valor);
+    if (propriedade === 'font-size') {
+      const pt = normalizarTamanho(valor);
+      return pt ? `${pt}pt` : null;
+    }
+    return null;
+  }
+
+  function montarFormatado(nos, pai) {
+    for (const no of nos || []) {
+      if (!no || typeof no !== 'object') continue;
+      if (no.tipo === 'texto') {
+        pai.append(document.createTextNode(String(no.valor)));
+      } else if (no.tipo === 'elemento' && TAGS_PERMITIDAS.includes(no.tag)) {
+        const e = document.createElement(no.tag);
+        if (no.tag === 'span' && no.estilo && typeof no.estilo === 'object') {
+          for (const propriedade of PROPRIEDADES_PERMITIDAS) {
+            const valor = typeof no.estilo[propriedade] === 'string' ? valorDeEstilo(propriedade, no.estilo[propriedade]) : null;
+            if (valor) e.style.setProperty(propriedade, valor);
+          }
+        }
+        montarFormatado(no.filhos, e);
+        pai.append(e);
+      }
+    }
+    return pai;
+  }
 
   let dados = { snippets: [], erroPessoal: null, atualizadoEmTexto: null, prefixosTrigger: [], exemploAtalho: '' };
 
@@ -305,7 +339,9 @@
       !ehPessoal ? el('p', { id: 'caminho-snippet', classe: 'caminho', texto: `Pasta: ${caminhoDoSnippet(s)}` }) : null,
       s.campos.length > 0 ? [el('h3', { texto: 'Campos' }), tabelaDeCampos(s.campos)] : null,
       el('h3', { texto: 'Texto' }),
-      el('pre', { classe: 'texto', texto: s.previewCompleto }),
+      s.previewFormatado
+        ? montarFormatado(s.previewFormatado, el('div', { id: 'texto-formatado', classe: 'texto-formatado' }))
+        : el('pre', { classe: 'texto', texto: s.previewCompleto }),
       confirmacao || el('div', { classe: 'acoes' }, acoes, el('span', { id: 'mensagem', classe: `mensagem ${mensagem.tipo}`, texto: mensagem.texto })),
       confirmacao ? null : el('p', { id: 'inserir-explicacao', classe: 'dica', texto: insere
         ? 'Enter copia o texto. Ctrl+Enter insere no programa em que você estava.'

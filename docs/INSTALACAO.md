@@ -48,9 +48,11 @@ estava escrevendo:
 
 Detalhes que valem saber:
 
-- **Só atalhos de texto simples** podem ser inseridos (os oficiais e os seus pessoais). Atalhos com formulário,
-  escolhas, datas ou formatação mostram o botão **Inserir** desabilitado, com o aviso "Só atalhos de texto simples
-  podem ser inseridos. Use Copiar texto." Para esses, use **Copiar texto** ou digite o próprio atalho.
+- **Só atalhos sem campos, escolhas ou datas** podem ser inseridos (os oficiais e os seus pessoais), com ou sem
+  formatação: negrito, cor, grifo, fonte e tamanho do texto formatado são mantidos nos programas que aceitam
+  formatação, como o Google Docs (nos outros, entra o texto puro). Atalhos com formulário, escolhas ou datas mostram o
+  botão **Inserir** desabilitado, com o aviso "Só atalhos sem campos, escolhas ou datas (com ou sem formatação) podem
+  ser inseridos. Use Copiar texto." Para esses, use **Copiar texto** ou digite o próprio atalho.
 - **Programas abertos como administrador não recebem o texto.** O Windows não deixa um programa comum mandar teclas a
   um programa elevado. Nesse caso o texto **não entra** e nada avisa. Use **Copiar texto** e cole com Ctrl+V.
 - Se o texto não puder ser colado, aparece a notificação "Não foi possível inserir. O texto foi copiado: use Ctrl+V".

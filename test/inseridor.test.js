@@ -22,6 +22,7 @@ function ambiente({ areaInicial = 'texto antigo', colar = null, falharGuardar = 
       return [{ 'text/plain': areaTexto }];
     },
     escreverTexto: async (t) => { eventos.push(['escrever', agora, t]); areaTexto = t; },
+    escreverFormatado: async ({ texto, html }) => { eventos.push(['escrever-formatado', agora, texto, html]); areaTexto = texto; },
     lerTexto: async () => { eventos.push(['ler', agora]); return areaTexto; },
     restaurar: async (inst) => { eventos.push(['restaurar', agora, inst]); areaTexto = inst[0]['text/plain']; },
   };
@@ -220,4 +221,35 @@ test('colarComCtrlV: depois do exit, o tempo máximo não dispara de novo', asyn
   await promessa;
   await new Promise((r) => setTimeout(r, 60));
   assert.equal(p.matou, false);
+});
+
+// ---------------------------------------------------------------------------
+// Texto formatado (Marco 15)
+// ---------------------------------------------------------------------------
+
+test('com html: grava texto e html juntos (escreverFormatado), cola e restaura como no texto simples', async () => {
+  const a = ambiente();
+  const html = '<p><b>negrito</b> e <span style="color:#c00000">cor</span></p>';
+  const r = await a.inseridor.inserir({ texto: 'negrito e cor', html, trigger: '/estilo' });
+  assert.deepEqual(r, { ok: true });
+  assert.deepEqual(nomes(a.eventos), ['guardar', 'esconder', 'escrever-formatado', 'colar', 'ler', 'restaurar']);
+  const gravado = a.eventos.find((e) => e[0] === 'escrever-formatado');
+  assert.equal(gravado[2], 'negrito e cor');
+  assert.equal(gravado[3], html);
+  assert.equal(a.area(), 'texto antigo');
+});
+
+test('com html: a conferência antes de restaurar usa o texto puro (outra cópia no meio do caminho não é apagada)', async () => {
+  const a = ambiente({ mudarAreaDepoisDeColar: 'a pessoa copiou isto' });
+  const r = await a.inseridor.inserir({ texto: 'negrito', html: '<b>negrito</b>', trigger: '/estilo' });
+  assert.equal(r.ok, true);
+  assert.ok(!nomes(a.eventos).includes('restaurar'));
+});
+
+test('sem html (ou html vazio): continua gravando só o texto puro', async () => {
+  for (const html of [undefined, null, '']) {
+    const a = ambiente();
+    await a.inseridor.inserir({ texto: 'Olá', html, trigger: '/ola' });
+    assert.deepEqual(nomes(a.eventos), ['guardar', 'esconder', 'escrever', 'colar', 'ler', 'restaurar'], String(html));
+  }
 });

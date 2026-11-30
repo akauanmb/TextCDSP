@@ -21,7 +21,7 @@ test('podeInserir: texto simples (replace sem variáveis) pode', () => {
   assert.equal(podeInserir(s), true);
 });
 
-test('podeInserir: formulário, escolha, data, formatado e misto não podem', () => {
+test('podeInserir: formulário, escolha, data, markdown e misto não podem (html sem variável pode: Marco 15)', () => {
   const formulario = snippetDe(m('    replace: "{{form.nome}}"\n    vars:\n      - name: form\n        type: form\n        params:\n          layout: "[[nome]]"\n          fields:\n            nome: {}\n'));
   const escolha = snippetDe(m('    replace: "{{o}}"\n    vars:\n      - name: o\n        type: choice\n        params:\n          values:\n            - label: "A"\n              id: "texto a"\n'));
   const data = snippetDe(m('    replace: "{{d}}"\n    vars:\n      - name: d\n        type: date\n        params:\n          format: "%d/%m/%Y"\n'));
@@ -29,7 +29,23 @@ test('podeInserir: formulário, escolha, data, formatado e misto não podem', ()
   const markdown = snippetDe(m('    markdown: "**negrito**"\n'));
   const misto = snippetDe(m('    html: "{{form.nome}}"\n    vars:\n      - name: form\n        type: form\n        params:\n          layout: "[[nome]]"\n          fields:\n            nome: {}\n'));
   assert.deepEqual([formulario.tipo, escolha.tipo, data.tipo, html.tipo, markdown.tipo, misto.tipo], ['formulario', 'escolha', 'data', 'formatado', 'formatado', 'misto']);
-  for (const [nome, s] of Object.entries({ formulario, escolha, data, html, markdown, misto })) assert.equal(podeInserir(s), false, nome);
+  for (const [nome, s] of Object.entries({ formulario, escolha, data, markdown, misto })) assert.equal(podeInserir(s), false, nome);
+  assert.equal(html.temVariaveis, false);
+  assert.equal(podeInserir(html), true);
+});
+
+test('podeInserir: html formatado só entra SEM variável nenhuma (nem data, echo ou clipboard)', () => {
+  const comData = snippetDe(m('    html: "<b>{{d}}</b>"\n    vars:\n      - name: d\n        type: date\n        params:\n          format: "%d/%m/%Y"\n'));
+  const comEcho = snippetDe(m('    html: "<b>{{e}}</b>"\n    vars:\n      - name: e\n        type: echo\n        params:\n          echo: "oi"\n'));
+  assert.equal(comData.tipo, 'formatado');
+  assert.equal(comData.temVariaveis, true);
+  assert.equal(podeInserir(comData), false);
+  assert.equal(podeInserir(comEcho), false);
+  // Sem a confirmação explícita de que não há variável (como o que chega à janela de uma versão antiga), não insere.
+  assert.equal(podeInserir({ tipo: 'formatado', formato: 'html', campos: [] }), false);
+  assert.equal(podeInserir({ tipo: 'formatado', formato: 'html', campos: [], temVariaveis: false }), true);
+  assert.equal(podeInserir({ tipo: 'formatado', formato: 'markdown', campos: [], temVariaveis: false }), false);
+  assert.equal(podeInserir({ tipo: 'formatado', formato: 'html', campos: [{ nome: 'x', tipo: 'texto' }], temVariaveis: false }), false);
 });
 
 test('podeInserir: variável de outro tipo (echo) também deixa de ser texto simples', () => {
@@ -57,8 +73,8 @@ test('podeInserir: vale para oficiais e pessoais (o que decide é o tipo)', () =
   assert.equal(podeInserir(oficial), true);
 });
 
-test('a explicação para os outros tipos é a do plano', () => {
-  assert.equal(MENSAGEM_NAO_INSERIVEL, 'Só atalhos de texto simples podem ser inseridos. Use Copiar texto.');
+test('a explicação para os outros tipos (revista no Marco 15, quando o formatado passou a poder)', () => {
+  assert.equal(MENSAGEM_NAO_INSERIVEL, 'Só atalhos sem campos, escolhas ou datas (com ou sem formatação) podem ser inseridos. Use Copiar texto.');
 });
 
 // ---------------------------------------------------------------------------

@@ -51,7 +51,7 @@ test('a página principal carrega só arquivos que existem, na ordem certa (comu
     assert.ok(fs.existsSync(renderer('principal', origem)), origem);
   }
   const ordem = caminhosDosScripts.map((s) => path.basename(s));
-  assert.deepEqual(ordem, ['busca.js', 'arvore.js', 'inserir.js', ...scriptsDaPagina]);
+  assert.deepEqual(ordem, ['busca.js', 'arvore.js', 'inserir.js', 'formatacao.js', ...scriptsDaPagina]);
 });
 
 test('a página do ícone carrega só arquivos que existem', () => {
@@ -139,7 +139,7 @@ test('o Inserir: canal só da janela principal; o texto sai do processo principa
   // O tratador usa o id para montar o texto (prepararInsercao) e só passa adiante o que ela devolveu.
   const trecho = codigo.slice(codigo.indexOf("'biblioteca:inserir'"), codigo.indexOf("'pessoal:salvar'"));
   assert.match(trecho, /prepararInsercao\(caminhos, pedido\)/);
-  assert.match(trecho, /inserirTexto\(\{ texto: preparo\.texto, trigger: preparo\.trigger \}\)/);
+  assert.match(trecho, /inserirTexto\(\{ texto: preparo\.texto, html: preparo\.html, trigger: preparo\.trigger \}\)/);
   assert.doesNotMatch(trecho, /pedido\.texto/);
   // A página manda só { id }.
   assert.match(ler('src', 'preload', 'principal.js'), /inserir: \(pedido\) => ipcRenderer\.invoke\('biblioteca:inserir', pedido\)/);
@@ -282,4 +282,47 @@ test('pasta compartilhada: a primeira execução não abre mais as Configuraçõ
   assert.match(index, /\/\/ if \(!configuracao\.fonteSnippets\) janelaPrincipal\.abrir\('configuracoes'\);/);
   // A notificação de erro na fonte ainda leva às Configurações (a Situação mostra os erros).
   assert.match(ativo, /notificacao\.on\('click', \(\) => janelaPrincipal\.abrir\('configuracoes'\)\)/);
+});
+
+// ---------------------------------------------------------------------------
+// Texto formatado (Marco 15): a janela nunca monta texto de snippet como HTML
+// ---------------------------------------------------------------------------
+
+const arquivosDoRenderer = () => ['principal', 'icone'].flatMap((pasta) => {
+  const dir = path.join(raiz, 'src', 'renderer', pasta);
+  return fs.readdirSync(dir).filter((n) => /\.(js|html)$/.test(n)).map((n) => ({ nome: `${pasta}/${n}`, codigo: semComentariosJs(fs.readFileSync(path.join(dir, n), 'utf8')) }));
+});
+
+test('Marco 15: nenhum arquivo de src/renderer usa innerHTML, outerHTML, insertAdjacentHTML nem document.write', () => {
+  for (const { nome, codigo } of arquivosDoRenderer().filter((a) => a.nome.endsWith('.js'))) {
+    assert.doesNotMatch(codigo, /\b(innerHTML|outerHTML|insertAdjacentHTML|document\.write|DOMParser|createContextualFragment)\b/, nome);
+  }
+  // O mesmo vale para a lista de formatação, que a janela também carrega.
+  assert.doesNotMatch(semComentariosJs(ler('src', 'shared', 'formatacao.js')), /\b(innerHTML|outerHTML|insertAdjacentHTML|document\.write|DOMParser)\b/);
+});
+
+test('Marco 15: a Content-Security-Policy continua sem unsafe-inline (estilos só pelo CSSOM)', () => {
+  for (const pasta of ['principal', 'icone']) {
+    const html = ler('src', 'renderer', pasta, 'index.html');
+    const politica = /Content-Security-Policy" content="([^"]+)"/.exec(html)[1];
+    assert.doesNotMatch(politica, /unsafe-inline|unsafe-eval/, pasta);
+    assert.match(politica, /style-src 'self'/, pasta);
+  }
+});
+
+test('Marco 15: a prévia formatada é montada por createElement, textContent e style.setProperty (nunca por atributo style)', () => {
+  const codigo = semComentariosJs(ler('src', 'renderer', 'principal', 'biblioteca.js'));
+  assert.match(codigo, /document\.createElement\(no\.tag\)/);
+  assert.match(codigo, /createTextNode\(/);
+  assert.match(codigo, /\.style\.setProperty\(/);
+  assert.doesNotMatch(codigo, /setAttribute\(\s*['"]style['"]/);
+  // Confere de novo na página: só tags e estilos da lista, pelas funções de formatacao.js.
+  assert.match(codigo, /TAGS_PERMITIDAS\.includes\(no\.tag\)/);
+  assert.match(codigo, /normalizarCor\(valor\)/);
+});
+
+test('Marco 15: a janela carrega formatacao.js antes de comum.js, e o preload não ganhou canais por causa dela', () => {
+  const html = ler('src', 'renderer', 'principal', 'index.html');
+  assert.ok(html.indexOf('shared/formatacao.js') > -1);
+  assert.ok(html.indexOf('shared/formatacao.js') < html.indexOf('src="comum.js"'));
 });
