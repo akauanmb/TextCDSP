@@ -1,0 +1,528 @@
+'use strict';
+
+// O modelo do editor de texto formatado (Marco 16), sem DOM: é aqui que mora tudo que importa para o editor acertar,
+// para poder ser testado em Node. O editor da janela (src/renderer/principal/editor.js) só lê o DOM para este modelo,
+// aplica uma operação daqui e desenha o resultado de volta.
+// O extrator do .docx do Text Blaze (scripts/extrair-docx-textblaze.js) usa o mesmo modelo para gerar o html.
+// Escrito para rodar no Node e na janela (carregado por <script> depois de formatacao.js: window.CDSPEditorModelo).
+//
+// O modelo é uma lista de BLOCOS; cada bloco tem TRECHOS (runs) de texto com um formato:
+//   bloco   { tipo: 'p' | 'li', lista?: 'ul' | 'ol', nivel?: 0 | 1, alinhamento?: 'left'|'center'|'right'|'justify', runs }
+//   trecho  { t: texto (um "\n" dentro dele é uma quebra de linha do mesmo parágrafo), f: formato }
+//   formato { b, i, u, s: true; cor, fundo: '#rrggbb'; fonte: nome da lista FONTES; tamanho: número da lista TAMANHOS_PT }
+// POSIÇÕES são números: os caracteres de todos os blocos em ordem, com 1 a mais entre um bloco e o seguinte (a "quebra
+// de parágrafo"). 0 é o começo do primeiro bloco. Um intervalo [ini, fim) vai de uma posição a outra.
+
+(function (raiz, fabrica) {
+  const F = typeof module === 'object' && module.exports ? require('./formatacao') : raiz.CDSPFormatacao;
+  const api = fabrica(F);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else raiz.CDSPEditorModelo = api;
+})(typeof self !== 'undefined' ? self : this, function (F) {
+  const CHAVES_LIGA_DESLIGA = Object.freeze(['b', 'i', 'u', 's']);
+  const CHAVES_DE_VALOR = Object.freeze(['cor', 'fundo', 'fonte', 'tamanho']);
+  const NBSP = String.fromCharCode(160);
+
+  // ---------------------------------------------------------------------------
+  // Formato, trechos e blocos
+  // ---------------------------------------------------------------------------
+
+  function formatoLimpo(f) {
+    const r = {};
+    for (const k of CHAVES_LIGA_DESLIGA) if (f && f[k]) r[k] = true;
+    for (const k of CHAVES_DE_VALOR) if (f && f[k]) r[k] = f[k];
+    return r;
+  }
+  const chaveDoFormato = (f) => JSON.stringify([!!f.b, !!f.i, !!f.u, !!f.s, f.cor || '', f.fundo || '', f.fonte || '', f.tamanho || 0]);
+  const semFormato = (f) => chaveDoFormato(f) === chaveDoFormato({});
+
+  const novoBloco = (extra = {}) => ({ tipo: 'p', runs: [], ...extra });
+  const clonarBloco = (b) => ({ ...b, runs: b.runs.map((r) => ({ t: r.t, f: { ...r.f } })) });
+  const clonar = (modelo) => modelo.map(clonarBloco);
+  const comprimento = (b) => b.runs.reduce((n, r) => n + r.t.length, 0);
+  const total = (modelo) => modelo.reduce((n, b, k) => n + comprimento(b) + (k > 0 ? 1 : 0), 0);
+  const blocoEmBranco = (b) => b.runs.every((r) => r.t.trim() === '');
+
+  // Junta trechos vizinhos de mesmo formato, tira os vazios e garante pelo menos um bloco.
+  function normalizar(modelo) {
+    const saida = modelo.map((b) => {
+      const runs = [];
+      for (const r of b.runs) {
+        if (r.t === '') continue;
+        const ultimo = runs[runs.length - 1];
+        if (ultimo && chaveDoFormato(ultimo.f) === chaveDoFormato(r.f)) ultimo.t += r.t;
+        else runs.push({ t: r.t, f: formatoLimpo(r.f) });
+      }
+      return { ...b, runs };
+    });
+    return saida.length > 0 ? saida : [novoBloco()];
+  }
+
+  // Onde começa cada bloco.
+  function inicios(modelo) {
+    const lista = [];
+    let n = 0;
+    for (const b of modelo) {
+      lista.push(n);
+      n += comprimento(b) + 1;
+    }
+    return lista;
+  }
+
+  /** { i: índice do bloco, d: deslocamento dentro dele } de uma posição (limitada ao começo e ao fim do modelo). */
+  function localizar(modelo, pos) {
+    const comeco = inicios(modelo);
+    const p = Math.max(0, pos);
+    for (let i = 0; i < modelo.length; i += 1) {
+      if (p <= comeco[i] + comprimento(modelo[i])) return { i, d: p - comeco[i] };
+    }
+    const ultimo = modelo.length - 1;
+    return { i: ultimo, d: comprimento(modelo[ultimo]) };
+  }
+
+  const posicaoDe = (modelo, i, d) => inicios(modelo)[i] + d;
+
+  function dividirTrechos(runs, d) {
+    const esq = [];
+    const dir = [];
+    let n = 0;
+    for (const r of runs) {
+      const len = r.t.length;
+      if (n + len <= d) esq.push(r);
+      else if (n >= d) dir.push(r);
+      else {
+        esq.push({ t: r.t.slice(0, d - n), f: { ...r.f } });
+        dir.push({ t: r.t.slice(d - n), f: { ...r.f } });
+      }
+      n += len;
+    }
+    return [esq, dir];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Texto
+  // ---------------------------------------------------------------------------
+
+  /** O texto puro: um bloco por linha. */
+  const modeloParaTexto = (modelo) => modelo.map((b) => b.runs.map((r) => r.t).join('')).join('\n');
+
+  /** Cada linha vira um parágrafo (uma linha vazia, um parágrafo em branco). */
+  function textoParaModelo(texto) {
+    const linhas = String(texto == null ? '' : texto).replace(/\r\n?/g, '\n').split('\n');
+    return normalizar(linhas.map((linha) => novoBloco({ runs: linha === '' ? [] : [{ t: linha, f: {} }] })));
+  }
+
+  function temFormatacao(modelo) {
+    return modelo.some((b) => b.tipo === 'li' || (b.alinhamento && b.alinhamento !== 'left') || b.runs.some((r) => !semFormato(r.f)));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Formatação de um intervalo
+  // ---------------------------------------------------------------------------
+
+  // Aplica `mudar(formato)` aos caracteres de [ini, fim) (a quebra entre blocos não conta).
+  function mapearIntervalo(modelo, ini, fim, mudar) {
+    const comeco = inicios(modelo);
+    const saida = modelo.map((b, k) => {
+      const a = Math.max(ini - comeco[k], 0);
+      const z = Math.min(fim - comeco[k], comprimento(b));
+      if (z <= a) return clonarBloco(b);
+      const [antes, resto] = dividirTrechos(b.runs, a);
+      const [meio, depois] = dividirTrechos(resto, z - a);
+      return { ...b, runs: [...antes, ...meio.map((r) => ({ t: r.t, f: mudar({ ...r.f }) })), ...depois] };
+    });
+    return normalizar(saida);
+  }
+
+  /**
+   * @param {object} mudanca  b, i, u, s: true liga e false desliga; cor, fundo, fonte, tamanho: o valor, ou null
+   *   para tirar. O que não aparece não muda.
+   */
+  function aplicarFormato(modelo, ini, fim, mudanca) {
+    return mapearIntervalo(modelo, ini, fim, (f) => {
+      for (const k of CHAVES_LIGA_DESLIGA) {
+        if (mudanca[k] === undefined) continue;
+        if (mudanca[k]) f[k] = true;
+        else delete f[k];
+      }
+      for (const k of CHAVES_DE_VALOR) {
+        if (mudanca[k] === undefined) continue;
+        if (mudanca[k]) f[k] = mudanca[k];
+        else delete f[k];
+      }
+      return f;
+    });
+  }
+
+  // Trechos (com texto) dentro de [ini, fim).
+  function trechosDoIntervalo(modelo, ini, fim) {
+    const comeco = inicios(modelo);
+    const achados = [];
+    modelo.forEach((b, k) => {
+      const a = Math.max(ini - comeco[k], 0);
+      const z = Math.min(fim - comeco[k], comprimento(b));
+      if (z <= a) return;
+      const [, resto] = dividirTrechos(b.runs, a);
+      const [meio] = dividirTrechos(resto, z - a);
+      achados.push(...meio);
+    });
+    return achados;
+  }
+
+  /** Liga ou desliga b, i, u ou s: desliga se TODO o texto do intervalo já tem; senão liga em todo ele. */
+  function alternarFormato(modelo, ini, fim, chave) {
+    const trechos = trechosDoIntervalo(modelo, ini, fim);
+    if (trechos.length === 0) return modelo;
+    return aplicarFormato(modelo, ini, fim, { [chave]: !trechos.every((r) => r.f[chave]) });
+  }
+
+  /**
+   * O formato do intervalo, para os botões. b, i, u, s: true se TODO o texto tem. cor, fundo, fonte, tamanho: o valor
+   * se for igual em todo o texto, '' se ninguém tem, null se for misto. Sem intervalo (cursor), vale o do caractere
+   * antes do cursor (ou o primeiro do bloco).
+   */
+  function resumirFormato(modelo, ini, fim) {
+    let trechos;
+    if (fim > ini) {
+      trechos = trechosDoIntervalo(modelo, ini, fim);
+    } else {
+      const { i, d } = localizar(modelo, ini);
+      const runs = modelo[i].runs;
+      trechos = runs.length === 0 ? [] : [d > 0 ? trechosDoIntervalo(modelo, ini - 1, ini)[0] || runs[0] : runs[0]];
+    }
+    const r = {};
+    for (const k of CHAVES_LIGA_DESLIGA) r[k] = trechos.length > 0 && trechos.every((t) => t.f[k]);
+    for (const k of CHAVES_DE_VALOR) {
+      const valores = new Set(trechos.map((t) => t.f[k] || ''));
+      r[k] = valores.size === 0 ? '' : valores.size === 1 ? [...valores][0] : null;
+    }
+    return r;
+  }
+
+  /** O formato do caractere antes do cursor (o que o próximo caractere digitado herda). */
+  function formatoNoCursor(modelo, pos) {
+    const f = resumirFormato(modelo, pos, pos);
+    const r = {};
+    for (const k of CHAVES_LIGA_DESLIGA) if (f[k]) r[k] = true;
+    for (const k of CHAVES_DE_VALOR) if (f[k]) r[k] = f[k];
+    return r;
+  }
+
+  /** Tira todo o formato do texto do intervalo e o alinhamento dos blocos que ele toca. As listas ficam. */
+  function limparFormatacao(modelo, ini, fim) {
+    const comeco = inicios(modelo);
+    const limpo = mapearIntervalo(modelo, ini, fim, () => ({}));
+    return limpo.map((b, k) => {
+      const toca = comeco[k] <= fim && comeco[k] + comprimento(modelo[k]) >= ini;
+      if (!toca || !b.alinhamento) return b;
+      const { alinhamento, ...resto } = b;
+      return resto;
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Listas
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Os blocos que o intervalo toca viram lista (ul ou ol). Se todos já são dessa lista, voltam a ser parágrafos.
+   */
+  function alternarLista(modelo, ini, fim, tag) {
+    const comeco = inicios(modelo);
+    const tocados = [];
+    modelo.forEach((b, k) => {
+      if (comeco[k] <= Math.max(fim, ini) && comeco[k] + comprimento(b) >= ini) tocados.push(k);
+    });
+    if (tocados.length === 0) return modelo;
+    const todosJa = tocados.every((k) => modelo[k].tipo === 'li' && modelo[k].lista === tag);
+    return modelo.map((b, k) => {
+      if (!tocados.includes(k)) return b;
+      const { lista, nivel, alinhamento, ...resto } = b;
+      return todosJa ? { ...resto, tipo: 'p' } : { ...resto, tipo: 'li', lista: tag, nivel: 0 };
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Apagar e inserir
+  // ---------------------------------------------------------------------------
+
+  function apagar(modelo, ini, fim) {
+    if (fim <= ini) return modelo;
+    const a = localizar(modelo, ini);
+    const z = localizar(modelo, fim);
+    const [esquerda] = dividirTrechos(modelo[a.i].runs, a.d);
+    const [, direita] = dividirTrechos(modelo[z.i].runs, z.d);
+    const unido = { ...clonarBloco(modelo[a.i]), runs: [...esquerda, ...direita] };
+    return normalizar([...modelo.slice(0, a.i).map(clonarBloco), unido, ...modelo.slice(z.i + 1).map(clonarBloco)]);
+  }
+
+  /** Insere texto (sem "\n" de parágrafo) com um formato. Devolve { modelo, pos } com o cursor depois do texto. */
+  function inserirTexto(modelo, pos, texto, formato = {}) {
+    if (texto === '') return { modelo, pos };
+    const { i, d } = localizar(modelo, pos);
+    const copia = clonar(modelo);
+    const [antes, depois] = dividirTrechos(copia[i].runs, d);
+    copia[i].runs = [...antes, { t: texto, f: formatoLimpo(formato) }, ...depois];
+    return { modelo: normalizar(copia), pos: pos + texto.length };
+  }
+
+  /**
+   * Troca o intervalo [ini, fim) pelos blocos de `fragmento` (o que foi colado). Um bloco só entra no meio do texto do
+   * bloco em que está o cursor; vários blocos dividem esse bloco ao meio. Devolve { modelo, pos } com o cursor no fim.
+   */
+  function inserirFragmento(modelo, ini, fim, fragmento) {
+    const base = apagar(modelo, ini, fim);
+    const frag = fragmento.length > 0 ? fragmento : [novoBloco()];
+    const { i, d } = localizar(base, ini);
+    const alvo = base[i];
+    const [esquerda, direita] = dividirTrechos(alvo.runs, d);
+    const copiaDe = (b) => clonarBloco(b).runs;
+
+    if (frag.length === 1) {
+      const novo = { ...clonarBloco(alvo), runs: [...esquerda, ...copiaDe(frag[0]), ...direita] };
+      const resultado = normalizar([...base.slice(0, i).map(clonarBloco), novo, ...base.slice(i + 1).map(clonarBloco)]);
+      return { modelo: resultado, pos: posicaoDe(resultado, i, comprimento(frag[0]) + d) };
+    }
+
+    const primeiro = frag[0];
+    const ultimo = frag[frag.length - 1];
+    const esquerdaVazia = esquerda.every((r) => r.t === '');
+    const direitaVazia = direita.every((r) => r.t === '');
+    // O começo do bloco do cursor está vazio: o primeiro bloco colado vale por inteiro (uma lista continua lista).
+    const blocoEsquerdo = esquerdaVazia
+      ? clonarBloco(primeiro)
+      : { ...clonarBloco(alvo), runs: [...esquerda, ...copiaDe(primeiro)] };
+    const meio = frag.slice(1, -1).map(clonarBloco);
+    // O fim do bloco do cursor está vazio: o último bloco colado vale por inteiro e a sobra some.
+    const blocoDireito = direitaVazia
+      ? clonarBloco(ultimo)
+      : { ...clonarBloco(alvo), runs: [...copiaDe(ultimo), ...direita] };
+    const resultado = normalizar([
+      ...base.slice(0, i).map(clonarBloco),
+      blocoEsquerdo,
+      ...meio,
+      blocoDireito,
+      ...base.slice(i + 1).map(clonarBloco),
+    ]);
+    const indiceFinal = i + 1 + meio.length;
+    return { modelo: resultado, pos: posicaoDe(resultado, indiceFinal, comprimento(ultimo)) };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Árvore (o html limpo de formatacao.js) -> modelo
+  // ---------------------------------------------------------------------------
+
+  /**
+   * @param {object[]} nos  os nós de F.limparArvore(html).arvore: só as tags e estilos da lista
+   * @param {{padroesDoGoogleDocs?: boolean}} [opcoes]  tira o que o Docs põe em todo texto (preto, Arial, 11 pt)
+   */
+  function arvoreParaModelo(nos, { padroesDoGoogleDocs = false } = {}) {
+    const blocos = [];
+    let atual = null;
+    const abrir = (extra = {}) => {
+      atual = novoBloco(extra);
+      blocos.push(atual);
+    };
+    const texto = (t, f) => {
+      if (t === '') return;
+      // Espaços e quebras de linha entre dois blocos (o html "bonito" tem) não são um parágrafo.
+      if (!atual && t.trim() === '') return;
+      if (!atual) abrir();
+      atual.runs.push({ t, f: { ...f } });
+    };
+
+    function visitar(lista, f, contextoDeLista) {
+      for (const no of lista) {
+        if (no.tipo === 'texto') {
+          texto(no.valor.split(NBSP).join(' '), f);
+          continue;
+        }
+        if (no.tipo !== 'elemento') continue;
+        const tag = no.tag;
+        if (tag === 'br') {
+          texto('\n', f);
+        } else if (tag === 'p') {
+          const dentroDeItem = atual && atual.tipo === 'li';
+          if (dentroDeItem) {
+            // <li><p>texto</p></li> (como o Google Docs cola): o texto é do item; vários parágrafos viram linhas dele.
+            if (atual.runs.length > 0) texto('\n', f);
+            visitar(no.filhos, f, contextoDeLista);
+          } else {
+            atual = null;
+            abrir({ alinhamento: (no.estilo && no.estilo['text-align']) || '' });
+            visitar(no.filhos, f, contextoDeLista);
+            atual = null;
+          }
+        } else if (tag === 'ul' || tag === 'ol') {
+          atual = null;
+          visitar(no.filhos, f, { tag, nivel: contextoDeLista ? contextoDeLista.nivel + 1 : 0 });
+          atual = null;
+        } else if (tag === 'li') {
+          atual = null;
+          abrir({ tipo: 'li', lista: contextoDeLista ? contextoDeLista.tag : 'ul', nivel: Math.min(contextoDeLista ? contextoDeLista.nivel : 0, 1) });
+          visitar(no.filhos, f, contextoDeLista);
+          atual = null;
+        } else {
+          const n = { ...f };
+          if (tag === 'b') n.b = true;
+          else if (tag === 'i') n.i = true;
+          else if (tag === 'u') n.u = true;
+          else if (tag === 's') n.s = true;
+          else if (tag === 'span' && no.estilo) {
+            if (no.estilo.color) n.cor = no.estilo.color;
+            if (no.estilo['background-color']) n.fundo = no.estilo['background-color'];
+            if (no.estilo['font-family']) n.fonte = no.estilo['font-family'];
+            if (no.estilo['font-size']) n.tamanho = parseInt(no.estilo['font-size'], 10);
+          }
+          visitar(no.filhos, n, contextoDeLista);
+        }
+      }
+    }
+    visitar(nos, {}, null);
+
+    return normalizar(blocos.map((b) => {
+      let runs = b.runs.map((r) => {
+        const f = { ...r.f };
+        if (padroesDoGoogleDocs) {
+          if (f.cor === '#000000') delete f.cor;
+          if (f.fonte === 'Arial') delete f.fonte;
+          if (f.tamanho === 11) delete f.tamanho;
+        }
+        return { t: r.t, f };
+      });
+      // Um <br> no fim do bloco é só o marcador do navegador para uma linha vazia, não uma quebra.
+      const ultimo = runs[runs.length - 1];
+      if (ultimo && ultimo.t.endsWith('\n')) runs = [...runs.slice(0, -1), { t: ultimo.t.slice(0, -1), f: ultimo.f }];
+      if (runs.every((r) => r.t.trim() === '')) runs = [];
+      return { ...b, runs };
+    }));
+  }
+
+  const htmlParaModelo = (html, opcoes) => arvoreParaModelo(F.limparArvore(html).arvore, opcoes);
+
+  // ---------------------------------------------------------------------------
+  // Modelo -> árvore (e html)
+  // ---------------------------------------------------------------------------
+
+  const noTexto = (valor) => ({ tipo: 'texto', valor });
+  const noElemento = (tag, filhos = [], estilo = {}) => ({ tipo: 'elemento', tag, atributos: {}, estilo, filhos });
+
+  // Espaços que o html colapsaria (no começo do parágrafo e dois seguidos) viram espaço sem quebra; tab vira 4.
+  function protegerEspacos(texto, inicioDoParagrafo) {
+    let t = texto.replace(/\t/g, NBSP.repeat(4));
+    if (inicioDoParagrafo) t = t.replace(/^ +/, (e) => NBSP.repeat(e.length));
+    return t.replace(/ {2,}/g, (e) => ` ${NBSP.repeat(e.length - 1)}`);
+  }
+
+  // Um trecho vira texto (e <br> nas quebras), dentro de span/b/i/u/s conforme o formato.
+  function nosDoTrecho(run, inicioDoParagrafo) {
+    const folhas = [];
+    run.t.split('\n').forEach((parte, k) => {
+      if (k > 0) folhas.push(noElemento('br'));
+      if (parte !== '') folhas.push(noTexto(protegerEspacos(parte, inicioDoParagrafo && k === 0)));
+    });
+    let nos = folhas;
+    const estilo = {};
+    if (run.f.cor) estilo.color = run.f.cor;
+    if (run.f.fundo) estilo['background-color'] = run.f.fundo;
+    if (run.f.fonte) estilo['font-family'] = run.f.fonte;
+    if (run.f.tamanho) estilo['font-size'] = `${run.f.tamanho}pt`;
+    if (Object.keys(estilo).length > 0) nos = [noElemento('span', nos, estilo)];
+    for (const tag of ['s', 'u', 'i', 'b']) {
+      if (run.f[tag]) nos = [noElemento(tag, nos)];
+    }
+    return nos;
+  }
+
+  function nosDoBloco(bloco) {
+    // O item de lista já tem o recuo da própria lista: espaços no começo do texto não viram espaço sem quebra.
+    const runs = bloco.tipo === 'li'
+      ? bloco.runs.map((r, k) => (k === 0 ? { ...r, t: r.t.replace(/^\s+/, '') } : r)).filter((r) => r.t !== '')
+      : bloco.runs;
+    const nos = [];
+    runs.forEach((run, k) => nos.push(...nosDoTrecho(run, k === 0)));
+    return nos;
+  }
+
+  // Itens de lista seguidos viram <ul>/<ol>, com sublistas pelo nível.
+  function montarListas(itens) {
+    const raiz = [];
+    const pilha = [];
+    for (const item of itens) {
+      const tag = item.lista === 'ol' ? 'ol' : 'ul';
+      const nivel = Math.min(item.nivel || 0, pilha.length);
+      while (pilha.length > nivel + 1) pilha.pop();
+      if (pilha.length === nivel + 1 && pilha[nivel].tag !== tag) pilha.pop();
+      while (pilha.length < nivel + 1) {
+        const nova = noElemento(tag);
+        if (pilha.length === 0) {
+          raiz.push(nova);
+        } else {
+          const pai = pilha[pilha.length - 1].no;
+          let ultimo = pai.filhos[pai.filhos.length - 1];
+          if (!ultimo) {
+            ultimo = noElemento('li');
+            pai.filhos.push(ultimo);
+          }
+          ultimo.filhos.push(nova);
+        }
+        pilha.push({ no: nova, tag });
+      }
+      pilha[nivel].no.filhos.push(noElemento('li', nosDoBloco(item)));
+    }
+    return raiz;
+  }
+
+  /** A árvore (nós de formatacao.js) do modelo, já no formato canônico. Linha em branco é <p>&nbsp;</p> (ESPANSO-NOTAS P14). */
+  function modeloParaArvore(modelo) {
+    const arvore = [];
+    let itens = [];
+    const fecharLista = () => {
+      if (itens.length > 0) arvore.push(...montarListas(itens));
+      itens = [];
+    };
+    for (const bloco of modelo) {
+      if (bloco.tipo === 'li') {
+        itens.push(bloco);
+        continue;
+      }
+      fecharLista();
+      if (blocoEmBranco(bloco)) {
+        arvore.push(noElemento('p', [noTexto(NBSP)]));
+      } else {
+        const alinhado = bloco.alinhamento && bloco.alinhamento !== 'left';
+        arvore.push(noElemento('p', nosDoBloco(bloco), alinhado ? { 'text-align': bloco.alinhamento } : {}));
+      }
+    }
+    fecharLista();
+    return arvore;
+  }
+
+  const modeloParaHtml = (modelo) => F.serializarArvore(modeloParaArvore(modelo));
+
+  return {
+    normalizar,
+    total,
+    localizar,
+    posicaoDe,
+    comprimento,
+    modeloParaTexto,
+    textoParaModelo,
+    temFormatacao,
+    aplicarFormato,
+    alternarFormato,
+    resumirFormato,
+    formatoNoCursor,
+    limparFormatacao,
+    alternarLista,
+    apagar,
+    inserirTexto,
+    inserirFragmento,
+    arvoreParaModelo,
+    htmlParaModelo,
+    modeloParaArvore,
+    modeloParaHtml,
+    blocoEmBranco,
+    novoBloco,
+  };
+});

@@ -21,12 +21,14 @@
 //   - "Times" vira Times New Roman; fontes fora da lista (Arial Unicode MS, Century Gothic) são descartadas.
 //   - justificado e centralizado viram text-align no parágrafo; recuos, tabelas e imagens não entram.
 //   - linha em branco vira <p>&nbsp;</p> (P14: <p><br></p> NÃO gera linha em branco no Google Docs).
+//   O html sai do modelo de src/shared/editorModelo.js, o mesmo do editor de atalhos pessoais.
 //
 // Sem dependência nova: o .docx é um zip, lido aqui com o zlib do Node.
 
 const fs = require('node:fs');
 const zlib = require('node:zlib');
 const F = require('../src/shared/formatacao');
+const Modelo = require('../src/shared/editorModelo');
 
 // ---------------------------------------------------------------------------
 // Zip (o mínimo para ler um .docx)
@@ -192,77 +194,6 @@ function unificarComandos(runs) {
   return saida.filter((r) => r.texto !== '');
 }
 
-const NBSP = String.fromCharCode(160);
-const noTexto = (valor) => ({ tipo: 'texto', valor });
-const noElemento = (tag, filhos = [], estilo = {}) => ({ tipo: 'elemento', tag, atributos: {}, estilo, filhos });
-
-// Espaços que o html colapsaria (no começo do parágrafo e dois seguidos) viram espaço sem quebra; tab vira 4.
-function protegerEspacos(texto, inicioDoParagrafo) {
-  let t = texto.replace(/\t/g, NBSP.repeat(4));
-  if (inicioDoParagrafo) t = t.replace(/^ +/, (e) => NBSP.repeat(e.length));
-  return t.replace(/ {2,}/g, (e) => ` ${NBSP.repeat(e.length - 1)}`);
-}
-
-// Um run vira texto (e <br> nas quebras), dentro de span/b/i/u/s conforme a formatação.
-function noDoRun(run, inicioDoParagrafo) {
-  const partes = run.texto.split('\n');
-  const folhas = [];
-  partes.forEach((parte, k) => {
-    if (k > 0) folhas.push(noElemento('br'));
-    if (parte !== '') folhas.push(noTexto(protegerEspacos(parte, inicioDoParagrafo && k === 0)));
-  });
-  let nos = folhas;
-  const estilo = {};
-  if (run.f.cor) estilo.color = run.f.cor;
-  if (run.f.fundo) estilo['background-color'] = run.f.fundo;
-  if (run.f.fonte) estilo['font-family'] = run.f.fonte;
-  if (run.f.tamanho) estilo['font-size'] = `${run.f.tamanho}pt`;
-  if (Object.keys(estilo).length > 0) nos = [noElemento('span', nos, estilo)];
-  for (const tag of ['s', 'u', 'i', 'b']) {
-    if (run.f[tag]) nos = [noElemento(tag, nos)];
-  }
-  return nos;
-}
-
-function nosDoParagrafo(runs, ehItemDeLista = false) {
-  // O item de lista já tem o recuo da própria lista: espaços no começo do texto não viram espaço sem quebra.
-  const usados = ehItemDeLista
-    ? runs.map((run, k) => (k === 0 ? { ...run, texto: run.texto.replace(/^\s+/, '') } : run)).filter((run) => run.texto !== '')
-    : runs;
-  const nos = [];
-  usados.forEach((run, k) => nos.push(...noDoRun(run, k === 0)));
-  return nos;
-}
-
-// Itens de lista seguidos viram <ul>/<ol>, com sublistas pelo nível.
-function montarLista(itens) {
-  const raiz = [];
-  const pilha = [];
-  for (const item of itens) {
-    const tag = item.formato === 'bullet' ? 'ul' : 'ol';
-    const nivel = Math.min(item.nivel, pilha.length);
-    while (pilha.length > nivel + 1) pilha.pop();
-    if (pilha.length === nivel + 1 && pilha[nivel].tag !== tag) pilha.pop();
-    while (pilha.length < nivel + 1) {
-      const nova = noElemento(tag);
-      if (pilha.length === 0) {
-        raiz.push(nova);
-      } else {
-        const pai = pilha[pilha.length - 1].no;
-        let ultimo = pai.filhos[pai.filhos.length - 1];
-        if (!ultimo) {
-          ultimo = noElemento('li');
-          pai.filhos.push(ultimo);
-        }
-        ultimo.filhos.push(nova);
-      }
-      pilha.push({ no: nova, tag });
-    }
-    pilha[nivel].no.filhos.push(noElemento('li', item.nos));
-  }
-  return raiz;
-}
-
 const ALINHAMENTO_DO_WORD = Object.freeze({ both: 'justify', distribute: 'justify', center: 'center', right: 'right', end: 'right' });
 
 /**
@@ -329,26 +260,14 @@ function extrairSnippets(buffer) {
     const formatado = s.paragrafos.some((p) => p.lista || p.alinhamento || p.runs.some((r) => temFormatacao(r.f)));
     const item = { nome: s.nome, atalho: s.atalho, pasta: s.pasta, conteudo, avisos: s.avisos };
     if (formatado) {
-      const blocos = [];
-      let itensDeLista = [];
-      const fecharLista = () => {
-        if (itensDeLista.length > 0) blocos.push(...montarLista(itensDeLista));
-        itensDeLista = [];
-      };
-      for (const p of s.paragrafos) {
-        if (p.lista) {
-          itensDeLista.push({ ...p.lista, nos: nosDoParagrafo(p.runs, true) });
-          continue;
-        }
-        fecharLista();
-        if (ehVazio(p)) {
-          blocos.push(noElemento('p', [noTexto(NBSP)]));
-        } else {
-          blocos.push(noElemento('p', nosDoParagrafo(p.runs), p.alinhamento ? { 'text-align': p.alinhamento } : {}));
-        }
-      }
-      fecharLista();
-      item.html = F.serializarArvore(blocos);
+      // O mesmo modelo do editor de atalhos (src/shared/editorModelo.js) monta o html: blocos com trechos formatados.
+      const blocos = s.paragrafos.map((p) => ({
+        tipo: p.lista ? 'li' : 'p',
+        ...(p.lista ? { lista: p.lista.formato === 'bullet' ? 'ul' : 'ol', nivel: p.lista.nivel } : {}),
+        alinhamento: p.alinhamento,
+        runs: p.runs.map((r) => ({ t: r.texto, f: r.f })),
+      }));
+      item.html = Modelo.modeloParaHtml(blocos);
     }
     return item;
   });

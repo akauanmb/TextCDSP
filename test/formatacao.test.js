@@ -116,7 +116,8 @@ test('limparHtml: strong vira b e em vira i', () => {
 
 test('limparHtml: tag desconhecida perde a tag e mantém o texto', () => {
   const r = F.limparHtml('<div><h1>Título</h1><a href="http://x">link</a><img src="x.png"><font color="red">f</font></div>');
-  assert.equal(r.html, 'Títulolinkf');
+  // <div> e <h1> não estão na lista, mas separam linhas: a quebra fica (o título vira negrito), a quebra do fim não.
+  assert.equal(r.html, '<b>Título</b><br>linkf');
   assert.ok(r.removidos.includes('<a>') && r.removidos.includes('<img>'));
 });
 
@@ -325,4 +326,50 @@ test('no navegador (sem module), o arquivo publica window.CDSPFormatacao', () =>
   assert.equal(typeof janela.CDSPFormatacao.limparHtml, 'function');
   assert.equal(janela.CDSPFormatacao.limparHtml('<b>x</b><script>y</script>').html, '<b>x</b>');
   assert.deepEqual([...janela.CDSPFormatacao.FONTES], [...F.FONTES]);
+});
+
+// ---------------------------------------------------------------------------
+// Colar de fora (Google Docs e páginas da web): Marco 16
+// ---------------------------------------------------------------------------
+
+const HTML_DO_DOCS = '<meta charset=\'utf-8\'><b style="font-weight:normal;" id="docs-internal-guid-1"><p dir="ltr" style="line-height:1.38;margin-top:0pt"><span style="font-size:11pt;font-family:Arial,sans-serif;color:#000000;background-color:transparent;font-weight:700;font-style:normal;text-decoration:none;vertical-align:baseline;white-space:pre-wrap;">Negrito</span><span style="font-size:11pt;font-family:Arial;color:#ff0000;background-color:#ffff00;font-weight:400;font-style:italic;text-decoration:underline"> vermelho grifado</span></p></b>';
+
+test('colar do Google Docs: negrito, itálico e sublinhado que vêm como ESTILO viram b, i e u; o <b> externo "normal" some', () => {
+  const r = limpo(HTML_DO_DOCS);
+  assert.equal(r, '<p><b><span style="color:#000000;font-family:Arial;font-size:11pt">Negrito</span></b><i><u><span style="color:#ff0000;background-color:#ffff00;font-family:Arial;font-size:11pt"> vermelho grifado</span></u></i></p>');
+  assert.equal(limpo(r), r, 'limpar de novo não muda');
+});
+
+test('estilo de ênfase: font-weight (bold e 600 a 900), font-style, text-decoration (underline e line-through)', () => {
+  assert.equal(limpo('<span style="font-weight:bold">a</span>'), '<b>a</b>');
+  assert.equal(limpo('<span style="font-weight:600">a</span><span style="font-weight:900">b</span>'), '<b>a</b><b>b</b>');
+  assert.equal(limpo('<span style="font-weight:500">a</span><span style="font-weight:normal">b</span>'), 'ab');
+  assert.equal(limpo('<span style="font-style:italic">a</span>'), '<i>a</i>');
+  assert.equal(limpo('<span style="text-decoration:underline">a</span>'), '<u>a</u>');
+  assert.equal(limpo('<span style="text-decoration-line:line-through">a</span>'), '<s>a</s>');
+  assert.equal(limpo('<span style="text-decoration:underline line-through;color:#ff0000">a</span>'), '<u><s><span style="color:#ff0000">a</span></s></u>');
+});
+
+test('tags b, i, u e s com estilo "normal" são desfeitas; sem estilo contrário continuam valendo', () => {
+  assert.equal(limpo('<b style="font-weight:normal">a</b>'), 'a');
+  assert.equal(limpo('<i style="font-style:normal">a</i>'), 'a');
+  assert.equal(limpo('<u style="text-decoration:none">a</u>'), 'a');
+  assert.equal(limpo('<b style="font-weight:700">a</b><b>b</b>'), '<b>a</b><b>b</b>');
+  assert.equal(limpo('<strong style="font-weight:normal">a</strong>'), 'a');
+});
+
+test('páginas da web: div, h1..h6, blockquote e tr separam linhas; título vira negrito; td vira espaço', () => {
+  assert.equal(limpo('<div>a</div><div>b</div>'), 'a<br>b');
+  assert.equal(limpo('antes<div>meio</div>depois'), 'antes<br>meio<br>depois');
+  assert.equal(limpo('<h2>Título</h2><p>texto</p>'), '<b>Título</b><br><p>texto</p>');
+  assert.equal(limpo('<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>'), 'a b <br>c d ');
+  assert.equal(limpo('<div><div>fundo</div></div>'), 'fundo');
+});
+
+test('a quebra que nós pomos entre blocos não vale no fim; o <br> que veio no html sempre fica', () => {
+  assert.equal(limpo('<div>a</div>'), 'a');
+  assert.equal(limpo('<p>a</p><br>'), '<p>a</p><br>');
+  assert.equal(limpo('x<br>'), 'x<br>');
+  const idempotente = limpo('<div>a</div><div>b</div><h1>c</h1>');
+  assert.equal(limpo(idempotente), idempotente);
 });

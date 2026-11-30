@@ -366,8 +366,36 @@
   // Limpeza: árvore -> árvore permitida
   // ---------------------------------------------------------------------------
 
+  // Negrito, itálico, sublinhado e tachado vindos de ESTILO, como o Google Docs cola (<span style="font-weight:700">).
+  // true = ligado; false = "normal" dito de forma explícita (o Docs embrulha tudo num <b style="font-weight:normal">).
+  function enfaseDoEstilo(estilo) {
+    const r = {};
+    const peso = String(estilo['font-weight'] || '').trim().toLowerCase();
+    if (peso !== '') r.b = /^(bold|bolder|[6-9]00)$/.test(peso);
+    const italico = String(estilo['font-style'] || '').trim().toLowerCase();
+    if (italico !== '') r.i = /^(italic|oblique)/.test(italico);
+    const decoracao = `${estilo['text-decoration'] || ''} ${estilo['text-decoration-line'] || ''}`.trim().toLowerCase();
+    if (decoracao !== '') {
+      r.u = decoracao.includes('underline');
+      r.s = decoracao.includes('line-through');
+    }
+    return r;
+  }
+
+  // Tags que a lista não tem, mas que separam linhas: o texto de uma não pode colar no da outra.
+  const BLOCOS_COMO_QUEBRA = Object.freeze(['div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'section', 'article', 'header', 'footer', 'pre', 'tr', 'dd', 'dt', 'address', 'main', 'aside', 'nav', 'figure', 'figcaption']);
+  const ehTitulo = (tag) => /^h[1-6]$/.test(tag);
+
+  const novoElemento = (tag, filhos = [], estilo = {}) => ({ tipo: 'elemento', tag, atributos: {}, estilo, filhos });
+
   function limparNos(nos, removidos) {
     const saida = [];
+    // Quebra feita por nós, entre blocos que a lista não tem (o <br> do html original nunca leva essa marca).
+    const quebra = () => ({ ...novoElemento('br'), gerado: true });
+    const terminaEmBloco = () => {
+      const ultimo = saida[saida.length - 1];
+      return !ultimo || (ultimo.tipo === 'elemento' && ['br', 'p', 'ul', 'ol'].includes(ultimo.tag));
+    };
     for (const no of nos) {
       if (no.tipo === 'texto') {
         saida.push({ tipo: 'texto', valor: no.valor });
@@ -382,6 +410,18 @@
       else if (tag === 'em') tag = 'i';
 
       const filhos = limparNos(no.filhos, removidos);
+      if (BLOCOS_COMO_QUEBRA.includes(tag)) {
+        removidos.push(`<${no.tag}>`);
+        if (!terminaEmBloco()) saida.push(quebra());
+        saida.push(...(ehTitulo(tag) ? [novoElemento('b', filhos)] : filhos));
+        saida.push(quebra());
+        continue;
+      }
+      if (tag === 'td' || tag === 'th') {
+        removidos.push(`<${no.tag}>`);
+        saida.push(...filhos, { tipo: 'texto', valor: ' ' });
+        continue;
+      }
       if (!TAGS_PERMITIDAS.includes(tag)) {
         removidos.push(`<${no.tag}>`);
         saida.push(...filhos);
@@ -390,20 +430,26 @@
       for (const atributo of Object.keys(no.atributos)) {
         if (atributo !== 'style' || (tag !== 'span' && tag !== 'p')) removidos.push(`atributo ${atributo}`);
       }
+      const enfase = enfaseDoEstilo(no.estilo);
+      // <b style="font-weight:normal">, <i style="font-style:normal">...: a tag diz uma coisa e o estilo desfaz.
+      if (['b', 'i', 'u', 's'].includes(tag) && enfase[tag] === false) {
+        saida.push(...filhos);
+        continue;
+      }
       if (tag === 'span') {
         const estilo = limparEstilo(no.estilo, tag, removidos);
-        if (Object.keys(estilo).length === 0) {
-          saida.push(...filhos); // span sem estilo não faz nada
-        } else {
-          saida.push({ tipo: 'elemento', tag, atributos: {}, estilo, filhos });
+        let embrulhados = Object.keys(estilo).length === 0 ? filhos : [novoElemento('span', filhos, estilo)];
+        for (const marca of ['s', 'u', 'i', 'b']) {
+          if (enfase[marca] === true) embrulhados = [novoElemento(marca, embrulhados)];
         }
+        saida.push(...embrulhados);
         continue;
       }
       if (tag === 'p') {
-        saida.push({ tipo: 'elemento', tag, atributos: {}, estilo: limparEstilo(no.estilo, tag, removidos), filhos });
+        saida.push(novoElemento('p', filhos, limparEstilo(no.estilo, tag, removidos)));
         continue;
       }
-      saida.push({ tipo: 'elemento', tag, atributos: {}, estilo: {}, filhos: SEM_FECHAMENTO.includes(tag) ? [] : filhos });
+      saida.push(novoElemento(tag, SEM_FECHAMENTO.includes(tag) ? [] : filhos));
     }
     return saida;
   }
@@ -452,6 +498,8 @@
     const removidos = [];
     try {
       const arvore = limparNos(analisarHtml(html), removidos);
+      // As quebras que nós pusemos entre blocos (div, h1...) não valem no fim do texto.
+      while (arvore.length > 0 && arvore[arvore.length - 1].tag === 'br' && arvore[arvore.length - 1].gerado) arvore.pop();
       return { arvore, removidos: [...new Set(removidos)] };
     } catch {
       // Defesa: nada disso deveria acontecer, mas a limpeza nunca pode derrubar quem a chamou.
