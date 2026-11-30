@@ -8,9 +8,10 @@
 //
 // O que vale (decisão 4 de "Marcos 14 a 17" em docs/PLANO.md; verificado no Google Docs, ESPANSO-NOTAS P13):
 //   tags      p br b i u s span ol ul li   (strong vira b e em vira i ao limpar)
-//   atributo  só `style`, e só no span
-//   estilos   color e background-color (grifo), sempre #rrggbb; font-family só da lista FONTES; font-size só da
-//             lista TAMANHOS_PT, em pt
+//   atributo  só `style`, e só no span e no p
+//   estilos   no span: color e background-color (grifo), sempre #rrggbb; font-family só da lista FONTES; font-size
+//             só da lista TAMANHOS_PT, em pt
+//             no p: text-align (left, center, right ou justify), verificado em ESPANSO-NOTAS P14
 
 (function (raiz, fabrica) {
   const api = fabrica();
@@ -20,7 +21,13 @@
   const FONTES = Object.freeze(['Arial', 'Times New Roman', 'Calibri', 'Verdana', 'Courier New']);
   const TAMANHOS_PT = Object.freeze([10, 11, 12, 14, 16, 18]);
   const TAGS_PERMITIDAS = Object.freeze(['p', 'br', 'b', 'i', 'u', 's', 'span', 'ol', 'ul', 'li']);
+  // Estilos do <span> (texto) e do <p> (parágrafo).
   const PROPRIEDADES_PERMITIDAS = Object.freeze(['color', 'background-color', 'font-family', 'font-size']);
+  const PROPRIEDADES_PARAGRAFO = Object.freeze(['text-align']);
+  const ALINHAMENTOS = Object.freeze(['left', 'center', 'right', 'justify']);
+  // Ordem em que os estilos são gravados (sempre a mesma, para limpar o já limpo não mudar nada).
+  const ORDEM_DOS_ESTILOS = Object.freeze([...PROPRIEDADES_PARAGRAFO, ...PROPRIEDADES_PERMITIDAS]);
+  const propriedadesDe = (tag) => (tag === 'p' ? PROPRIEDADES_PARAGRAFO : tag === 'span' ? PROPRIEDADES_PERMITIDAS : []);
 
   // Saem COM o conteúdo (nunca viram texto).
   const REMOVER_COM_CONTEUDO = Object.freeze(['script', 'style', 'iframe', 'object', 'template', 'head', 'noscript', 'embed', 'svg', 'math']);
@@ -73,6 +80,8 @@
     return String(html)
       .replace(/<\s*br\s*\/?>/gi, '\n')
       .replace(/<\/\s*(p|li|div|h[1-6]|tr)\s*>/gi, '\n')
+      // Sublista logo depois do texto de um item (<li>texto<ul>...): o texto do item termina ali.
+      .replace(/([^\n])[ \t]*<\s*(ul|ol)[\s>]/gi, (todo, antes, tag) => `${antes}\n<${tag}>`)
       .replace(/<[^>]+>/g, '')
       .replace(/&nbsp;/gi, ' ')
       .replace(/&lt;/gi, '<')
@@ -320,10 +329,25 @@
     return melhor;
   }
 
-  // Estilo limpo, na ordem canônica. `removidos` recebe o que saiu.
-  function limparEstilo(estilo, removidos) {
+  /** 'left', 'center', 'right' ou 'justify'; null para qualquer outro valor. */
+  function normalizarAlinhamento(valor) {
+    const v = String(valor).trim().toLowerCase();
+    return ALINHAMENTOS.includes(v) ? v : null;
+  }
+
+  // Estilo limpo, na ordem canônica. `tag` diz quais estilos valem (p: alinhamento; span: texto). `removidos` recebe o que saiu.
+  function limparEstilo(estilo, tag, removidos) {
     const limpo = {};
-    const cor = estilo.color !== undefined ? normalizarCor(estilo.color) : null;
+    if (tag === 'p') {
+      const alinhamento = estilo['text-align'] !== undefined ? normalizarAlinhamento(estilo['text-align']) : null;
+      if (alinhamento) limpo['text-align'] = alinhamento;
+      for (const [nome, valor] of Object.entries(estilo)) {
+        if (!PROPRIEDADES_PARAGRAFO.includes(nome)) removidos.push(`estilo ${nome}`);
+        else if (limpo[nome] === undefined) removidos.push(`${nome}: ${valor}`);
+      }
+      return limpo;
+    }
+    const cor =estilo.color !== undefined ? normalizarCor(estilo.color) : null;
     if (cor) limpo.color = cor;
     const fundo = estilo['background-color'] !== undefined ? normalizarCor(estilo['background-color']) : null;
     if (fundo) limpo['background-color'] = fundo;
@@ -364,15 +388,19 @@
         continue;
       }
       for (const atributo of Object.keys(no.atributos)) {
-        if (atributo !== 'style' || tag !== 'span') removidos.push(`atributo ${atributo}`);
+        if (atributo !== 'style' || (tag !== 'span' && tag !== 'p')) removidos.push(`atributo ${atributo}`);
       }
       if (tag === 'span') {
-        const estilo = limparEstilo(no.estilo, removidos);
+        const estilo = limparEstilo(no.estilo, tag, removidos);
         if (Object.keys(estilo).length === 0) {
           saida.push(...filhos); // span sem estilo não faz nada
         } else {
           saida.push({ tipo: 'elemento', tag, atributos: {}, estilo, filhos });
         }
+        continue;
+      }
+      if (tag === 'p') {
+        saida.push({ tipo: 'elemento', tag, atributos: {}, estilo: limparEstilo(no.estilo, tag, removidos), filhos });
         continue;
       }
       saida.push({ tipo: 'elemento', tag, atributos: {}, estilo: {}, filhos: SEM_FECHAMENTO.includes(tag) ? [] : filhos });
@@ -386,7 +414,7 @@
 
   function serializarEstilo(estilo) {
     const partes = [];
-    for (const nome of PROPRIEDADES_PERMITIDAS) {
+    for (const nome of ORDEM_DOS_ESTILOS) {
       if (estilo[nome] === undefined) continue;
       const valor = nome === 'font-family' && /\s/.test(estilo[nome]) ? `'${estilo[nome]}'` : estilo[nome];
       partes.push(`${nome}:${valor}`);
@@ -487,13 +515,16 @@
           if (REMOVER_COM_CONTEUDO.includes(no.tag)) continue;
         }
         for (const atributo of Object.keys(no.atributos)) {
-          if (atributo === 'style' && no.tag === 'span') continue;
-          relatar('atributo', `atributo:${no.tag}:${atributo}`, `O atributo "${atributo}" de <${no.tag}> não é permitido (só "style", e só no <span>)`);
+          if (atributo === 'style' && (no.tag === 'span' || no.tag === 'p')) continue;
+          relatar('atributo', `atributo:${no.tag}:${atributo}`, `O atributo "${atributo}" de <${no.tag}> não é permitido (só "style", e só no <span> e no <p>)`);
         }
-        if (no.tag === 'span') {
+        if (no.tag === 'span' || no.tag === 'p') {
+          const permitidas = propriedadesDe(no.tag);
           for (const [nome, valor] of Object.entries(no.estilo)) {
-            if (!PROPRIEDADES_PERMITIDAS.includes(nome)) {
-              relatar('estilo', `estilo:${nome}`, `O estilo "${nome}" não é permitido (permitido: ${PROPRIEDADES_PERMITIDAS.join(', ')})`);
+            if (!permitidas.includes(nome)) {
+              relatar('estilo', `estilo:${no.tag}:${nome}`, `O estilo "${nome}" não é permitido em <${no.tag}> (permitido: ${permitidas.join(', ')})`);
+            } else if (nome === 'text-align' && !ALINHAMENTOS.includes(valor)) {
+              relatar('estilo', `valor:${nome}:${valor}`, `O alinhamento "${valor}" não é permitido (permitido: ${ALINHAMENTOS.join(', ')})`);
             } else if ((nome === 'color' || nome === 'background-color') && !/^#[0-9a-fA-F]{6}$/.test(valor)) {
               relatar('estilo', `valor:${nome}:${valor}`, `A cor "${valor}" em ${nome} precisa estar no formato #rrggbb (ex.: #c00000)`);
             } else if (nome === 'font-family' && !FONTES.some((f) => f.toLowerCase() === semAspas(valor).toLowerCase())) {
@@ -519,6 +550,8 @@
     TAMANHOS_PT,
     TAGS_PERMITIDAS,
     PROPRIEDADES_PERMITIDAS,
+    PROPRIEDADES_PARAGRAFO,
+    ALINHAMENTOS,
     analisarHtml,
     limparHtml,
     limparArvore,
@@ -526,7 +559,9 @@
     conferirHtml,
     serializarArvore,
     htmlParaTexto,
+    decodificarEntidades,
     normalizarCor,
+    normalizarAlinhamento,
     normalizarFonte,
     normalizarTamanho,
   };

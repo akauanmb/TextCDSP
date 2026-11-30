@@ -247,3 +247,102 @@ test('o atalho com "\\" é gravado escapado e volta como a barra simples', () =>
   assert.ok(yaml.includes(`trigger: "${B}${B}triag"`), yaml);
   assert.equal(parse(yaml).matches[0].trigger, `${B}triag`);
 });
+
+// ---------------------------------------------------------------------------
+// Texto formatado (html) e renomear atalhos
+// ---------------------------------------------------------------------------
+
+const F = require('../src/shared/formatacao');
+
+const itemHtml = (extra = {}) => ({ nome: 'Formatado', atalho: '/fmt1', pasta: 'P', conteudo: 'texto', html: '<p><b>texto</b></p>', ...extra });
+
+test('item com html sai como html: (não replace:); sem html, como replace:, como sempre', () => {
+  const r = converterTudo([itemHtml(), { nome: 'Simples', atalho: '/simples', pasta: 'P', conteudo: 'oi' }]);
+  const [formatado, simples] = r.arquivos.get('P.yml');
+  assert.deepEqual(formatado, { trigger: '/fmt1', label: 'Formatado', html: '<p><b>texto</b></p>' });
+  assert.deepEqual(simples, { trigger: '/simples', label: 'Simples', replace: 'oi' });
+});
+
+test('html: os comandos do Text Blaze viram variáveis no meio das tags, com a formatação do lugar', () => {
+  const html = '<p>Nome: <b>{formtext: name=Parte autora}</b> em {time: DD/MM/YYYY}</p><p>{clipboard}</p>';
+  const c = converterConteudo(html, { html: true });
+  assert.equal(c.replace, '<p>Nome: <b>{{form1.parte_autora}}</b> em {{hoje}}</p><p>{{area_de_transferencia}}</p>');
+  assert.deepEqual(c.vars.map((v) => v.type), ['form', 'date', 'clipboard']);
+  assert.deepEqual(c.avisos, []);
+});
+
+test('html: os parâmetros dos comandos vêm com entidades e são decodificados (&amp; vira &)', () => {
+  const c = converterConteudo('<p>{formtext: name=Dr. &amp; Dra.}</p>', { html: true });
+  assert.equal(c.vars[0].params.layout, 'Dr. & Dra.: [[dr_dra]]\n');
+  // Sem html, o texto não é decodificado (um & de verdade fica como está).
+  assert.equal(converterConteudo('{formtext: name=A &amp; B}').vars[0].params.layout, 'A &amp; B: [[a_amp_b]]\n');
+});
+
+test('html: {formtoggle} vira uma escolha cujo valor é um pedaço de html, que pode atravessar parágrafos (P14)', () => {
+  const html = '<p style="text-align:justify">{formtoggle: name=Opção; default=no}primeiro</p><p style="text-align:center">segundo{endformtoggle}</p><p>depois</p>';
+  const c = converterConteudo(html, { html: true });
+  assert.equal(c.replace, '<p style="text-align:justify">{{opcao_1}}</p><p>depois</p>');
+  const [nao, sim] = c.vars[0].params.values;
+  assert.deepEqual(nao, { label: 'Não incluir: Opção', id: '' });
+  assert.equal(sim.id, 'primeiro</p><p style="text-align:center">segundo');
+  // Ligada, o html todo volta a ser o original e fica equilibrado.
+  assert.equal(c.replace.replace('{{opcao_1}}', sim.id), html.replace(/\{formtoggle[^}]*\}|\{endformtoggle\}/g, ''));
+});
+
+test('{key: enter} é removido, com aviso (o Espanso não tem teclas especiais), em texto e em html', () => {
+  assert.deepEqual(converterConteudo('a{key: enter}b'), { replace: 'ab', vars: [], avisos: ['{key: enter} removido: o Espanso não tem teclas especiais'] });
+  const c = converterConteudo('<p>a{key:enter}.</p>', { html: true });
+  assert.equal(c.replace, '<p>a.</p>');
+  assert.equal(c.avisos.length, 1);
+});
+
+test('os avisos da extração (tabela, imagem) passam para o relatório, com o atalho', () => {
+  const r = converterTudo([itemHtml({ avisos: ['tabela achatada em parágrafos (a grade não coube)'] })]);
+  assert.deepEqual(r.avisos, [{ atalho: '/fmt1', mensagem: 'tabela achatada em parágrafos (a grade não coube)' }]);
+});
+
+test('html com todas as opções ligadas precisa ficar dentro da lista e equilibrado; senão, avisa', () => {
+  const bom = converterTudo([itemHtml({ html: '<p>{formtoggle: name=A}<b>x</b>{endformtoggle}</p>' })]);
+  assert.deepEqual(bom.avisos, []);
+  // A opção abre um <p> que ninguém fecha.
+  const desequilibrado = converterTudo([itemHtml({ html: '<p>a</p>{formtoggle: name=A}<p>x{endformtoggle}' })]);
+  assert.ok(desequilibrado.avisos.some((a) => /equilibrado/.test(a.mensagem)), JSON.stringify(desequilibrado.avisos));
+  // Uma tag fora da lista dentro da opção.
+  const fora = converterTudo([itemHtml({ html: '<p>{formtoggle: name=A}<script>x</script>{endformtoggle}</p>' })]);
+  assert.ok(fora.avisos.some((a) => /script/.test(a.mensagem)), JSON.stringify(fora.avisos));
+});
+
+test('renomear: troca o atalho ANTES de normalizar, lista o que mudou e resolve o conflito de prefixo', () => {
+  const itens = [
+    { nome: 'Curto', atalho: '!topico', pasta: 'A', conteudo: 'um' },
+    { nome: 'Longo', atalho: '!tópicoscompleto.ip', pasta: 'B', conteudo: 'dois' },
+  ];
+  const sem = converterTudo(itens);
+  const validar = (r) => validarBiblioteca([...r.arquivos].map(([nome, matches]) => ({ nome, conteudo: gerarYamlConferido(matches, nome) })));
+  assert.deepEqual(validar(sem).erros.map((e) => e.regra), ['trigger-prefixo']);
+
+  const com = converterTudo(itens, { renomear: { '!tópicoscompleto.ip': '!sugcompletoip' } });
+  assert.deepEqual(com.atalhosRenomeados, [{ de: '!tópicoscompleto.ip', para: '!sugcompletoip', nome: 'Longo' }]);
+  assert.deepEqual(com.arquivos.get('B.yml').map((m) => m.trigger), ['!sugcompletoip']);
+  assert.deepEqual(validar(com).erros, []);
+});
+
+test('o YAML de um html entre aspas volta igual e o Espanso não recebe bloco literal para html de uma linha', () => {
+  const html = '<p style="text-align:justify">Ele disse &quot;sim&quot; \\ e {{opcao_1}}</p>';
+  const matches = [{ trigger: '/h1', label: 'H', html, vars: [{ name: 'opcao_1', type: 'choice', params: { values: [{ label: 'Não incluir: A', id: '' }, { label: 'Incluir: A', id: '<b>x</b></p><p>y' }] } }] }];
+  const yaml = gerarYamlConferido(matches, 'P');
+  assert.deepEqual(parse(yaml).matches, matches);
+  assert.match(yaml, /^ {4}html: "/m);
+  assert.doesNotMatch(yaml, /html: \|/);
+});
+
+test('conversão de ponta a ponta: o html convertido passa no validador sem erro nem aviso', () => {
+  const r = converterTudo([itemHtml({
+    html: '<p style="text-align:justify">{formtext: name=Nome}</p><p>&nbsp;</p><p>{formtoggle: name=T; default=no}<span style="color:#e60000">vermelho</span>{endformtoggle}</p>',
+  })]);
+  const conteudo = gerarYamlConferido(r.arquivos.get('P.yml'), 'P');
+  const v = validarBiblioteca([{ nome: 'P.yml', conteudo }]);
+  assert.deepEqual([v.erros, v.avisos], [[], []]);
+  assert.equal(v.snippets[0].tipo, 'misto');
+  assert.deepEqual(F.conferirHtml(v.snippets[0].saida), []);
+});

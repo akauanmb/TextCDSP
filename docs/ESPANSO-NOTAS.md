@@ -416,6 +416,36 @@ O app grava o atalho pessoal sempre entre aspas duplas, então o problema só ex
 
 ---
 
+## P14. Escolhas com html, alinhamento, linha em branco e listas (Google Docs)
+
+**Resposta (VERIFICADO em 30/11/2026, Google Docs): o valor de uma variável `choice` entra no html SEM escape (pode ter tags, inclusive um pedaço desequilibrado que fecha e abre `<p>`), o `text-align` do `<p>` funciona nos quatro valores, e uma linha em branco precisa ser `<p>&nbsp;</p>`: `<p><br></p>` e `<p></p>` NÃO geram linha em branco.**
+
+**Como verifiquei:** numa cópia do motor em `%TEMP%` (roteiro do fim deste arquivo, com o TextCDSP instalado fechado, P4), dez matches `html:` de `;ta` a `;tj`. O validador do projeto aceitou e o `match list -t` listou os dez, sem `ERROR` ou `WARN` no log. O usuário digitou cada atalho num documento novo do Google Docs. A cópia foi apagada ao final.
+
+| Caso | O que foi testado | Resultado no Google Docs |
+|---|---|---|
+| `;ta` | `choice` cujo valor é `<b>negrito</b> e <span style="color:#c00000">vermelho</span>` | VERIFICADO: negrito e vermelho, sem nenhuma tag escrita |
+| `;tb` | `choice` cujo valor atravessa parágrafos: `fim do primeiro</p><p style="text-align:center">B2...` | VERIFICADO: três parágrafos, o do meio centralizado |
+| `;tc` | `<p style="text-align:...">` com `justify`, `center`, `right` e `left`; justificado com `<b>` e `<span>` dentro | VERIFICADO: os quatro alinhamentos |
+| `;td` | `<p><br></p>` entre dois parágrafos; quatro `&nbsp;` no começo de um parágrafo | **NÃO gera linha em branco** (`<p><br></p>`); o recuo por `&nbsp;` VERIFICADO |
+| `;te` | `<ul>` com sublista `<ul>` dentro de `<li>`, e `<ol>` | VERIFICADO |
+| `;tf` | `<p>&nbsp;</p>` | VERIFICADO: linha em branco |
+| `;tg` | `<br>` solto entre dois `<p>` | VERIFICADO: linha em branco |
+| `;th` | `<br><br>` dentro do mesmo `<p>` | VERIFICADO: linha em branco |
+| `;ti` | `<p></p>` | **NÃO gera linha em branco** |
+| `;tj` | `<p>&nbsp;<br></p>` | VERIFICADO: linha em branco |
+
+**Consequências para o projeto:**
+
+- Uma linha em branco no html é sempre `<p>&nbsp;</p>` (é o que o extrator `scripts/extrair-docx-textblaze.js` grava).
+- Cada opção de um `{formtoggle}` do Text Blaze pode ser um pedaço de html (com formatação). Como o valor entra cru no html, o validador também confere as opções (`choice`) de um match `html:` com a mesma lista (regra `html-nao-permitido`).
+- `text-align` (`left`, `center`, `right`, `justify`) entrou na lista de `src/shared/formatacao.js`, só no `<p>`.
+- Contraste com a P13: um texto digitado num campo de **formulário** (`<teste> & "cia"`) aparece como digitado, ou seja, o valor de um campo é escapado; o de uma `choice` não é.
+
+**NÃO VERIFICADO:** o valor de **várias linhas** dentro de um match `html:`, tanto do `{clipboard}` quanto de um campo de parágrafo (`multiline: true`) de formulário. Num html uma quebra de linha comum colapsa num espaço, e não se sabe se o Espanso a converte em `<br>`. Isso afeta os snippets formatados que usam `{clipboard}` ou campo de parágrafo (a lista está no resultado da importação do Text Blaze, em `docs/PLANO.md`). Testar com um texto de várias linhas na área de transferência.
+
+---
+
 ## Roteiro de teste manual (a partir do zero)
 
 Use uma **cópia**, para não sujar `vendor\`: qualquer comando rodado de dentro de `vendor\` (até `service status`) grava log e pastas em `.espanso\` e `.espanso-runtime\`. Se isso acontecer, apague `vendor\` e rode `npm run baixar-espanso`. Não funciona com outro Espanso rodando (feche o instalado, se houver).

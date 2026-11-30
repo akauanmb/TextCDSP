@@ -1,9 +1,13 @@
 'use strict';
 
 // Converte uma exportação do Text Blaze (JSON) nos snippets oficiais do TextCDSP (YAML do Espanso).
-// Uso:  node scripts/converter-textblaze.js <arquivo.json> [pasta-de-destino]      (padrão: snippets-oficiais)
+// Uso:  node scripts/converter-textblaze.js <arquivo.json> [pasta-de-destino] [--renomear mapa.json]
+//                                                                                (pasta padrão: snippets-oficiais)
+//       --renomear: um JSON { "atalho original": "atalho novo" }, para desfazer conflitos entre atalhos (o validador
+//                   recusa um atalho que é o começo de outro). O atalho novo ainda passa pela normalização.
 //
-// Entrada: lista de { nome, atalho, pasta, conteudo }.
+// Entrada: lista de { nome, atalho, pasta, conteudo, html? }. Com `html` (scripts/extrair-docx-textblaze.js, a partir do
+//          .docx com a formatação original), o snippet sai como `html:`; sem ele, como `replace:`, como sempre.
 // Saída:   um arquivo YAML por pasta do Text Blaze, na raiz da pasta de destino (a Biblioteca mostra cada um como
 //          uma pasta que abre e fecha, com o total de snippets).
 //
@@ -14,6 +18,7 @@
 //   {formtoggle: name=X}...{endformtoggle}   escolha "Não incluir: X" / "Incluir: X"; o id da opção é o trecho
 //   {time: DD/MM/YYYY}                  variável de data (%d/%m/%Y)
 //   {clipboard}                         variável da área de transferência
+//   {key: enter}                        removido (o Espanso não tem teclas especiais); sai um aviso
 // Qualquer outra coisa entre chaves fica como texto. O atalho perde acento, ponto e maiúscula (o validador só
 // aceita letras minúsculas sem acento e números depois do primeiro caractere). Os avisos do que foi preciso mudar
 // ou do que não pôde ser convertido saem no relatório. Sem dependência nova: usa o `yaml` já aprovado.
@@ -22,6 +27,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { Document, Scalar, visit, parse } = require('yaml');
 const { validarBiblioteca, PREFIXOS_TRIGGER } = require('../src/shared/validador');
+const { decodificarEntidades, limparHtml, conferirHtml } = require('../src/shared/formatacao');
 
 const PASTA_PADRAO = 'snippets-oficiais';
 
@@ -45,7 +51,7 @@ function normalizarAtalho(atalho) {
 // ---------------------------------------------------------------------------
 
 // Só estes comandos são convertidos. {PRINT} e qualquer outra coisa entre chaves ficam como texto.
-const PADRAO_COMANDO = /\{(formtext|formparagraph|formtoggle|time):([^}]*)\}|\{(endformtoggle|clipboard)\}/g;
+const PADRAO_COMANDO = /\{(formtext|formparagraph|formtoggle|time|key):([^}]*)\}|\{(endformtoggle|clipboard)\}/g;
 
 function tokenizar(texto) {
   const tokens = [];
@@ -108,7 +114,7 @@ function converterFormatoDeTempo(formato) {
 
 // Qualquer outro {comando} do Text Blaze que sobrou fica como texto: avisa, para alguém conferir se era mesmo texto.
 const PADRAO_COMANDO_DESCONHECIDO = /(?<!\{)\{[A-Za-z_]+(?::[^}]*)?\}(?!\})/g;
-const COMANDOS_CONHECIDOS = ['formtext', 'formparagraph', 'formtoggle', 'endformtoggle', 'time', 'clipboard'];
+const COMANDOS_CONHECIDOS = ['formtext', 'formparagraph', 'formtoggle', 'endformtoggle', 'time', 'clipboard', 'key'];
 function avisarDesconhecidos(texto, avisos) {
   for (const m of texto.matchAll(PADRAO_COMANDO_DESCONHECIDO)) {
     // Um comando conhecido que falhou (ex.: toggle sem fim) já tem o próprio aviso.
@@ -119,11 +125,13 @@ function avisarDesconhecidos(texto, avisos) {
 
 /**
  * Converte o conteúdo de um snippet.
- * @returns {{replace: string, vars: object[], avisos: string[]}}
+ * @param {string} conteudo  texto, ou html (com os comandos do Text Blaze como texto entre as tags)
+ * @param {{html?: boolean}} [opcoes]  html: o conteúdo é html; os parâmetros dos comandos vêm com entidades (&amp;)
+ * @returns {{replace: string, vars: object[], avisos: string[]}}  `replace` é o texto convertido (html ou não)
  */
-function converterConteudo(conteudo) {
+function converterConteudo(conteudo, { html = false } = {}) {
   const avisos = [];
-  const tokens = tokenizar(String(conteudo));
+  const tokens = tokenizar(String(conteudo)).map((t) => (html && t.tipo === 'comando' ? { ...t, params: decodificarEntidades(t.params) } : t));
   const saida = [];
   const pilha = []; // toggles abertos
   const formCampos = []; // { id, rotulo, multiline, padrao }
@@ -186,6 +194,10 @@ function converterConteudo(conteudo) {
         const sim = { label: `Incluir: ${aberto.nome}`, id: aberto.corpo };
         outrasVars.push({ name: nomeDaVar, type: 'choice', params: { values: aberto.padraoSim ? [sim, nao] : [nao, sim] } });
         emitir(`{{${nomeDaVar}}}`);
+        break;
+      }
+      case 'key': {
+        avisos.push(`${t.bruto} removido: o Espanso não tem teclas especiais`);
         break;
       }
       case 'time': {
@@ -254,37 +266,59 @@ function nomeDeArquivo(pasta) {
   return `${String(pasta).replace(/[<>:"/\\|?*]/g, '-').trim()}.yml`;
 }
 
+// Com todas as opções {formtoggle} ligadas, o html precisa continuar dentro da lista e equilibrado: o valor de uma opção
+// pode abrir ou fechar um <p> que o texto em volta fecha ou abre (docs/ESPANSO-NOTAS.md, P14: funciona no Google Docs).
+function conferirHtmlExpandido(html, vars) {
+  let texto = html;
+  for (const v of vars) {
+    if (v.type !== 'choice') continue;
+    const ligada = v.params.values.reduce((a, b) => (b.id.length >= a.id.length ? b : a));
+    texto = texto.split(`{{${v.name}}}`).join(ligada.id);
+  }
+  const problemas = conferirHtml(texto).map((p) => p.mensagem);
+  if (texto !== limparHtml(texto).html) problemas.push('o html não fica equilibrado com todas as opções ligadas');
+  return problemas;
+}
+
 /**
- * @param {{nome: string, atalho: string, pasta: string, conteudo: string}[]} itens
- * @returns {{arquivos: Map<string, object[]>, atalhosAlterados: object[], avisos: object[]}}
+ * @param {{nome: string, atalho: string, pasta: string, conteudo: string, html?: string, avisos?: string[]}[]} itens
+ * @param {{renomear?: Object<string, string>}} [opcoes]  renomear: atalho original -> atalho novo
+ * @returns {{arquivos: Map<string, object[]>, atalhosAlterados: object[], atalhosRenomeados: object[], avisos: object[]}}
  */
-function converterTudo(itens) {
+function converterTudo(itens, { renomear = {} } = {}) {
   const arquivos = new Map();
   const atalhosAlterados = [];
+  const atalhosRenomeados = [];
   const avisos = [];
-  for (const item of itens) {
+  for (const original of itens) {
+    const novoAtalho = Object.prototype.hasOwnProperty.call(renomear, original.atalho) ? renomear[original.atalho] : null;
+    if (novoAtalho) atalhosRenomeados.push({ de: original.atalho, para: novoAtalho, nome: original.nome });
+    const item = novoAtalho ? { ...original, atalho: novoAtalho } : original;
     const prefixo = String(item.atalho).trim()[0];
     if (!PREFIXOS_TRIGGER.includes(prefixo)) {
       avisos.push({ atalho: item.atalho, mensagem: `o atalho começa com "${prefixo}", que não está na lista permitida (${PREFIXOS_TRIGGER.join(' ')})` });
     }
     const { trigger, alterado } = normalizarAtalho(item.atalho);
     if (alterado) atalhosAlterados.push({ de: item.atalho, para: trigger, nome: item.nome });
-    const convertido = converterConteudo(item.conteudo);
+    const ehHtml = typeof item.html === 'string' && item.html !== '';
+    const convertido = converterConteudo(ehHtml ? item.html : item.conteudo, { html: ehHtml });
+    for (const a of item.avisos || []) avisos.push({ atalho: trigger, mensagem: a });
     for (const a of convertido.avisos) avisos.push({ atalho: trigger, mensagem: a });
-    const match = { trigger, label: String(item.nome).trim(), replace: convertido.replace };
+    if (ehHtml) for (const a of conferirHtmlExpandido(convertido.replace, convertido.vars)) avisos.push({ atalho: trigger, mensagem: a });
+    const match = { trigger, label: String(item.nome).trim(), [ehHtml ? 'html' : 'replace']: convertido.replace };
     if (convertido.vars.length > 0) match.vars = convertido.vars;
     const arquivo = nomeDeArquivo(item.pasta);
     if (!arquivos.has(arquivo)) arquivos.set(arquivo, []);
     arquivos.get(arquivo).push(match);
   }
-  return { arquivos, atalhosAlterados, avisos };
+  return { arquivos, atalhosAlterados, atalhosRenomeados, avisos };
 }
 
 // ---------------------------------------------------------------------------
 // YAML
 // ---------------------------------------------------------------------------
 
-const CHAVES_ENTRE_ASPAS = new Set(['trigger', 'label', 'replace', 'id', 'default', 'format', 'locale', 'layout']);
+const CHAVES_ENTRE_ASPAS = new Set(['trigger', 'label', 'replace', 'html', 'id', 'default', 'format', 'locale', 'layout']);
 const CABECALHO = (pasta) => [` Pasta do Text Blaze: ${pasta}`, ' Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.'].join('\n');
 
 // O leitor de YAML do Espanso lê diferente da biblioteca "yaml" (e da especificação) um bloco literal cujo texto
@@ -329,16 +363,21 @@ function gerarYamlConferido(matches, pasta) {
 // ---------------------------------------------------------------------------
 
 function principal() {
-  const entrada = process.argv[2];
-  if (!entrada) {
-    console.error('Uso: node scripts/converter-textblaze.js <arquivo.json> [pasta-de-destino]');
+  const argumentos = process.argv.slice(2);
+  const posicaoRenomear = argumentos.indexOf('--renomear');
+  const arquivoRenomear = posicaoRenomear === -1 ? null : argumentos[posicaoRenomear + 1];
+  if (posicaoRenomear !== -1) argumentos.splice(posicaoRenomear, 2);
+  const [entrada, pastaDestino] = argumentos;
+  if (!entrada || (posicaoRenomear !== -1 && !arquivoRenomear)) {
+    console.error('Uso: node scripts/converter-textblaze.js <arquivo.json> [pasta-de-destino] [--renomear mapa.json]');
     process.exit(2);
   }
-  const destino = path.resolve(process.argv[3] || path.join(__dirname, '..', PASTA_PADRAO));
+  const destino = path.resolve(pastaDestino || path.join(__dirname, '..', PASTA_PADRAO));
   const itens = JSON.parse(fs.readFileSync(entrada, 'utf8').replace(/^﻿/, ''));
   if (!Array.isArray(itens)) throw new Error('O JSON precisa ser uma lista de snippets.');
+  const renomear = arquivoRenomear ? JSON.parse(fs.readFileSync(arquivoRenomear, 'utf8').replace(/^﻿/, '')) : {};
 
-  const { arquivos, atalhosAlterados, avisos } = converterTudo(itens);
+  const { arquivos, atalhosAlterados, atalhosRenomeados, avisos } = converterTudo(itens, { renomear });
   const textos = new Map();
   for (const [arquivo, matches] of arquivos) {
     const pasta = arquivo.replace(/\.yml$/, '');
@@ -353,6 +392,10 @@ function principal() {
 
   console.log(`${itens.length} snippets em ${arquivos.size} arquivo(s), gravados em ${destino}`);
   for (const [arquivo, matches] of arquivos) console.log(`  ${String(matches.length).padStart(4)}  ${arquivo}`);
+  if (atalhosRenomeados.length > 0) {
+    console.log(`\nAtalhos renomeados por --renomear (${atalhosRenomeados.length}):`);
+    for (const a of atalhosRenomeados) console.log(`  ${a.de}  ->  ${a.para}    [${a.nome}]`);
+  }
   console.log(`\nAtalhos alterados para caber no padrão (${atalhosAlterados.length}):`);
   for (const a of atalhosAlterados) console.log(`  ${a.de}  ->  ${a.para}    [${a.nome}]`);
   console.log(`\nAvisos da conversão (${avisos.length}):`);

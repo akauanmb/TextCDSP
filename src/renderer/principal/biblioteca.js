@@ -8,7 +8,7 @@
   const { filtrarSnippets } = window.CDSPBusca;
   const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, caminhoDoSnippet, SEPARADOR } = window.CDSPArvore;
   const { podeInserir, MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
-  const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, normalizarCor, normalizarFonte, normalizarTamanho } = window.CDSPFormatacao;
+  const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, PROPRIEDADES_PARAGRAFO, normalizarCor, normalizarAlinhamento, normalizarFonte, normalizarTamanho } = window.CDSPFormatacao;
 
   const ROTULO_TIPO = {
     texto: 'Texto',
@@ -29,6 +29,7 @@
   // innerHTML. Confere de novo na página (tags e estilos da lista) e aplica o estilo pelo CSSOM (elemento.style), que
   // a Content-Security-Policy da janela (style-src 'self', sem 'unsafe-inline') permite.
   function valorDeEstilo(propriedade, valor) {
+    if (propriedade === 'text-align') return normalizarAlinhamento(valor);
     if (propriedade === 'color' || propriedade === 'background-color') return normalizarCor(valor);
     if (propriedade === 'font-family') return normalizarFonte(valor);
     if (propriedade === 'font-size') {
@@ -45,8 +46,8 @@
         pai.append(document.createTextNode(String(no.valor)));
       } else if (no.tipo === 'elemento' && TAGS_PERMITIDAS.includes(no.tag)) {
         const e = document.createElement(no.tag);
-        if (no.tag === 'span' && no.estilo && typeof no.estilo === 'object') {
-          for (const propriedade of PROPRIEDADES_PERMITIDAS) {
+        if ((no.tag === 'span' || no.tag === 'p') && no.estilo && typeof no.estilo === 'object') {
+          for (const propriedade of no.tag === 'p' ? PROPRIEDADES_PARAGRAFO : PROPRIEDADES_PERMITIDAS) {
             const valor = typeof no.estilo[propriedade] === 'string' ? valorDeEstilo(propriedade, no.estilo[propriedade]) : null;
             if (valor) e.style.setProperty(propriedade, valor);
           }

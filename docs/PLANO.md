@@ -814,14 +814,23 @@ Commit: "Marco 13: botão Analisar e atualização pelo GitHub Releases"
 3. **Formato de gravação: `html:` do Espanso**, só com o que está na lista permitida. Novos snippets formatados não usam `markdown:`; os que já existem continuam aceitos.
 4. **Lista permitida**, única, em `src/shared/formatacao.js`:
    - tags `p`, `br`, `b`, `i`, `u`, `s`, `span`, `ol`, `ul` e `li` (`strong` vira `b` e `em` vira `i` ao limpar);
-   - atributo, só `style` e só no `span`;
-   - estilos: `color` e `background-color` (grifo), sempre como `#rrggbb`; `font-family`, só da lista de fontes; `font-size`, só da lista de tamanhos, em `pt`.
+   - atributo, só `style`, e só no `span` e no `p`;
+   - estilos no `span`: `color` e `background-color` (grifo), sempre como `#rrggbb`; `font-family`, só da lista de fontes; `font-size`, só da lista de tamanhos, em `pt`;
+   - estilo no `p` (acrescentado em 30/11/2026, verificado na P14): `text-align` com `left`, `center`, `right` ou `justify`.
 5. **Fontes:** Arial, Times New Roman, Calibri, Verdana e Courier New. **Tamanhos:** 10, 11, 12, 14, 16 e 18 pt.
 6. **Atalhos pessoais podem ser formatados** (Marco 16). Sem formatação, continuam gravados como `replace:`; com formatação, como `html:`. O `CLAUDE.md` deixa de dizer "texto simples".
 7. **O "Inserir" passa a aceitar snippets formatados sem campos** (Marco 15). Revê a decisão 4 dos Marcos 9 a 12.
 8. **Oficiais editáveis só com "Modo administrador"** (Marco 17), opção que hoje é só guardada. O editor grava numa **pasta de trabalho** escolhida nas Configurações: no computador de quem mantém os oficiais, a pasta `snippets-oficiais/` do projeto. Nunca grava dentro do programa instalado. A mudança chega às máquinas com um instalador novo (roteiro do Marco 18).
 9. **Segurança da janela:** a página nunca usa `innerHTML` (nem `outerHTML`, `insertAdjacentHTML` ou `document.write`) com texto de snippet. A prévia e o editor montam os elementos um a um e aplicam os estilos por `elemento.style` (CSSOM). A Content-Security-Policy continua com `style-src 'self'`, **sem `'unsafe-inline'`**.
 10. **Antes de qualquer código, o Marco 14 verifica no Espanso real** se a formatação chega ao Google Docs. Se fonte, tamanho, cor ou grifo não chegarem, **pare** e traga o resultado para uma sessão com Opus antes do Marco 15.
+11. **Importação do Text Blaze com a formatação original (30/11/2026, fora dos marcos).** Revê a decisão 2: o usuário passou a exportação em .docx (`Snippets TextBlaze completos com formatação original`), que traz a formatação de cada trecho, e ela foi importada de forma automática por `scripts/extrair-docx-textblaze.js` + `scripts/converter-textblaze.js`.
+    - **Escopo:** as 257 do .docx, ou seja, as 148 das 12 pastas "CDSP - ..." (todas já existiam, e o texto de cada uma ficou **idêntico** ao anterior; 26 ganharam formatação) mais 109 de 11 pastas pessoais de colegas (MAM, Giulia, Maria L., Igor, João Víctor, Janaina, Luciana, Marina, Thays, Yasmim, Aline), que viraram pastas oficiais. Dos 257, 62 saem como `html:` e 195 continuam `replace:`.
+    - **Mapeamento:** 9 pt é o padrão da exportação (sem tamanho; os demais vão ao tamanho da lista mais próximo, 24 pt vira 18); preto e cinzas escuros são o padrão (sem cor); só o marca-texto vira grifo (o fundo cinza #f2f0f0 é descartado); "Times" vira Times New Roman e as fontes fora da lista (Arial Unicode MS, Century Gothic) são descartadas; justificado e centralizado viram `text-align`.
+    - **Não cabem:** recuos, tabelas (viram parágrafos, em `!jvmul` e `!PesqF`), uma imagem (`!com`) e `{key: enter}` (removido; 37 usos, só nas pastas pessoais).
+    - **Um atalho foi renomeado** para desfazer um conflito de prefixo (o validador recusa e o app descartaria a pasta inteira): `!tópicoscompleto.ip` da Luciana virou `!sugtopicoscompletoip`, porque `!topico` da Thays é o começo dele.
+    - **Pendente (NÃO VERIFICADO, ESPANSO-NOTAS P14):** o valor de várias linhas dentro de um `html:`. Afeta 6 snippets com `{clipboard}` (`\textrepet`, `\cpft`, `\ms`, `\medper`, `/dpmed`, `/chat`) e 5 com campo de parágrafo (`!8top`, `/pericia`, `/4tema6`, `/tema6pesquisa`, `!jvmul`).
+    - **Conhecido:** em `!pcumpt` (pasta pessoal) a abertura e o fechamento de uma lista caem em opções diferentes; com a primeira ligada e a última desligada a lista fica sem fechamento (o Google Docs fecha sozinho no fim).
+    - A pasta `snippets-oficiais/` continua fora do git. Para refazer: `node scripts/extrair-docx-textblaze.js <docx> <json>` e depois `node scripts/converter-textblaze.js <json> --renomear <mapa.json>`.
 
 ---
 

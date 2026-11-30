@@ -373,6 +373,22 @@ function validarMatch(item, lido, globais, problemas, contexto) {
     });
   }
 
+  // O valor de uma opção (variável "choice") entra no html SEM escape (ESPANSO-NOTAS P14), então também é html e
+  // segue a mesma lista. É um pedaço de html: pode abrir ou fechar um <p> que o texto em volta fecha ou abre.
+  if (formato === 'html') {
+    for (const v of variaveis) {
+      if (v.tipo !== 'choice' || !Array.isArray(v.params.values)) continue;
+      for (const opcao of v.params.values) {
+        const valor = ehObjeto(opcao) ? opcao.id : opcao;
+        if (typeof valor !== 'string') continue;
+        const rotulo = ehObjeto(opcao) && ehTextoNaoVazio(opcao.label) ? opcao.label : valor.slice(0, 30);
+        for (const problema of conferirHtml(valor)) {
+          erro('html-nao-permitido', `A opção "${rotulo}" da variável "${v.nome}" do match ${nomeDoMatch}tem algo fora da lista permitida: ${problema.mensagem}.`, v.linha);
+        }
+      }
+    }
+  }
+
   // Uso das variáveis: na saída e dentro dos params das outras variáveis.
   const locais = new Map(variaveis.map((v) => [v.nome, v]));
   const citadas = variaveisCitadas(saida);

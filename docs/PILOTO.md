@@ -28,7 +28,7 @@ Quem conduz o piloto (a pessoa que administra os snippets) preenche a seção 1.
 Não há mais pasta para configurar: os snippets vêm no programa.
 
 - [ ] Em poucos segundos, o menu do ícone mostrou "Snippets atualizados".
-- [ ] Ao dar dois cliques no ícone, a Biblioteca mostrou as 12 pastas (Nomes da equipe, Triagem jurídica, Fora do SUS...) e **148 snippets** no rodapé.
+- [ ] Ao dar dois cliques no ícone, a Biblioteca mostrou as 23 pastas (as 12 "CDSP - ...": Nomes da equipe, Triagem jurídica, Fora do SUS...; e as 11 pastas pessoais importadas em 30/11/2026) e **257 snippets** no rodapé.
 - [ ] Os atalhos mais usados funcionam (por exemplo, o nome de um colega com `-` e um da triagem com a barra invertida).
 - [ ] Algum atalho com `-` ou `\` disparou sem querer no meio de uma palavra ou de um caminho de arquivo? Anote qual e onde.
 - [ ] O programa abriu sozinho depois de reiniciar o Windows.

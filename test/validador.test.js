@@ -759,3 +759,27 @@ test('html-nao-permitido: vale também para pessoais (a Biblioteca valida o pess
   const r = validarBiblioteca([arq(lista(matchHtml('<script>x</script>')), 'pessoal.yml')]);
   assert.deepEqual(regras(r.erros), ['html-nao-permitido']);
 });
+
+// ---------------------------------------------------------------------------
+// html-nao-permitido também nas opções (choice) de um html (P14: o valor entra sem escape)
+// ---------------------------------------------------------------------------
+
+const escolha = (formato, valorDaOpcao) => lista(`  - trigger: "/esc1"\n    label: "E"\n    ${formato}: ${JSON.stringify('antes {{o}} depois')}\n    vars:\n      - name: o\n        type: choice\n        params:\n          values:\n            - label: "Opção A"\n              id: ${JSON.stringify(valorDaOpcao)}\n            - label: "Nenhuma"\n              id: ""\n`);
+
+test('html: o valor de uma opção com <script> ou estilo fora da lista é erro, citando a opção', () => {
+  for (const valor of ['<script>alert(1)</script>', '<b onclick="x()">a</b>', '<span style="position:fixed">a</span>', '<img src="x">']) {
+    const r = valida(escolha('html', valor));
+    assert.ok(r.erros.length > 0 && regras(r.erros).every((x) => x === 'html-nao-permitido'), valor);
+    assert.match(r.erros[0].mensagem, /A opção "Opção A" da variável "o"/);
+  }
+});
+
+test('html: opção com html da lista passa, inclusive um pedaço desequilibrado (fecha um <p> e abre outro) e com alinhamento', () => {
+  const valor = '<b>negrito</b> e <span style="color:#c00000">vermelho</span></p><p style="text-align:center">centro';
+  semProblemas(valida(escolha('html', valor)));
+  semProblemas(valida(escolha('html', '')));
+});
+
+test('replace: o valor de uma opção não é conferido como html (é texto)', () => {
+  semProblemas(valida(escolha('replace', '<script>é só texto</script>')));
+});

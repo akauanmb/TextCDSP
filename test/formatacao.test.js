@@ -120,10 +120,43 @@ test('limparHtml: tag desconhecida perde a tag e mantém o texto', () => {
   assert.ok(r.removidos.includes('<a>') && r.removidos.includes('<img>'));
 });
 
-test('limparHtml: todo atributo sai, exceto o style do span (onclick, href, class, id...)', () => {
-  const r = F.limparHtml('<p onclick="x()" class="c" id="i" style="color:red"><b title="t">a</b> <span class="k" style="color:#ff0000" onmouseover="y()">b</span></p>');
+test('limparHtml: todo atributo sai, exceto o style do span e do p (onclick, href, class, id...)', () => {
+  const r = F.limparHtml('<p onclick="x()" class="c" id="i" style="color:red"><b title="t" style="color:#ff0000">a</b> <span class="k" style="color:#ff0000" onmouseover="y()">b</span></p>');
   assert.equal(r.html, '<p><b>a</b> <span style="color:#ff0000">b</span></p>');
-  for (const atributo of ['onclick', 'class', 'id', 'style', 'title', 'onmouseover']) assert.ok(r.removidos.includes(`atributo ${atributo}`), atributo);
+  // No <p> o style continua valendo, mas só para o alinhamento: a cor dele sai (e é registrada como estilo).
+  for (const atributo of ['onclick', 'class', 'id', 'title', 'onmouseover']) assert.ok(r.removidos.includes(`atributo ${atributo}`), atributo);
+  assert.ok(r.removidos.includes('atributo style'), 'o style do <b> sai');
+  assert.ok(r.removidos.includes('estilo color'), 'a cor do <p> sai');
+});
+
+test('alinhamento do parágrafo: text-align no <p> (left, center, right, justify) fica; outros valores e outras tags não', () => {
+  const alinha = (valor) => limpo(`<p style="text-align:${valor}">x</p>`);
+  assert.equal(alinha('justify'), '<p style="text-align:justify">x</p>');
+  assert.equal(alinha('center'), '<p style="text-align:center">x</p>');
+  assert.equal(alinha('right'), '<p style="text-align:right">x</p>');
+  assert.equal(alinha('left'), '<p style="text-align:left">x</p>');
+  assert.equal(alinha('JUSTIFY'), '<p style="text-align:justify">x</p>');
+  assert.equal(alinha('both'), '<p>x</p>');
+  assert.equal(alinha('start'), '<p>x</p>');
+  assert.equal(limpo('<p style="text-align:center;margin-left:40px;color:#ff0000">x</p>'), '<p style="text-align:center">x</p>');
+  // No <span> e em outras tags o alinhamento não vale.
+  assert.equal(limpo('<span style="text-align:center">x</span>'), 'x');
+  assert.equal(limpo('<li style="text-align:center">x</li>'), '<li>x</li>');
+  assert.equal(limpo('<b style="text-align:center">x</b>'), '<b>x</b>');
+});
+
+test('alinhamento: o <p> alinhado convive com span de cor, e limpar o já limpo não muda', () => {
+  const html = '<p style="text-align:justify"><b>Negrito</b> e <span style="color:#c00000;font-size:14pt">cor</span></p><p style="text-align:center">centro</p><p>&nbsp;</p>';
+  assert.equal(limpo(html), html);
+  assert.equal(limpo(limpo(html)), html);
+});
+
+test('conferirHtml: text-align no <p> com valor da lista passa; valor fora da lista, ou em outra tag, não', () => {
+  assert.deepEqual(F.conferirHtml('<p style="text-align:justify">a</p><p style="text-align:center">b</p><p style="text-align:left">c</p><p style="text-align:right">d</p>'), []);
+  assert.deepEqual(tipos('<p style="text-align:both">a</p>'), ['estilo']);
+  assert.deepEqual(tipos('<p style="color:#ff0000">a</p>'), ['estilo']);
+  assert.deepEqual(tipos('<span style="text-align:center">a</span>'), ['estilo']);
+  assert.deepEqual(tipos('<li style="text-align:center">a</li>'), ['atributo']);
 });
 
 test('limparHtml: cores viram #rrggbb (rgb, rgba opaco, #rgb e nomes); transparente sai', () => {

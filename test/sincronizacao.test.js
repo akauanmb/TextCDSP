@@ -387,8 +387,9 @@ test('a biblioteca embutida de verdade (snippets-oficiais do projeto) é válida
   const r = await a.sincronizador.sincronizar();
   assert.equal(r.status, 'atualizado', JSON.stringify(r.erros));
   assert.deepEqual(r.erros, []);
-  assert.equal(r.totalSnippets, 148);
-  assert.equal(arquivosDe(a.caminhos.oficial).length, 12);
+  // 30/11/2026: as 12 pastas da CDSP (148) mais as 11 pastas pessoais do .docx com a formatação original (109).
+  assert.equal(r.totalSnippets, 257);
+  assert.equal(arquivosDe(a.caminhos.oficial).length, 23);
 });
 
 // ---------------------------------------------------------------------------
