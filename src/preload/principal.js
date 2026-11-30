@@ -4,6 +4,7 @@
 // Expõe só as funções abaixo, uma por canal IPC; nada além disso chega à página.
 //   biblioteca:listar, biblioteca:copiar, biblioteca:inserir, pessoal:salvar, pessoal:excluir, pessoal:abrir-arquivo
 //   config:ler, config:salvar, fonte:escolher, fonte:testar, sync:estado, sync:agora
+//   atualizacao:analisar, atualizacao:instalar
 //   janela:minimizar-para-icone (da página para o processo principal)
 // e dois avisos do processo principal para a página: biblioteca:mudou e janela:secao.
 
@@ -29,6 +30,8 @@ contextBridge.exposeInMainWorld('textcdsp', {
   testarFonte: (pasta) => ipcRenderer.invoke('fonte:testar', pasta),
   estadoSync: () => ipcRenderer.invoke('sync:estado'),
   sincronizarAgora: () => ipcRenderer.invoke('sync:agora'),
+  analisarAtualizacao: () => ipcRenderer.invoke('atualizacao:analisar'),
+  instalarAtualizacao: () => ipcRenderer.invoke('atualizacao:instalar'),
 
   // Janela
   minimizarParaIcone: () => ipcRenderer.invoke('janela:minimizar-para-icone'),

@@ -99,6 +99,17 @@
             <ul id="lista-avisos" class="problemas avisos"></ul>
           </div>
         </section>
+
+        <section class="cartao" aria-labelledby="titulo-atualizacoes">
+          <h2 id="titulo-atualizacoes">Atualizações</h2>
+          <p>Versão instalada: <strong id="versao-instalada">-</strong></p>
+          <p class="ajuda">O programa só procura uma versão nova quando você clica em Analisar. Nada é instalado sem a sua confirmação.</p>
+          <div class="linha">
+            <button id="analisar" type="button">Analisar</button>
+            <button id="instalar-versao" type="button" class="principal" hidden>Instalar</button>
+          </div>
+          <div id="atualizacao-resultado" class="caixa" role="status" aria-live="polite" hidden></div>
+        </section>
       </div>
     </div>
   </div>

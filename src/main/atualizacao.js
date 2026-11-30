@@ -1,12 +1,22 @@
 'use strict';
 
-// Aviso de nova versão do aplicativo (Marco 7). Sem atualização silenciosa: o app só AVISA quando a pasta
-// compartilhada tem um instalador mais novo e, se a pessoa pedir, executa esse instalador.
+// Nova versão do aplicativo (Marco 7, origem trocada no Marco 13). Sem atualização silenciosa: o app só AVISA
+// quando há um instalador mais novo e, se a pessoa pedir, executa esse instalador.
 //
-// Convenção na pasta-fonte (scripts/publicar.js grava):
-//   <fonte>\_instalador\versao.json   { "versao", "arquivo", "notas", "sha256" }  (src/shared/versaoInstalador.js)
-//   <fonte>\_instalador\<arquivo>.exe
-// A subpasta _instalador nunca entra na sincronização de snippets: lerFonte ignora pastas iniciadas por "_".
+// De ONDE vem a versão nova é da `origem`, passada a criarAtualizador:
+//   - criarOrigemGithub (src/main/origemGithub.js): o último Release do GitHub. É a origem em uso.
+//   - criarOrigemPasta (abaixo): a pasta compartilhada, <fonte>\_instalador\versao.json + <arquivo>.exe, que o
+//     scripts/publicar.js também sabe gravar. [PASTA-COMPARTILHADA-DESATIVADA] Não é mais usada, mas continua aqui
+//     para o caso de a escolha ser revogada. A subpasta _instalador nunca entra na sincronização de snippets:
+//     lerFonte ignora pastas iniciadas por "_".
+//
+// Contrato de uma origem:
+//   exigeSha256                       true = sem sha256 no versao.json a versão não é oferecida
+//   lerVersao()                       -> { texto, confirmar(info) } | null (nada publicado) | lança erro
+//                                        `texto` é o versao.json; confirmar(info) -> { ok: true, extra } | { ok: false, mensagem }
+//                                        (confere que o instalador anunciado existe; `extra` é guardado junto da versão)
+//   obterInstalador(alvo, destino)    grava o .exe em `destino` (copiando ou baixando)
+//   mensagemFalhaAoObter(erro)        texto para a pessoa quando obterInstalador falha
 //
 // A lógica de disco está aqui, sem Electron (os caminhos e as ações chegam por parâmetro), para testar com
 // pastas temporárias. Notificação, menu e encerramento do app ficam em index.js e bandeja.js.
@@ -23,6 +33,8 @@ const PASTA_INSTALADOR = '_instalador';
 const ARQUIVO_VERSAO = 'versao.json';
 const TEMPO_LEITURA_MS = 20000;
 const TEMPO_COPIA_MS = 5 * 60 * 1000;
+
+const MENSAGEM_SEM_SHA256 = 'A versão publicada não tem sha256; peça a quem publicou para publicar de novo.';
 
 function hashDoArquivo(arquivo) {
   return new Promise((resolver, rejeitar) => {
@@ -51,21 +63,61 @@ async function ehPasta(caminho) {
 }
 
 /**
+ * [PASTA-COMPARTILHADA-DESATIVADA] Origem pela pasta compartilhada. Não é usada pelo index.js hoje.
+ * @param {() => string} obterFonte  pasta-fonte atual (config.fonteSnippets)
+ */
+function criarOrigemPasta(obterFonte) {
+  return {
+    exigeSha256: false,
+
+    async lerVersao() {
+      const fonte = String(obterFonte() || '').trim();
+      if (!fonte) return null;
+
+      const pastaInstalador = path.join(fonte, PASTA_INSTALADOR);
+      let texto;
+      try {
+        texto = await comTempoMaximo(fsp.readFile(path.join(pastaInstalador, ARQUIVO_VERSAO), 'utf8'), TEMPO_LEITURA_MS);
+      } catch (erro) {
+        // Sem versao.json com a pasta acessível = nada publicado. Pasta inacessível: o erro sobe, e quem chama
+        // mantém o que já sabia (a sincronização dos snippets já mostra que a pasta está offline).
+        if (erro.code === 'ENOENT' && (await ehPasta(fonte))) return null;
+        throw erro;
+      }
+
+      async function confirmar(info) {
+        const origem = path.join(pastaInstalador, info.arquivo);
+        if (!(await ehArquivo(origem))) {
+          return { ok: false, mensagem: `A versão ${info.versao} está anunciada, mas ${info.arquivo} não está em ${PASTA_INSTALADOR}. Aviso adiado` };
+        }
+        return { ok: true, extra: { origem } };
+      }
+      return { texto, confirmar };
+    },
+
+    obterInstalador: (alvo, destino) => comTempoMaximo(fsp.copyFile(alvo.origem, destino), TEMPO_COPIA_MS),
+    mensagemFalhaAoObter: (erro) => `Não foi possível copiar o instalador da pasta de snippets (${descreverErroDeArquivo(erro)}).`,
+  };
+}
+
+const mensagemDoErro = (erro) => (erro && erro.mensagemUsuario) || descreverErroDeArquivo(erro);
+
+/**
  * @param {object} p
  * @param {object} p.caminhos  de caminhos.js (usa `instalador`)
  * @param {object} p.log
- * @param {() => string} p.obterFonte  pasta-fonte atual (config.fonteSnippets)
+ * @param {object} p.origem    de onde vem a versão nova (contrato no topo do arquivo)
  * @param {string} p.versaoAtual       app.getVersion()
  * @param {() => string} [p.obterVersaoAvisada]  última versão da qual a pessoa já foi avisada
  * @param {(disponivel: object|null) => void} [p.aoMudar]  a versão disponível mudou (null = nenhuma)
  * @param {(info: object) => void} [p.aoNovaVersao]  chamada UMA vez por versão nova; quem chama grava a versão avisada
  */
-function criarAtualizador({ caminhos, log, obterFonte, versaoAtual, obterVersaoAvisada = () => '', aoMudar = () => {}, aoNovaVersao = () => {} }) {
-  let disponivel = null; // { versao, arquivo, notas, sha256, origem }
+function criarAtualizador({ caminhos, log, origem, versaoAtual, obterVersaoAvisada = () => '', aoMudar = () => {}, aoNovaVersao = () => {} }) {
+  let disponivel = null; // { versao, arquivo, notas, sha256, ...extra da origem }
   let emVerificacao = null;
   let ultimoAvisoDeLog = '';
 
-  // O mesmo problema persistente (versao.json inválido, instalador faltando) não deve lotar o log a cada ciclo.
+  // O mesmo problema persistente (versao.json inválido, instalador faltando) não deve lotar o log a cada verificação.
   function avisarUmaVez(mensagem) {
     if (mensagem === ultimoAvisoDeLog) return;
     ultimoAvisoDeLog = mensagem;
@@ -84,40 +136,51 @@ function criarAtualizador({ caminhos, log, obterFonte, versaoAtual, obterVersaoA
     }
   }
 
+  // O que a tela recebe de uma verificação.
+  const resultado = (situacao, extra = {}) => ({ situacao, versaoAtual, versao: '', notas: '', mensagem: '', ...extra });
+
   async function executar() {
-    const fonte = String(obterFonte() || '').trim();
-    if (!fonte) return definir(null);
-
-    const pastaInstalador = path.join(fonte, PASTA_INSTALADOR);
-    const arquivoVersao = path.join(pastaInstalador, ARQUIVO_VERSAO);
-
-    let texto;
+    let leitura;
     try {
-      texto = await comTempoMaximo(fsp.readFile(arquivoVersao, 'utf8'), TEMPO_LEITURA_MS);
+      leitura = await origem.lerVersao();
     } catch (erro) {
-      // Sem versao.json com a pasta acessível = nada publicado. Pasta inacessível: mantém o que já se sabia
-      // (a sincronização dos snippets já registra e mostra que a pasta está offline).
-      if (erro.code === 'ENOENT' && (await ehPasta(fonte))) return definir(null);
-      return undefined;
+      // Não derruba o que já se sabia: uma falha de rede ou de pasta não "desfaz" uma versão já anunciada.
+      const mensagem = mensagemDoErro(erro);
+      avisarUmaVez(`Não foi possível verificar a nova versão: ${mensagem}`);
+      return resultado('erro', { mensagem });
+    }
+    if (!leitura) {
+      definir(null);
+      return resultado('atualizado');
     }
 
-    const lido = lerVersaoJson(texto);
+    const lido = lerVersaoJson(leitura.texto);
     if (!lido.ok) {
-      avisarUmaVez(`${PASTA_INSTALADOR}\\${ARQUIVO_VERSAO} ignorado: ${lido.mensagem}`);
-      return undefined;
+      avisarUmaVez(`${ARQUIVO_VERSAO} ignorado: ${lido.mensagem}`);
+      return resultado('erro', { mensagem: `O ${ARQUIVO_VERSAO} publicado é inválido: ${lido.mensagem}.` });
     }
     const { info } = lido;
-    if (!ehVersaoMaior(info.versao, versaoAtual)) return definir(null);
+    if (!ehVersaoMaior(info.versao, versaoAtual)) {
+      definir(null);
+      return resultado('atualizado');
+    }
 
-    const origem = path.join(pastaInstalador, info.arquivo);
-    if (!(await ehArquivo(origem))) {
-      avisarUmaVez(`A versão ${info.versao} está anunciada, mas ${info.arquivo} não está em ${PASTA_INSTALADOR}. Aviso adiado`);
-      return definir(null);
+    if (origem.exigeSha256 && !info.sha256) {
+      avisarUmaVez(`A versão ${info.versao} não foi oferecida: ${MENSAGEM_SEM_SHA256}`);
+      definir(null);
+      return resultado('erro', { versao: info.versao, mensagem: MENSAGEM_SEM_SHA256 });
+    }
+
+    const confirmacao = await leitura.confirmar(info);
+    if (!confirmacao.ok) {
+      avisarUmaVez(confirmacao.mensagem);
+      definir(null);
+      return resultado('erro', { versao: info.versao, mensagem: confirmacao.mensagem });
     }
     ultimoAvisoDeLog = '';
 
     const primeiraVez = !disponivel || disponivel.versao !== info.versao;
-    definir({ ...info, origem });
+    definir({ ...info, ...confirmacao.extra });
     if (primeiraVez) log.info(`Nova versão do TextCDSP disponível: ${info.versao} (instalada: ${versaoAtual})`);
     if (info.versao !== obterVersaoAvisada()) {
       try {
@@ -126,14 +189,17 @@ function criarAtualizador({ caminhos, log, obterFonte, versaoAtual, obterVersaoA
         log.aviso('Falha ao avisar sobre a nova versão', erro);
       }
     }
-    return undefined;
+    return resultado('disponivel', { versao: info.versao, notas: info.notas });
   }
 
   // Sem verificações simultâneas: se já há uma rodando, devolve a mesma.
   function verificar() {
     if (emVerificacao) return emVerificacao;
     emVerificacao = executar()
-      .catch((erro) => log.aviso(`Não foi possível verificar a nova versão: ${descreverErroDeArquivo(erro)}`))
+      .catch((erro) => {
+        log.aviso(`Não foi possível verificar a nova versão: ${mensagemDoErro(erro)}`);
+        return resultado('erro', { mensagem: `Não foi possível verificar a nova versão: ${mensagemDoErro(erro)}.` });
+      })
       .finally(() => {
         emVerificacao = null;
       });
@@ -141,27 +207,34 @@ function criarAtualizador({ caminhos, log, obterFonte, versaoAtual, obterVersaoA
   }
 
   /**
-   * Prepara o instalador para executar: confere de novo a pasta, copia o .exe para cache\instalador\ e confere o
+   * Prepara o instalador para executar: confere de novo a origem, obtém o .exe em cache\instalador\ e confere o
    * sha256 da CÓPIA (é ela que será executada, então nada pode trocar o arquivo entre a conferência e a execução).
    * @returns {Promise<{ok: true, caminho: string, versao: string} | {ok: false, mensagem: string}>}
    */
   async function prepararInstalacao() {
-    await verificar();
-    if (!disponivel) return { ok: false, mensagem: 'Não há nova versão disponível na pasta de snippets.' };
+    const verificacao = await verificar();
+    if (!disponivel) {
+      return { ok: false, mensagem: verificacao.situacao === 'erro' && verificacao.mensagem ? verificacao.mensagem : 'Não há nova versão disponível.' };
+    }
     const alvo = { ...disponivel };
     const destino = path.join(caminhos.instalador, alvo.arquivo);
     const parcial = `${destino}.parcial`;
     try {
       await fsp.rm(caminhos.instalador, { recursive: true, force: true });
       await fsp.mkdir(caminhos.instalador, { recursive: true });
-      await comTempoMaximo(fsp.copyFile(alvo.origem, parcial), TEMPO_COPIA_MS);
+      await origem.obterInstalador(alvo, parcial);
       if (alvo.sha256) {
         const real = await hashDoArquivo(parcial);
         if (real !== alvo.sha256) {
           log.erro(`O instalador ${alvo.arquivo} não confere com o sha256 publicado (esperado ${alvo.sha256}, obtido ${real}); não será executado`);
           await fsp.rm(caminhos.instalador, { recursive: true, force: true });
-          return { ok: false, mensagem: 'O instalador na pasta não confere com o que foi publicado (arquivo incompleto ou alterado). Peça a quem publicou para publicar de novo.' };
+          return { ok: false, mensagem: 'O instalador não confere com o que foi publicado (arquivo incompleto ou alterado). Peça a quem publicou para publicar de novo.' };
         }
+      } else if (origem.exigeSha256) {
+        // Já barrado em verificar(); aqui é só a segunda trava.
+        log.erro(`${ARQUIVO_VERSAO} sem sha256: o instalador ${alvo.arquivo} não será executado`);
+        await fsp.rm(caminhos.instalador, { recursive: true, force: true });
+        return { ok: false, mensagem: MENSAGEM_SEM_SHA256 };
       } else {
         log.aviso(`${ARQUIVO_VERSAO} sem sha256: o instalador ${alvo.arquivo} será executado sem conferência de integridade`);
       }
@@ -169,7 +242,7 @@ function criarAtualizador({ caminhos, log, obterFonte, versaoAtual, obterVersaoA
     } catch (erro) {
       log.erro('Não foi possível preparar o instalador', erro);
       await fsp.rm(caminhos.instalador, { recursive: true, force: true }).catch(() => {});
-      return { ok: false, mensagem: `Não foi possível copiar o instalador da pasta de snippets (${descreverErroDeArquivo(erro)}).` };
+      return { ok: false, mensagem: origem.mensagemFalhaAoObter(erro) };
     }
     return { ok: true, caminho: destino, versao: alvo.versao };
   }
@@ -191,4 +264,4 @@ function criarAtualizador({ caminhos, log, obterFonte, versaoAtual, obterVersaoA
   };
 }
 
-module.exports = { criarAtualizador, PASTA_INSTALADOR, ARQUIVO_VERSAO };
+module.exports = { criarAtualizador, criarOrigemPasta, PASTA_INSTALADOR, ARQUIVO_VERSAO };

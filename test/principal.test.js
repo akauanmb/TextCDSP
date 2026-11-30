@@ -108,6 +108,7 @@ const canaisDe = (codigo, padrao) => [...codigo.matchAll(padrao)].map((m) => m[1
 test('janelaPrincipal.js: só os canais da Biblioteca, das Configurações e da janela', () => {
   const codigo = ler('src', 'main', 'janelaPrincipal.js');
   assert.deepEqual(canaisDe(codigo, /ipcMain\.handle\('([^']+)'/g), [
+    'atualizacao:analisar', 'atualizacao:instalar',
     'biblioteca:copiar', 'biblioteca:inserir', 'biblioteca:listar', 'config:ler', 'config:salvar', 'fonte:escolher', 'fonte:testar',
     'janela:minimizar-para-icone', 'pessoal:abrir-arquivo', 'pessoal:excluir', 'pessoal:salvar', 'sync:agora', 'sync:estado',
   ]);

@@ -6,6 +6,7 @@
 // Canais IPC (só da própria janela; nada além disso existe):
 //   biblioteca:listar, biblioteca:copiar, biblioteca:inserir, pessoal:salvar, pessoal:excluir, pessoal:abrir-arquivo
 //   config:ler, config:salvar, fonte:escolher, fonte:testar, sync:estado, sync:agora
+//   atualizacao:analisar, atualizacao:instalar
 //   janela:minimizar-para-icone   (da página para o processo principal)
 //   janela:secao                  (do processo principal para a página: abre numa seção)
 //   biblioteca:mudou              (do processo principal para a página: a lista precisa ser relida)
@@ -28,11 +29,14 @@ const SECOES = Object.freeze(['biblioteca', 'configuracoes']);
  * @param {object} p.sincronizador
  * @param {() => string|null} p.obterAplicadoEm
  * @param {(pedido: {texto: string, trigger: string}) => Promise<object>} p.inserirTexto  o Inserir (src/main/inserir.js)
- * @param {() => void} [p.aoMostrar]            a janela apareceu (o ícone flutuante deve sumir)
+ * @param {string} [p.versaoApp]  versão instalada (app.getVersion()), mostrada em Configurações → Atualizações
+ * @param {() => Promise<object>} [p.analisarAtualizacao]  consulta se há versão nova (o botão Analisar)
+ * @param {() => Promise<void>} [p.instalarAtualizacao]    confirma e instala a versão nova (o botão Instalar)
+ * @param {() => void} [p.aoMostrar]           a janela apareceu (o ícone flutuante deve sumir)
  * @param {() => void} [p.aoEsconderParaIcone]  a janela foi escondida por "minimizar para ícone" (o ícone deve aparecer)
  * @param {() => void} [p.aoFechar]             a janela foi fechada (X)
  */
-function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, sincronizador, obterAplicadoEm, inserirTexto = async () => ({ ok: false }), aoMostrar = () => {}, aoEsconderParaIcone = () => {}, aoFechar = () => {} }) {
+function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, sincronizador, obterAplicadoEm, inserirTexto = async () => ({ ok: false }), versaoApp = '', analisarAtualizacao = async () => ({ situacao: 'erro', mensagem: 'Indisponível.' }), instalarAtualizacao = async () => {}, aoMostrar = () => {}, aoEsconderParaIcone = () => {}, aoFechar = () => {} }) {
   let janela = null;
   let paginaPronta = false;
   let ultimaSecao = 'biblioteca'; // a seção pedida por último; é onde uma janela nova abre
@@ -111,7 +115,7 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, sincro
 
   // ---- Configurações ----
 
-  ipcMain.handle('config:ler', somenteDaJanela(() => obterConfig()));
+  ipcMain.handle('config:ler', somenteDaJanela(() => ({ ...obterConfig(), versaoApp })));
 
   ipcMain.handle('config:salvar', somenteDaJanela(async (entrada) => {
     const resposta = await salvarConfig(entrada);
@@ -133,6 +137,14 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, sincro
   ipcMain.handle('sync:agora', somenteDaJanela(async () => {
     await sincronizador.sincronizar();
     return estadoParaPagina();
+  }));
+
+  // ---- Atualizações (Marco 13): só por clique da pessoa ----
+
+  ipcMain.handle('atualizacao:analisar', somenteDaJanela(() => analisarAtualizacao()));
+
+  ipcMain.handle('atualizacao:instalar', somenteDaJanela(async () => {
+    await instalarAtualizacao();
   }));
 
   // ---- Janela ----

@@ -6,13 +6,14 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { app, dialog, shell, Notification } = require('electron');
+const { app, dialog, shell, Notification, net } = require('electron');
 const { criarCaminhos } = require('./caminhos');
 const { criarLog } = require('./log');
 const configArquivo = require('./config');
 const { criarMotor } = require('./motor');
 const { criarSincronizador } = require('./sincronizacao');
 const { criarAtualizador } = require('./atualizacao');
+const { criarOrigemGithub } = require('./origemGithub');
 const { criarBandeja } = require('./bandeja');
 const { criarJanelaPrincipal } = require('./janelaPrincipal');
 const { criarIconeFlutuante } = require('./iconeFlutuante');
@@ -84,8 +85,9 @@ function iniciarAplicativo() {
   }
 
   // -----------------------------------------------------------------------
-  // Nova versão do aplicativo (Marco 7): só avisa e, se a pessoa pedir, executa o instalador da pasta
-  // compartilhada. Nunca atualiza sozinho.
+  // Nova versão do aplicativo (Marcos 7 e 13): a pessoa clica em "Analisar" (Configurações) e o programa consulta
+  // o último Release do GitHub. Só avisa e, se a pessoa pedir, baixa e executa o instalador. Nunca atualiza sozinho
+  // e nunca consulta a rede por conta própria.
   // -----------------------------------------------------------------------
 
   let instalando = false; // uma instalação por vez
@@ -116,7 +118,9 @@ function iniciarAplicativo() {
   const atualizador = criarAtualizador({
     caminhos,
     log,
-    obterFonte: () => configuracao.fonteSnippets,
+    origem: criarOrigemGithub({ buscar: (...argumentos) => net.fetch(...argumentos), log, versaoAtual: app.getVersion() }),
+    // [PASTA-COMPARTILHADA-DESATIVADA] Origem antiga, pela pasta compartilhada (importe criarOrigemPasta de ./atualizacao):
+    // origem: criarOrigemPasta(() => configuracao.fonteSnippets),
     versaoAtual: app.getVersion(),
     obterVersaoAvisada: () => configuracao.versaoAvisada,
     aoMudar: (disponivel) => {
@@ -164,8 +168,6 @@ function iniciarAplicativo() {
     }
   }
 
-  const verificarAtualizacao = () => atualizador.verificar().catch((erro) => log.erro('Falha ao verificar a nova versão', erro));
-
   const sincronizador = criarSincronizador({
     caminhos,
     log,
@@ -175,8 +177,7 @@ function iniciarAplicativo() {
       const texto = textoStatusSync(resultado);
       log.info(`Menu: ${texto}`);
       if (bandeja) bandeja.atualizarSync(texto);
-      // A cada sincronização, confere se a pasta tem um instalador mais novo (independe de a pasta ter erro de snippets).
-      verificarAtualizacao();
+      // Sem verificar nova versão aqui: com o GitHub como origem, isso seria rede em segundo plano. Só o botão Analisar consulta.
       // Uma versão nova dos snippets oficiais foi aplicada: a Biblioteca aberta relê a lista.
       if (resultado.aplicadoEm !== ultimoAplicadoEm) {
         ultimoAplicadoEm = resultado.aplicadoEm;
@@ -268,6 +269,9 @@ function iniciarAplicativo() {
     sincronizador,
     obterAplicadoEm: () => sincronizador.estadoAtual().aplicadoEm,
     inserirTexto: (pedido) => inseridor.inserir(pedido),
+    versaoApp: app.getVersion(),
+    analisarAtualizacao: () => atualizador.verificar(),
+    instalarAtualizacao: () => pedirInstalacao().catch((erro) => log.erro('Falha ao instalar a nova versão', erro)),
     aoMostrar: () => iconeFlutuante.esconder(),
     aoEsconderParaIcone: () => iconeFlutuante.mostrar(),
     aoFechar: () => iconeFlutuante.esconder(), // fechar (X) não deixa o ícone: o app segue na bandeja

@@ -58,11 +58,11 @@ Cada prompt depende destas escolhas. Se mudar alguma, ajuste também o `CLAUDE.m
 ## Como usar cada prompt
 
 1. Abra uma sessão nova do Claude Code na pasta do projeto e troque o modelo com `/model sonnet`.
-2. **Nos marcos 3 a 12**, ative o *plan mode* (Shift+Tab) antes de colar o prompt. Leia o plano que o Sonnet propõe e aprove só se ele bater com os critérios de aceite. É aqui que se evita retrabalho.
+2. **Nos marcos 3 a 14**, ative o *plan mode* (Shift+Tab) antes de colar o prompt. Leia o plano que o Sonnet propõe e aprove só se ele bater com os critérios de aceite. É aqui que se evita retrabalho.
 3. Cole o prompt do marco **inteiro**.
 4. Ao final, confira você mesmo os **critérios de aceite**. Se algum falhar, use o *prompt de correção* no fim deste documento, **na mesma sessão**.
 5. Com tudo aprovado, rode `git push`. O Sonnet faz o commit, mas não o push.
-6. (Opcional) Numa sessão com Opus, rode `/code-review` antes do push nos marcos 3, 4, 6, 10 e 12.
+6. (Opcional) Numa sessão com Opus, rode `/code-review` antes do push nos marcos 3, 4, 6, 10, 12 e 13.
 
 Se o Sonnet relatar que um fato contradiz o plano, **não improvise**. Por exemplo, se o Espanso portable não puder mudar de pasta. Traga o relatório para uma sessão com Opus e ajuste o plano primeiro.
 
@@ -700,6 +700,151 @@ Critérios de aceite (os de digitação, peça para eu confirmar):
 - O app.log tem a linha "Texto inserido: <trigger>" e não tem o conteúdo do snippet.
 
 Commit: "Marco 12: inserir snippet de texto na caixa de texto ativa"
+````
+
+---
+
+## Marcos 13 e 14: atualizações pelo GitHub Releases
+
+### Decisões já tomadas (30/11/2026)
+
+1. **A origem das versões novas é o GitHub Releases do repositório público `akauanmb/TextCDSP`.** A pasta compartilhada (`_instalador\`) deixa de ser usada para isso. O código dela continua, marcado com `[PASTA-COMPARTILHADA-DESATIVADA]`.
+2. **Um commit não é uma versão.** O app procura o *último Release* (`/releases/latest`, que já ignora rascunhos e pré-lançamentos), com dois arquivos anexados: `TextCDSP-Setup-<versao>.exe` e `versao.json`, no formato de `src/shared/versaoInstalador.js`.
+3. **O `.exe` é gerado na máquina de quem publica** (`npm run dist`), porque `snippets-oficiais/` fica fora do git e um build no GitHub Actions sairia sem eles.
+4. **O instalador vai com os snippets oficiais dentro, e eles ficam públicos.** Decisão do usuário: os textos não são sensíveis.
+5. **A verificação só acontece quando a pessoa clica em Analisar.** Não há consulta à rede em segundo plano. Essa é a única exceção à regra "sem rede": `api.github.com` e os downloads do Release do próprio repositório.
+6. **Continua valendo "atualização do app só avisa":** nada é instalado sem a pessoa confirmar. O `electron-updater` não é usado (seria dependência nova e atualiza em silêncio). O download usa o `net.fetch` do Electron.
+7. **Para o GitHub, o sha256 no `versao.json` é obrigatório.** Sem ele, ou se não conferir, o instalador não é executado.
+8. **A versão 0.1.0 instalada hoje não tem o botão.** A primeira versão com ele (0.2.0) é instalada à mão em cada máquina; depois disso, as atualizações passam pelo botão.
+9. **Antes do Marco 13**, abra `https://api.github.com/repos/akauanmb/TextCDSP/releases/latest` no navegador de uma máquina do setor. Se aparecer um texto em JSON (mesmo "Not Found"), a rede do órgão deixa passar. Se a página não abrir, pare e traga isso para uma sessão com Opus.
+
+---
+
+## Marco 13: botão "Analisar" e atualização pelo GitHub Releases
+
+````text
+Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 13 e 14: decisões já tomadas") e o src/main/atualizacao.js inteiro. Execute o MARCO 13.
+
+Objetivo: as Configurações ganham a seção "Atualizações". O botão "Analisar" consulta o último Release do GitHub (repositório público akauanmb/TextCDSP), diz se há versão nova e, se houver, o botão "Instalar" baixa o instalador, confere o sha256 e o executa, reaproveitando o fluxo do Marco 7. Nenhuma dependência nova: use o net.fetch do Electron.
+
+Entregas:
+1. src/shared/releaseGithub.js (novo, puro, sem fs, sem electron e sem rede):
+   - exporte REPOSITORIO = 'akauanmb/TextCDSP' e URL_ULTIMO_RELEASE = `https://api.github.com/repos/${REPOSITORIO}/releases/latest`. São as únicas cópias desses textos no projeto.
+   - lerRelease(json) recebe o objeto da resposta da API e devolve { ok: true, tag, urlVersaoJson, exes: [{ nome, url, tamanho }] } ou { ok: false, mensagem }.
+   - Só aceita a URL de um asset (browser_download_url) se ela começar exatamente com `https://github.com/${REPOSITORIO}/releases/download/`. Ignora as outras e registra um aviso na mensagem.
+   - Sem asset "versao.json": { ok: false, mensagem: 'O último Release não tem o arquivo versao.json.' }.
+   - escolherInstalador(release, info): info vem de lerVersaoJson (src/shared/versaoInstalador.js). Devolve o asset .exe cujo nome é exatamente info.arquivo, ou uma mensagem dizendo que ele não está no Release.
+2. src/main/origemGithub.js (novo):
+   - criarOrigemGithub({ buscar, log, versaoAtual }). buscar é injetado (net.fetch no app, um fetch falso nos testes).
+   - Cabeçalhos: Accept: application/vnd.github+json e User-Agent: TextCDSP/<versaoAtual>. Não mande nenhum dado da máquina ou da pessoa.
+   - lerVersao(): busca URL_ULTIMO_RELEASE, depois o versao.json do Release, e devolve { texto, release }.
+   - baixar(url, destino, tamanhoEsperado): grava em destino por stream, com tempo máximo (comTempoMaximo de src/main/sincronizacao.js) e limite de 300 MB. Recusa se o tamanho final for diferente de tamanhoEsperado.
+   - Erros com mensagem em português, usada pela tela:
+     - sem conexão: "Não foi possível falar com o GitHub. Confira a internet e tente de novo.";
+     - 404: "Ainda não há nenhuma versão publicada.";
+     - 403/429: "O GitHub limitou as consultas deste computador. Tente de novo daqui a uma hora.";
+     - outro status: cite o código HTTP.
+3. src/main/atualizacao.js:
+   - criarAtualizador deixa de receber obterFonte e passa a receber origem = { lerVersao(), obterInstalador(info, destinoParcial), exigeSha256 }.
+   - Mova a leitura atual da pasta para uma função criarOrigemPasta(obterFonte) no mesmo arquivo, marcada com [PASTA-COMPARTILHADA-DESATIVADA] e com o comportamento atual preservado (inclusive o sha256 opcional: exigeSha256 = false).
+   - Na origem do GitHub, exigeSha256 = true: sem sha256 no versao.json, verificar() devolve o erro "A versão publicada não tem sha256; peça a quem publicou para publicar de novo."
+   - verificar() passa a devolver { situacao: 'atualizado' | 'disponivel' | 'erro', versaoAtual, versao, notas, mensagem }. A mesma regra de antes: sem verificações simultâneas.
+   - prepararInstalacao() continua: limpa cache\instalador\, obtém o .exe para <arquivo>.parcial, confere o sha256 DA CÓPIA, renomeia e devolve o caminho. Não altere as mensagens que já existem sem necessidade.
+4. src/main/index.js:
+   - monte o atualizador com a origem do GitHub (net.fetch do módulo electron).
+   - retire a chamada verificarAtualizacao() do aoMudar do sincronizador: nenhuma consulta à rede sem o clique. Deixe um comentário curto explicando o motivo.
+   - novos canais IPC: atualizacao:analisar (chama atualizador.verificar() e devolve o resultado) e atualizacao:instalar (chama o pedirInstalacao() que já existe).
+   - a notificação e o item "Instalar versão X" da bandeja continuam funcionando quando uma análise encontra versão nova.
+   - inclua app.getVersion() na resposta de config:ler (campo versaoApp) ou num canal próprio, para a tela mostrar a versão instalada.
+5. src/preload/principal.js: exponha analisarAtualizacao() e instalarAtualizacao() e atualize o comentário com a lista de canais.
+6. Janela principal:
+   - index.html: novo cartão <section class="cartao"> "Atualizações", depois do cartão "Situação". Ele tem:
+     - "Versão instalada: x.y.z";
+     - botão "Analisar";
+     - área de resultado com role="status";
+     - botão "Instalar versão X", escondido até haver versão nova.
+   - configuracoes.js: ligue os botões pelo comOcupado que já existe ("Analisando..."). Todo texto vindo de fora entra por textContent. Use as classes caixa ok/aviso/erro que já existem:
+     - atualizado: "Você já está na versão mais recente (x.y.z).";
+     - disponível: "Versão X disponível." + as notas + o botão Instalar;
+     - erro: a mensagem.
+   - estilo.css: só o que faltar.
+7. Testes (node:test):
+   - test/releaseGithub.test.js: release válido; sem versao.json; URL de outro host ou de outro repositório ignorada; .exe com nome diferente do versao.json.
+   - test/origemGithub.test.js (fetch falso): 404, 403, falha de rede, download maior que o limite, tamanho diferente do esperado.
+   - test/atualizacao.test.js: adapte ao novo parâmetro origem (os testes de pasta continuam, via criarOrigemPasta). Acrescente:
+     - versão igual ou menor dá "atualizado";
+     - versão maior dá "disponivel";
+     - sem sha256 na origem do GitHub dá erro;
+     - sha256 que não confere: prepararInstalacao recusa e apaga cache\instalador.
+8. Documentação:
+   - CLAUDE.md, "Regras de código": a exceção de rede (só o botão Analisar; só api.github.com e os downloads do Release do repositório).
+   - docs/ESPANSO-NOTAS.md não muda.
+
+Fora do escopo:
+- verificação automática ou periódica;
+- atualização silenciosa;
+- electron-updater ou qualquer dependência nova;
+- token do GitHub;
+- assinatura digital do .exe;
+- GitHub Actions;
+- publicar um Release (isso é o Marco 14);
+- mudar a versão do package.json (Marco 14).
+
+Critérios de aceite:
+- npm test passa.
+- npm start → Configurações → Atualizações mostra "Versão instalada: 0.1.0".
+- Analisar, sem nenhum Release publicado: "Ainda não há nenhuma versão publicada."
+- Analisar com a rede desligada: a mensagem de falta de conexão, e o app continua funcionando.
+- Com a janela aberta 20 minutos sem clicar em nada, o logs\app.log não registra nenhuma consulta ao GitHub.
+- A Biblioteca, os atalhos e a sincronização dos snippets embutidos continuam como antes.
+
+Commit: "Marco 13: botão Analisar e atualização pelo GitHub Releases"
+````
+
+---
+
+## Marco 14: primeira publicação no GitHub e teste de ponta a ponta
+
+````text
+Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 13 e 14: decisões já tomadas") e o scripts/publicar.js. Execute o MARCO 14. O Marco 13 precisa estar concluído.
+
+Objetivo: documentar e testar o roteiro de publicação de uma versão nova pelo GitHub Releases, e publicar a 0.2.0, a primeira versão com o botão Analisar.
+
+Entregas:
+1. scripts/publicar.js:
+   - a mensagem final deixa de dizer "Os apps avisarão na próxima sincronização". Passa a dizer o que fazer em seguida: criar o Release v<versao> no GitHub e anexar os dois arquivos da pasta _instalador.
+   - o script continua aceitando qualquer pasta. Não acrescente acesso à rede.
+2. package.json: version 0.2.0.
+3. CLAUDE.md, "Comandos": o roteiro de publicação, em passos:
+   - mudar a versão no package.json e fazer o commit;
+   - npm run dist;
+   - npm run publicar -- dist\release;
+   - criar o Release v<versao> no GitHub (Releases → Draft a new release) e anexar os dois arquivos de dist\release\_instalador\;
+   - os apps encontram a versão quando a pessoa clica em Analisar.
+4. docs/INSTALACAO.md:
+   - seção "Publicar uma versão nova", com o mesmo roteiro, explicada para quem não programa;
+   - seção "Atualizar o TextCDSP" para quem usa: Configurações → Atualizações → Analisar → Instalar; o aviso do SmartScreen ("Mais informações" → "Executar assim mesmo"); a 0.1.0 precisa ser trocada pela 0.2.0 à mão.
+5. Teste de ponta a ponta. Peça ao usuário cada passo que exija o navegador ou o GitHub:
+   a. npm run dist com a 0.2.0 e instalar à mão;
+   b. publicar a 0.2.0 no GitHub (npm run publicar -- dist\release, e o Release criado pelo usuário);
+   c. no app 0.2.0: Analisar → "Você já está na versão mais recente (0.2.0).";
+   d. mudar a versão para 0.2.1, npm run dist, npm run publicar -- dist\release, e o usuário cria o Release v0.2.1;
+   e. no app 0.2.0: Analisar → "Versão 0.2.1 disponível." → Instalar → confirmação → o app fecha, instala e reabre;
+   f. conferir "Versão instalada: 0.2.1", que os atalhos funcionam e que o pessoal.yml ficou intacto.
+   Ao final, volte o package.json para a versão que o usuário escolher como oficial (pergunte) e registre os resultados em docs/PILOTO.md.
+
+Fora do escopo:
+- automatizar a criação do Release (gh ou API com token);
+- GitHub Actions;
+- assinatura digital.
+
+Critérios de aceite:
+- npm test passa.
+- Os passos c, e e f do item 5 funcionam (o usuário confirma).
+- Um Release com o versao.json alterado à mão (sha256 errado): Analisar mostra a versão, Instalar recusa com a mensagem de arquivo que não confere, e nada é executado. Apague esse Release depois.
+- docs/INSTALACAO.md e CLAUDE.md descrevem o roteiro novo, e nada nos dois ainda manda publicar na pasta compartilhada como caminho principal.
+
+Commit: "Marco 14: publicação pelo GitHub Releases"
 ````
 
 ---

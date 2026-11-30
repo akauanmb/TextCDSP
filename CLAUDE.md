@@ -57,6 +57,7 @@ dist/            (gitignored) saída do build
   - Toda comunicação passa por `contextBridge` no preload.
   - Nenhum conteúdo remoto carregado em janelas.
 - Nenhuma telemetria. Nenhum acesso à rede, exceto o que o marco pedir.
+  - **Única exceção (Marco 13):** o botão **Analisar** (Configurações → Atualizações) consulta `api.github.com` e baixa os arquivos do Release do repositório `akauanmb/TextCDSP` (`src/shared/releaseGithub.js`). Só acontece quando a pessoa clica em Analisar ou em Instalar, nunca em segundo plano. O download usa o `net.fetch` do Electron (sem dependência nova), não envia dado algum da máquina ou da pessoa e só vale se o sha256 do `versao.json` conferir.
 - Dependências: o mínimo possível. Antes de adicionar uma nova, justifique na resposta. Já aprovadas: `electron`, `electron-builder`, `yaml`.
 - `src/shared/` não importa `fs`, `electron` nem nada com efeito colateral, para poder ser testado com dados em memória.
 - Testes com `node:test` (`npm test`). Todo módulo em `src/shared/` tem teste.

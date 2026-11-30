@@ -9,7 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { criarCaminhos } = require('../src/main/caminhos');
-const { criarAtualizador, PASTA_INSTALADOR } = require('../src/main/atualizacao');
+const { criarAtualizador, criarOrigemPasta, PASTA_INSTALADOR } = require('../src/main/atualizacao');
 const { lerFonte, calcularHash } = require('../src/main/sincronizacao');
 const { montarVersaoJson } = require('../src/shared/versaoInstalador');
 
@@ -32,7 +32,7 @@ function ambiente(t, { versaoAtual = '0.1.0', fonteConfigurada = true } = {}) {
   const atualizador = criarAtualizador({
     caminhos,
     log,
-    obterFonte: () => estado.fonte,
+    origem: criarOrigemPasta(() => estado.fonte),
     versaoAtual,
     obterVersaoAvisada: () => estado.avisada,
     aoMudar: (d) => mudancas.push(d && d.versao),
@@ -296,5 +296,117 @@ test('limparInstaladorLocal: apaga o instalador da vez anterior e não falha se 
   fs.mkdirSync(a.caminhos.instalador, { recursive: true });
   fs.writeFileSync(path.join(a.caminhos.instalador, 'TextCDSP-Setup-0.1.1.exe'), 'x');
   await a.atualizador.limparInstaladorLocal();
+  assert.equal(fs.existsSync(a.caminhos.instalador), false);
+});
+
+// ---------------------------------------------------------------------------
+// Resultado de verificar() (Marco 13) e origem que exige sha256 (como a do GitHub)
+// ---------------------------------------------------------------------------
+
+test('verificar devolve a situação: atualizado, disponivel e erro', async (t) => {
+  const a = ambiente(t, { versaoAtual: '0.2.0' });
+  // nada publicado
+  assert.deepEqual(await a.atualizador.verificar(), { situacao: 'atualizado', versaoAtual: '0.2.0', versao: '', notas: '', mensagem: '' });
+  // versão igual
+  a.publicar({ versao: '0.2.0' });
+  assert.equal((await a.atualizador.verificar()).situacao, 'atualizado');
+  // versão menor
+  a.publicar({ versao: '0.1.9' });
+  assert.equal((await a.atualizador.verificar()).situacao, 'atualizado');
+  // versão maior
+  a.publicar({ versao: '0.3.0', notas: 'Novidades.' });
+  const r = await a.atualizador.verificar();
+  assert.deepEqual(r, { situacao: 'disponivel', versaoAtual: '0.2.0', versao: '0.3.0', notas: 'Novidades.', mensagem: '' });
+  // versao.json quebrado
+  fs.writeFileSync(path.join(a.pastaInstalador, 'versao.json'), '{ quebrado');
+  const e = await a.atualizador.verificar();
+  assert.equal(e.situacao, 'erro');
+  assert.match(e.mensagem, /inválido/);
+});
+
+test('verificar: falha da origem vira situação "erro" com a mensagem pronta, sem lançar', async (t) => {
+  const a = ambiente(t);
+  const origem = {
+    exigeSha256: true,
+    lerVersao: async () => { throw Object.assign(new Error('x'), { mensagemUsuario: 'Ainda não há nenhuma versão publicada.' }); },
+    obterInstalador: async () => {},
+    mensagemFalhaAoObter: () => '',
+  };
+  const log = { info() {}, aviso() {}, erro() {} };
+  const atualizador = criarAtualizador({ caminhos: a.caminhos, log, origem, versaoAtual: '0.1.0' });
+  const r = await atualizador.verificar();
+  assert.equal(r.situacao, 'erro');
+  assert.equal(r.mensagem, 'Ainda não há nenhuma versão publicada.');
+  assert.equal(atualizador.disponivel(), null);
+});
+
+// Origem que imita a do GitHub: sha256 obrigatório; o "download" grava um conteúdo combinado.
+function atualizadorComOrigemExigente(t, { sha256, conteudo = 'instalador novo', conteudoBaixado = conteudo }) {
+  const a = ambiente(t);
+  const origem = {
+    exigeSha256: true,
+    lerVersao: async () => ({
+      texto: montarVersaoJson({ versao: '0.2.0', arquivo: 'TextCDSP-Setup-0.2.0.exe', notas: 'ok', sha256 }),
+      confirmar: async () => ({ ok: true, extra: { urlInstalador: 'https://exemplo.invalido/x.exe', tamanho: 1 } }),
+    }),
+    obterInstalador: async (_alvo, destino) => fs.promises.writeFile(destino, conteudoBaixado),
+    mensagemFalhaAoObter: (erro) => `falhou: ${erro.message}`,
+  };
+  const registro = { aviso: [], erro: [] };
+  const log = { info() {}, aviso: (m) => registro.aviso.push(m), erro: (m) => registro.erro.push(m) };
+  const atualizador = criarAtualizador({ caminhos: a.caminhos, log, origem, versaoAtual: '0.1.0' });
+  return { a, atualizador, registro };
+}
+
+test('origem que exige sha256: versao.json sem sha256 dá erro e a versão não é oferecida', async (t) => {
+  const { atualizador } = atualizadorComOrigemExigente(t, { sha256: '' });
+  const r = await atualizador.verificar();
+  assert.equal(r.situacao, 'erro');
+  assert.equal(r.mensagem, 'A versão publicada não tem sha256; peça a quem publicou para publicar de novo.');
+  assert.equal(atualizador.disponivel(), null);
+  const preparo = await atualizador.prepararInstalacao();
+  assert.equal(preparo.ok, false);
+  assert.match(preparo.mensagem, /sha256/);
+});
+
+test('origem que exige sha256: com sha256 correto a versão fica disponível e a instalação é preparada', async (t) => {
+  const { a, atualizador } = atualizadorComOrigemExigente(t, { sha256: sha('instalador novo') });
+  assert.equal((await atualizador.verificar()).situacao, 'disponivel');
+  const preparo = await atualizador.prepararInstalacao();
+  assert.equal(preparo.ok, true);
+  assert.equal(fs.readFileSync(preparo.caminho, 'utf8'), 'instalador novo');
+  assert.deepEqual(fs.readdirSync(a.caminhos.instalador), ['TextCDSP-Setup-0.2.0.exe']);
+});
+
+test('origem que exige sha256: arquivo baixado que não confere é recusado e o cache é apagado', async (t) => {
+  const { a, atualizador, registro } = atualizadorComOrigemExigente(t, { sha256: sha('instalador novo'), conteudoBaixado: 'trocado no caminho' });
+  await atualizador.verificar();
+  const preparo = await atualizador.prepararInstalacao();
+  assert.equal(preparo.ok, false);
+  assert.match(preparo.mensagem, /não confere/);
+  assert.equal(fs.existsSync(a.caminhos.instalador), false, 'nada fica no cache para ser executado');
+  assert.match(registro.erro.join('\n'), /sha256/);
+});
+
+test('prepararInstalacao: falha ao obter o instalador usa a mensagem da origem e não deixa sobras', async (t) => {
+  const a = ambiente(t);
+  const origem = {
+    exigeSha256: true,
+    lerVersao: async () => ({
+      texto: montarVersaoJson({ versao: '0.2.0', arquivo: 'TextCDSP-Setup-0.2.0.exe', sha256: sha('x') }),
+      confirmar: async () => ({ ok: true, extra: {} }),
+    }),
+    obterInstalador: async (_alvo, destino) => {
+      fs.writeFileSync(destino, 'metade');
+      throw new Error('conexão caiu');
+    },
+    mensagemFalhaAoObter: (erro) => `Não foi possível baixar o instalador: ${erro.message}`,
+  };
+  const log = { info() {}, aviso() {}, erro() {} };
+  const atualizador = criarAtualizador({ caminhos: a.caminhos, log, origem, versaoAtual: '0.1.0' });
+  await atualizador.verificar();
+  const r = await atualizador.prepararInstalacao();
+  assert.equal(r.ok, false);
+  assert.equal(r.mensagem, 'Não foi possível baixar o instalador: conexão caiu');
   assert.equal(fs.existsSync(a.caminhos.instalador), false);
 });

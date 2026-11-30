@@ -28,6 +28,8 @@
     salvar: $('config-salvar'),
     fechar: $('fechar'),
     sincronizar: $('sincronizar'),
+    analisar: $('analisar'),
+    instalar: $('instalar-versao'),
   };
   let ocupado = false;
 
@@ -135,7 +137,33 @@
   }
   */
 
+  // Resultado do botão "Analisar". O texto vem do processo principal e entra só por textContent.
+  function mostrarAtualizacao(resultado) {
+    const caixa = $('atualizacao-resultado');
+    caixa.hidden = false;
+    caixa.replaceChildren();
+    const paragrafo = (texto) => {
+      const p = document.createElement('p');
+      p.textContent = texto;
+      return p;
+    };
+    botoes.instalar.hidden = resultado.situacao !== 'disponivel';
+    if (resultado.situacao === 'atualizado') {
+      caixa.className = 'caixa ok';
+      caixa.append(paragrafo(`Você já está na versão mais recente (${resultado.versaoAtual}).`));
+    } else if (resultado.situacao === 'disponivel') {
+      caixa.className = 'caixa aviso';
+      caixa.append(paragrafo(`Versão ${resultado.versao} disponível.`));
+      if (resultado.notas) caixa.append(paragrafo(resultado.notas));
+      botoes.instalar.textContent = `Instalar versão ${resultado.versao}`;
+    } else {
+      caixa.className = 'caixa erro';
+      caixa.append(paragrafo(resultado.mensagem || 'Não foi possível verificar a nova versão.'));
+    }
+  }
+
   function preencherCampos(config) {
+    if (config.versaoApp) $('versao-instalada').textContent = config.versaoApp;
     // [PASTA-COMPARTILHADA-DESATIVADA]
     // campos.fonte.value = config.fonteSnippets || '';
     campos.intervalo.value = config.intervaloSyncMin;
@@ -188,6 +216,23 @@
   botoes.sincronizar.addEventListener('click', () =>
     comOcupado(botoes.sincronizar, 'Sincronizando...', async () => {
       mostrarEstado(await api.sincronizarAgora());
+    }),
+  );
+
+  botoes.analisar.addEventListener('click', () =>
+    comOcupado(botoes.analisar, 'Analisando...', async () => {
+      try {
+        mostrarAtualizacao(await api.analisarAtualizacao());
+      } catch {
+        mostrarAtualizacao({ situacao: 'erro', mensagem: 'Não foi possível verificar a nova versão.' });
+      }
+    }),
+  );
+
+  // O processo principal pede a confirmação, copia, confere o sha256 e executa o instalador; o app se fecha ao final.
+  botoes.instalar.addEventListener('click', () =>
+    comOcupado(botoes.instalar, 'Instalando...', async () => {
+      await api.instalarAtualizacao();
     }),
   );
 
