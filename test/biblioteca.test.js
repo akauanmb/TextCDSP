@@ -586,3 +586,50 @@ test('Marco 15: formatado COM variável (/fmt dos exemplos) continua recusado; m
   const estilo = await achar(a, '/estilo');
   assert.equal((await prepararInsercao(a.caminhos, { id: estilo.id }, hoje)).ok, true);
 });
+
+// ---------------------------------------------------------------------------
+// Marco 16: pessoais formatados
+// ---------------------------------------------------------------------------
+
+test('Marco 16: criar com html grava html:, a Biblioteca mostra a prévia formatada e o formulário recebe htmlOriginal', async (t) => {
+  const a = ambiente(t);
+  const r = await salvarPessoal(a.caminhos, entrada({ trigger: '/neg', label: 'Negrito', texto: undefined, html: '<p>Olá <b>mundo</b></p>' }));
+  assert.deepEqual(r, { ok: true, trigger: '/neg' });
+  const corpo = a.lerPessoal().slice(a.lerPessoal().indexOf('\nmatches:'));
+  assert.match(corpo, /html: "<p>Olá <b>mundo<\/b><\/p>"/);
+  assert.doesNotMatch(corpo, /replace:/);
+  const [s] = (await carregarBiblioteca(a.caminhos)).snippets;
+  assert.equal(s.editavel, true);
+  assert.equal(s.tipo, 'formatado');
+  assert.equal(s.htmlOriginal, '<p>Olá <b>mundo</b></p>');
+  assert.equal(s.textoOriginal, null);
+  assert.ok(s.previewFormatado.some((no) => no.tag === 'p'));
+});
+
+test('Marco 16: o processo principal não confia na página: html perigoso é limpo antes de gravar', async (t) => {
+  const a = ambiente(t);
+  const sujo = '<p onclick="mal()">oi <script>alert(1)</script><a href="http://x">l</a><img src="x.png"><span style="position:fixed;color:#c00000">c</span></p>';
+  assert.equal((await salvarPessoal(a.caminhos, entrada({ trigger: '/sujo', texto: undefined, html: sujo }))).ok, true);
+  const gravado = a.lerPessoal();
+  assert.doesNotMatch(gravado, /script|onclick|href|img|position/);
+  assert.match(gravado, /html: "<p>oi l<span style=\\?"color:#c00000\\?">c<\/span><\/p>"/);
+});
+
+test('Marco 16: editar troca replace: por html: e volta; os outros atalhos e o resto do arquivo ficam', async (t) => {
+  const a = ambiente(t, { pessoal: `# meu arquivo\n${yml(bloco('/aa', 'Um', 'um'), bloco('/bb', 'Dois', 'dois'))}` });
+  assert.equal((await salvarPessoal(a.caminhos, { operacao: 'editar', triggerOriginal: '/aa', trigger: '/aa', label: 'Um', html: '<p><b>um</b></p>' })).ok, true);
+  let [primeiro, segundo] = lerPessoais(a.lerPessoal()).matches;
+  assert.deepEqual([primeiro.html, primeiro.texto, segundo.texto], ['<p><b>um</b></p>', null, 'dois']);
+  assert.ok(a.lerPessoal().startsWith('# meu arquivo'));
+  assert.equal((await salvarPessoal(a.caminhos, { operacao: 'editar', triggerOriginal: '/aa', trigger: '/aa', label: 'Um', texto: 'um simples' })).ok, true);
+  [primeiro, segundo] = lerPessoais(a.lerPessoal()).matches;
+  assert.deepEqual([primeiro.html, primeiro.texto, segundo.texto], [undefined, 'um simples', 'dois']);
+});
+
+test('Marco 16: html sem texto não grava nada', async (t) => {
+  const a = ambiente(t);
+  const r = await salvarPessoal(a.caminhos, entrada({ texto: undefined, html: '<p>&nbsp;</p>' }));
+  assert.equal(r.ok, false);
+  assert.ok(r.erros.texto);
+  assert.equal(a.lerPessoal(), PESSOAL_INICIAL);
+});

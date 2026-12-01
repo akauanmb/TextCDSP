@@ -1,0 +1,625 @@
+'use strict';
+
+// Editor de texto formatado (Marco 16), sem framework. Usado no formulário de atalhos pessoais; o Marco 17 o reutiliza.
+//
+// Como funciona:
+//   - a verdade é o MODELO de src/shared/editorModelo.js (blocos com trechos formatados). A área editável é só o desenho dele;
+//   - a digitação comum fica por conta do navegador; depois de cada digitação o modelo é relido do DOM;
+//   - tudo o mais (negrito, cor, listas, Enter, colar, copiar, desfazer) é uma operação do modelo, e a área é redesenhada;
+//   - a formatação é aplicada por elemento.style (CSSOM) e por elementos b, i, u, s e span, nunca pelo comando obsoleto
+//     de edição do navegador, que grava atributos style que a Content-Security-Policy da janela bloqueia;
+//   - nada entra na página como html: o texto colado passa por limparHtml (o analisador de formatacao.js) e a área é
+//     montada elemento por elemento. A única saída é obterHtml(), que passa por limparHtml.
+
+(function () {
+  const { el } = window.CDSPComum;
+  const F = window.CDSPFormatacao;
+  const M = window.CDSPEditorModelo;
+
+  const CORES_DO_TEXTO = Object.freeze([
+    ['Preto', '#000000'], ['Cinza', '#595959'], ['Vermelho', '#c00000'], ['Laranja', '#e36c09'],
+    ['Verde', '#00803c'], ['Azul', '#0070c0'], ['Roxo', '#7030a0'], ['Marrom', '#7f3f00'],
+  ]);
+  const CORES_DE_GRIFO = Object.freeze([
+    ['Amarelo', '#ffff00'], ['Verde-claro', '#92d050'], ['Azul-claro', '#00ffff'],
+    ['Rosa', '#ff99cc'], ['Laranja', '#ffc000'], ['Cinza', '#d9d9d9'],
+  ]);
+
+  // Um caractere que não existe em texto nenhum, posto no fim do trecho copiado para contar a posição do cursor.
+  const SENTINELA = '\u0001';
+  const LIMITE_DO_HISTORICO = 100;
+  const INTERVALO_DE_DIGITACAO_MS = 1000;
+  const copiar = (modelo) => JSON.parse(JSON.stringify(modelo));
+
+  // ---------------------------------------------------------------------------
+  // DOM <-> árvore (nós de formatacao.js)
+  // ---------------------------------------------------------------------------
+
+  // Monta o elemento de um nó da árvore do modelo (só tags e estilos da lista permitida). O estilo vai pelo CSSOM.
+  function construir(no) {
+    if (no.tipo === 'texto') return document.createTextNode(no.valor);
+    const e = document.createElement(no.tag);
+    for (const [nome, valor] of Object.entries(no.atributos || {})) e.setAttribute(nome, valor);
+    for (const [nome, valor] of Object.entries(no.estilo || {})) e.style.setProperty(nome, valor);
+    for (const filho of no.filhos || []) e.append(construir(filho));
+    return e;
+  }
+
+  // O DOM vira a árvore de formatacao.js (que depois passa por limparHtml): só tag, estilo e texto.
+  function arvoreDoDom(pai) {
+    const nos = [];
+    for (const filho of Array.from(pai.childNodes)) {
+      if (filho.nodeType === 3) {
+        nos.push({ tipo: 'texto', valor: filho.data });
+      } else if (filho.nodeType === 1) {
+        const estilo = {};
+        for (let k = 0; k < filho.style.length; k += 1) {
+          const nome = filho.style[k];
+          const valor = filho.style.getPropertyValue(nome);
+          // O navegador devolve a fonte entre aspas duplas ("Times New Roman"): fica só o nome da lista.
+          if (nome === 'font-family') {
+            const fonte = F.normalizarFonte(valor);
+            if (fonte) estilo[nome] = fonte;
+          } else {
+            estilo[nome] = valor;
+          }
+        }
+        nos.push({ tipo: 'elemento', tag: filho.tagName.toLowerCase(), atributos: {}, estilo, filhos: arvoreDoDom(filho) });
+      }
+    }
+    return nos;
+  }
+
+  const modeloDoDom = (pai) => M.htmlParaModelo(F.serializarArvore(arvoreDoDom(pai)));
+
+  // ---------------------------------------------------------------------------
+  // Editor
+  // ---------------------------------------------------------------------------
+
+  /**
+   * @param {HTMLElement} conteiner  onde a barra e a área são postas
+   * @param {{id?: string, rotulo?: string, descricao?: string}} [opcoes]  id da área, nome para leitores de tela e o id do
+   *   elemento que traz a dica do campo (aria-describedby)
+   */
+  function criarEditor(conteiner, { id = 'editor-texto', rotulo = 'Texto', descricao = '' } = {}) {
+    let modelo = M.textoParaModelo('');
+    let selecaoSalva = { ini: 0, fim: 0 };
+    let pendente = null; // formato escolhido com o cursor sem seleção: vale para o próximo caractere digitado
+    let compondo = false;
+    let historico = [];
+    let indice = -1;
+    const ouvintes = [];
+
+    // -------------------------------------------------------------------------
+    // Barra de botões e área
+    // -------------------------------------------------------------------------
+
+    const area = el('div', {
+      id,
+      classe: 'editor-area',
+      contenteditable: 'true',
+      role: 'textbox',
+      'aria-multiline': 'true',
+      'aria-label': rotulo,
+      'aria-describedby': descricao || false,
+      spellcheck: 'true',
+    });
+
+    const botoes = {};
+    function criarBotao(chave, texto, titulo, classe, aoClicar) {
+      const b = el('button', { type: 'button', classe: `editor-botao ${classe || ''}`.trim(), title: titulo, 'aria-label': titulo, aoClicar }, texto);
+      // O botão não rouba o foco nem a seleção da área.
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      botoes[chave] = b;
+      return b;
+    }
+
+    const paletas = [];
+    function criarPaleta(chave, texto, titulo, cores, rotuloLimpar, aoEscolher) {
+      const indicador = el('span', { classe: 'editor-indicador', 'aria-hidden': 'true' });
+      const botao = criarBotao(chave, [texto, indicador], titulo, 'editor-botao-paleta', () => alternarPaleta(paleta));
+      botao.setAttribute('aria-haspopup', 'true');
+      botao.setAttribute('aria-expanded', 'false');
+      const caixa = el('div', { classe: 'editor-paleta', role: 'group', 'aria-label': titulo, hidden: true });
+      for (const [nome, valor] of cores) {
+        const amostra = el('button', { type: 'button', classe: 'editor-amostra', title: nome, 'aria-label': nome, aoClicar: () => { fecharPaletas(); aoEscolher(valor); } });
+        amostra.style.setProperty('background-color', valor);
+        amostra.addEventListener('mousedown', (e) => e.preventDefault());
+        caixa.append(amostra);
+      }
+      const limpar = el('button', { type: 'button', classe: 'editor-limpar-cor', aoClicar: () => { fecharPaletas(); aoEscolher(null); } }, rotuloLimpar);
+      limpar.addEventListener('mousedown', (e) => e.preventDefault());
+      caixa.append(limpar);
+      const grupo = el('div', { classe: 'editor-grupo' }, botao, caixa);
+      const paleta = { grupo, botao, caixa, indicador };
+      paletas.push(paleta);
+      return grupo;
+    }
+    function fecharPaletas() {
+      for (const p of paletas) {
+        p.caixa.hidden = true;
+        p.botao.setAttribute('aria-expanded', 'false');
+      }
+    }
+    function alternarPaleta(paleta) {
+      const abrir = paleta.caixa.hidden;
+      fecharPaletas();
+      paleta.caixa.hidden = !abrir;
+      paleta.botao.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    }
+
+    function criarSelecao(chave, titulo, vazio, opcoes, aoEscolher) {
+      const s = el('select', { classe: 'editor-selecao', title: titulo, 'aria-label': titulo },
+        el('option', { value: '', texto: vazio }),
+        opcoes.map((o) => el('option', { value: String(o), texto: String(o) })));
+      s.addEventListener('change', () => aoEscolher(s.value));
+      botoes[chave] = s;
+      return s;
+    }
+
+    const barra = el('div', { classe: 'editor-barra', role: 'toolbar', 'aria-label': 'Formatação do texto' },
+      criarBotao('b', 'N', 'Negrito (Ctrl+B)', 'editor-negrito', () => alternar('b')),
+      criarBotao('i', 'I', 'Itálico (Ctrl+I)', 'editor-italico', () => alternar('i')),
+      criarBotao('u', 'S', 'Sublinhado (Ctrl+U)', 'editor-sublinhado', () => alternar('u')),
+      criarPaleta('cor', 'A', 'Cor do texto', CORES_DO_TEXTO, 'Automática', (valor) => mudarFormato({ cor: valor })),
+      criarPaleta('fundo', 'Grifo', 'Grifo (cor de fundo do texto)', CORES_DE_GRIFO, 'Sem grifo', (valor) => mudarFormato({ fundo: valor })),
+      criarSelecao('fonte', 'Fonte', 'Fonte', F.FONTES, (valor) => mudarFormato({ fonte: valor || null })),
+      criarSelecao('tamanho', 'Tamanho da letra (pt)', 'Tamanho', F.TAMANHOS_PT, (valor) => mudarFormato({ tamanho: valor ? Number(valor) : null })),
+      criarBotao('ol', '1.', 'Lista numerada', '', () => lista('ol')),
+      criarBotao('ul', '•', 'Lista com marcadores', '', () => lista('ul')),
+      criarBotao('limpar', 'Limpar', 'Limpar formatação', '', limparFormatacao));
+
+    conteiner.classList.add('editor');
+    // Aviso do editor (leitores de tela leem): hoje só diz que uma colagem teve de ser feita sem formatação.
+    const aviso = el('p', { classe: 'editor-aviso', role: 'status', 'aria-live': 'polite', hidden: true });
+    function avisar(mensagem) {
+      aviso.textContent = mensagem || '';
+      aviso.hidden = !mensagem;
+    }
+
+    conteiner.append(barra, area, aviso);
+
+    // -------------------------------------------------------------------------
+    // Desenho e leitura
+    // -------------------------------------------------------------------------
+
+    // Todo bloco vazio, ou que termina em quebra de linha, leva um <br> a mais (data-ph): é ele que dá altura à linha.
+    function desenhar() {
+      area.replaceChildren(...M.modeloParaArvore(modelo, { editor: true }).map(construir));
+      modelo.forEach((bloco, k) => {
+        const texto = bloco.runs.map((r) => r.t).join('');
+        if (texto !== '' && !texto.endsWith('\n')) return;
+        const bloco_el = area.querySelector(`[data-b="${k}"]`);
+        if (!bloco_el) return;
+        const marcador = document.createElement('br');
+        marcador.setAttribute('data-ph', '1');
+        const sublista = Array.from(bloco_el.children).find((c) => c.tagName === 'UL' || c.tagName === 'OL');
+        bloco_el.insertBefore(marcador, sublista || null);
+      });
+    }
+
+    const lerModelo = () => modeloDoDom(area);
+
+    // Depois de uma edição do navegador, a área só tem blocos (p, ul, ol) de primeiro nível?
+    function estruturaIntegra() {
+      return Array.from(area.childNodes).every((n) => n.nodeType === 1 && ['P', 'UL', 'OL'].includes(n.tagName)) && area.childNodes.length > 0;
+    }
+
+    // ---- posições (ver editorModelo.js): do ponto do DOM para o número, e de volta ----
+
+    function posicaoDoPonto(no, deslocamento) {
+      const faixa = document.createRange();
+      faixa.setStart(area, 0);
+      faixa.setEnd(no, deslocamento);
+      const copia = document.createElement('div');
+      copia.append(faixa.cloneContents());
+      let alvo = copia;
+      while (alvo.lastChild && alvo.lastChild.nodeType === 1 && alvo.lastChild.tagName !== 'BR') alvo = alvo.lastChild;
+      // O <br> marcador (data-ph) no fim do trecho não é uma quebra: tira, para o cursor depois dele contar certo.
+      if (alvo.lastChild && alvo.lastChild.nodeType === 1 && alvo.lastChild.tagName === 'BR' && alvo.lastChild.hasAttribute('data-ph')) alvo.lastChild.remove();
+      alvo.append(document.createTextNode(SENTINELA));
+      return M.total(modeloDoDom(copia)) - 1;
+    }
+
+    function lerSelecao() {
+      const s = document.getSelection();
+      if (!s || s.rangeCount === 0 || !area.contains(s.anchorNode) || !area.contains(s.focusNode)) return null;
+      const a = posicaoDoPonto(s.anchorNode, s.anchorOffset);
+      const z = posicaoDoPonto(s.focusNode, s.focusOffset);
+      return { ini: Math.min(a, z), fim: Math.max(a, z) };
+    }
+
+    function pontoDaPosicao(pos) {
+      const { i, d } = M.localizar(modelo, pos);
+      const bloco = area.querySelector(`[data-b="${i}"]`);
+      if (!bloco) return { no: area, d: area.childNodes.length };
+      let restante = d;
+      function procurar(pai) {
+        const filhos = Array.from(pai.childNodes);
+        for (let k = 0; k < filhos.length; k += 1) {
+          const filho = filhos[k];
+          if (filho.nodeType === 3) {
+            if (restante <= filho.data.length) return { no: filho, d: restante };
+            restante -= filho.data.length;
+          } else if (filho.nodeType === 1 && filho.tagName !== 'UL' && filho.tagName !== 'OL') {
+            if (filho.tagName === 'BR') {
+              if (restante === 0 || filho.hasAttribute('data-ph')) return { no: pai, d: k };
+              restante -= 1;
+            } else {
+              const achado = procurar(filho);
+              if (achado) return achado;
+            }
+          }
+        }
+        return null;
+      }
+      return procurar(bloco) || { no: bloco, d: bloco.childNodes.length };
+    }
+
+    function definirSelecao(ini, fim) {
+      const a = pontoDaPosicao(ini);
+      const z = fim === ini ? a : pontoDaPosicao(fim);
+      document.getSelection().setBaseAndExtent(a.no, a.d, z.no, z.d);
+      selecaoSalva = { ini, fim };
+    }
+
+    // -------------------------------------------------------------------------
+    // Histórico (desfazer e refazer)
+    // -------------------------------------------------------------------------
+
+    function registrar(tipo, selecao) {
+      const json = JSON.stringify(modelo);
+      const atual = historico[indice];
+      if (atual && atual.json === json) {
+        atual.selecao = selecao;
+        return;
+      }
+      const agora = Date.now();
+      historico.length = indice + 1;
+      if (tipo === 'digitar' && atual && atual.tipo === 'digitar' && agora - atual.hora < INTERVALO_DE_DIGITACAO_MS) {
+        historico[indice] = { json, tipo, hora: agora, selecao };
+      } else {
+        historico.push({ json, tipo, hora: agora, selecao });
+        indice += 1;
+      }
+      if (historico.length > LIMITE_DO_HISTORICO) {
+        historico.shift();
+        indice -= 1;
+      }
+    }
+
+    function irPara(posicaoNoHistorico) {
+      if (posicaoNoHistorico < 0 || posicaoNoHistorico >= historico.length) return;
+      indice = posicaoNoHistorico;
+      const entrada = historico[indice];
+      modelo = JSON.parse(entrada.json);
+      pendente = null;
+      desenhar();
+      area.focus();
+      definirSelecao(entrada.selecao.ini, entrada.selecao.fim);
+      mudou();
+    }
+
+    // -------------------------------------------------------------------------
+    // Aplicar uma operação do modelo
+    // -------------------------------------------------------------------------
+
+    function mudou() {
+      atualizarBarra();
+      for (const ouvinte of ouvintes) ouvinte();
+    }
+
+    function aplicar(novoModelo, ini, fim, tipo) {
+      modelo = M.normalizar(novoModelo);
+      pendente = null;
+      desenhar();
+      area.focus();
+      definirSelecao(ini, fim);
+      registrar(tipo || 'operacao', { ini, fim });
+      mudou();
+    }
+
+    // Lê o DOM e a seleção: o ponto de partida de toda operação.
+    function comecarOperacao() {
+      modelo = lerModelo();
+      const sel = lerSelecao() || selecaoSalva;
+      const total = M.total(modelo);
+      return { ini: Math.min(sel.ini, total), fim: Math.min(sel.fim, total) };
+    }
+
+    function formatoBase(ini) {
+      return pendente && pendente.pos === ini ? { ...pendente.formato } : M.formatoNoCursor(modelo, ini);
+    }
+
+    // Cursor sem seleção: o formato só vale para o que for digitado a seguir.
+    function fixarPendente(ini, formato) {
+      aplicar(modelo, ini, ini);
+      pendente = { pos: ini, formato };
+      atualizarBarra();
+    }
+
+    function alternar(chave) {
+      const { ini, fim } = comecarOperacao();
+      if (fim > ini) {
+        aplicar(M.alternarFormato(modelo, ini, fim, chave), ini, fim);
+        return;
+      }
+      const formato = formatoBase(ini);
+      if (formato[chave]) delete formato[chave];
+      else formato[chave] = true;
+      fixarPendente(ini, formato);
+    }
+
+    // mudanca: { cor | fundo | fonte | tamanho: valor ou null (tirar) }
+    function mudarFormato(mudanca) {
+      const { ini, fim } = comecarOperacao();
+      if (fim > ini) {
+        aplicar(M.aplicarFormato(modelo, ini, fim, mudanca), ini, fim);
+        return;
+      }
+      const formato = formatoBase(ini);
+      for (const [chave, valor] of Object.entries(mudanca)) {
+        if (valor) formato[chave] = valor;
+        else delete formato[chave];
+      }
+      fixarPendente(ini, formato);
+    }
+
+    function lista(tag) {
+      const { ini, fim } = comecarOperacao();
+      aplicar(M.alternarLista(modelo, ini, fim, tag), ini, fim);
+    }
+
+    function limparFormatacao() {
+      const { ini, fim } = comecarOperacao();
+      if (fim === ini) {
+        fixarPendente(ini, {});
+        return;
+      }
+      aplicar(M.limparFormatacao(modelo, ini, fim), ini, fim);
+    }
+
+    function pressionouEnter() {
+      const { ini, fim } = comecarOperacao();
+      let base = modelo;
+      if (fim > ini) base = M.apagar(base, ini, fim);
+      const formato = M.formatoNoCursor(base, ini);
+      const r = M.quebrarBloco(base, ini);
+      aplicar(r.modelo, r.pos, r.pos);
+      // A linha nova começa vazia: o formato de onde o Enter foi dado continua valendo nela.
+      const { i } = M.localizar(modelo, r.pos);
+      if (M.comprimento(modelo[i]) === 0 && Object.keys(formato).length > 0) {
+        pendente = { pos: r.pos, formato };
+        atualizarBarra();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Estado da barra
+    // -------------------------------------------------------------------------
+
+    function atualizarBarra() {
+      const sel = selecaoSalva;
+      let f;
+      if (pendente && pendente.pos === sel.ini && sel.fim === sel.ini) {
+        f = { b: !!pendente.formato.b, i: !!pendente.formato.i, u: !!pendente.formato.u, cor: pendente.formato.cor || '', fundo: pendente.formato.fundo || '', fonte: pendente.formato.fonte || '', tamanho: pendente.formato.tamanho || '' };
+      } else {
+        f = M.resumirFormato(modelo, sel.ini, sel.fim);
+      }
+      for (const chave of ['b', 'i', 'u']) botoes[chave].setAttribute('aria-pressed', f[chave] ? 'true' : 'false');
+      botoes.ul.setAttribute('aria-pressed', 'false');
+      botoes.ol.setAttribute('aria-pressed', 'false');
+      const { i } = M.localizar(modelo, sel.ini);
+      if (modelo[i] && modelo[i].tipo === 'li') botoes[modelo[i].lista === 'ol' ? 'ol' : 'ul'].setAttribute('aria-pressed', 'true');
+      botoes.fonte.value = f.fonte ? String(f.fonte) : '';
+      botoes.tamanho.value = f.tamanho ? String(f.tamanho) : '';
+      for (const [paleta, valor] of [[paletas[0], f.cor], [paletas[1], f.fundo]]) {
+        if (valor) paleta.indicador.style.setProperty('background-color', valor);
+        else paleta.indicador.style.removeProperty('background-color');
+        paleta.indicador.classList.toggle('automatico', !valor);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Eventos
+    // -------------------------------------------------------------------------
+
+    // O navegador mexeu no texto (digitou, apagou): relê o modelo. Se a estrutura saiu do esperado, redesenha.
+    function aoDigitar() {
+      if (compondo) return;
+      const sel = lerSelecao() || selecaoSalva;
+      modelo = lerModelo();
+      if (!estruturaIntegra()) {
+        desenhar();
+        const total = M.total(modelo);
+        definirSelecao(Math.min(sel.ini, total), Math.min(sel.fim, total));
+      } else {
+        selecaoSalva = sel;
+      }
+      pendente = null;
+      registrar('digitar', sel);
+      mudou();
+    }
+
+    area.addEventListener('input', aoDigitar);
+    area.addEventListener('compositionstart', () => { compondo = true; });
+    area.addEventListener('compositionend', () => { compondo = false; aoDigitar(); });
+
+    area.addEventListener('beforeinput', (e) => {
+      if (compondo || e.isComposing) return;
+      const tipo = e.inputType;
+      if (tipo === 'insertParagraph') {
+        e.preventDefault();
+        pressionouEnter();
+      } else if (tipo === 'historyUndo') {
+        e.preventDefault();
+        irPara(indice - 1);
+      } else if (tipo === 'historyRedo') {
+        e.preventDefault();
+        irPara(indice + 1);
+      } else if (tipo === 'formatBold') {
+        e.preventDefault();
+        alternar('b');
+      } else if (tipo === 'formatItalic') {
+        e.preventDefault();
+        alternar('i');
+      } else if (tipo === 'formatUnderline') {
+        e.preventDefault();
+        alternar('u');
+      } else if (tipo === 'formatStrikeThrough') {
+        e.preventDefault();
+        alternar('s');
+      } else if (/^format|^insertOrderedList$|^insertUnorderedList$|^insertFromDrop$|^deleteByDrag$|^insertFromYank$|^insertFromPaste$|^insertTranspose$|^insertLink$/.test(tipo)) {
+        e.preventDefault(); // nada de formatação do navegador, nem de arrastar texto: só o que o editor sabe fazer
+      } else if (tipo === 'insertText' && pendente && typeof e.data === 'string' && e.data !== '') {
+        // Formato escolhido com o cursor sem seleção (ex.: Ctrl+B e digitar): o caractere entra já com ele.
+        const sel = lerSelecao() || selecaoSalva;
+        if (sel.ini === sel.fim && pendente.pos === sel.ini) {
+          e.preventDefault();
+          modelo = lerModelo();
+          const formato = pendente.formato;
+          const r = M.inserirTexto(modelo, sel.ini, e.data, formato);
+          aplicar(r.modelo, r.pos, r.pos, 'digitar');
+        } else {
+          pendente = null;
+        }
+      }
+    });
+
+    function colarFragmento(fragmento) {
+      const { ini, fim } = comecarOperacao();
+      const r = M.inserirFragmento(modelo, ini, fim, fragmento);
+      aplicar(r.modelo, r.pos, r.pos);
+    }
+
+    area.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const dados = e.clipboardData;
+      if (!dados) return;
+      avisar('');
+      let texto = '';
+      try {
+        const html = dados.getData('text/html');
+        texto = dados.getData('text/plain');
+        let fragmento = null;
+        if (html) {
+          // Do Google Docs, tira o que ele põe em todo texto (preto, Arial, 11 pt): só o que a pessoa escolheu fica.
+          const m = M.htmlParaModelo(html, { padroesDoGoogleDocs: /docs-internal-guid/.test(html) });
+          if (!m.every((b) => M.blocoEmBranco(b) && b.tipo !== 'li')) fragmento = m;
+        }
+        if (!fragmento && texto) fragmento = M.textoParaModelo(texto);
+        if (fragmento) colarFragmento(fragmento);
+      } catch (erro) {
+        // Nada de erro solto na janela: o texto entra sem formatação e o aviso traz o detalhe técnico para ser reportado.
+        console.error('Falha ao colar com formatação:', erro);
+        const detalhe = erro && erro.message ? erro.message : String(erro);
+        try {
+          if (texto === '') throw erro;
+          // O DOM pode estar a meio caminho de um redesenho: relê tudo do modelo antes de colar o texto.
+          colarFragmento(M.textoParaModelo(texto));
+          avisar(`Não foi possível colar com a formatação (${detalhe}). O texto foi colado sem formatação.`);
+        } catch (erro2) {
+          console.error('Falha ao colar como texto simples:', erro2);
+          avisar(`Não foi possível colar (${erro2 && erro2.message ? erro2.message : String(erro2)}).`);
+        }
+      }
+    });
+
+    // Copiar e recortar levam o texto com a formatação do editor (e só ela), para o Google Docs e para o Word.
+    function aoCopiar(e, cortar) {
+      const { ini, fim } = comecarOperacao();
+      if (fim <= ini || !e.clipboardData) return;
+      e.preventDefault();
+      const trecho = M.extrair(modelo, ini, fim);
+      e.clipboardData.setData('text/plain', M.modeloParaTexto(trecho));
+      e.clipboardData.setData('text/html', F.limparHtml(M.modeloParaHtml(trecho)).html);
+      if (cortar) aplicar(M.apagar(modelo, ini, fim), ini, ini);
+    }
+    area.addEventListener('copy', (e) => aoCopiar(e, false));
+    area.addEventListener('cut', (e) => aoCopiar(e, true));
+
+    // Soltar arquivos ou texto na área não faz nada (e nunca abre o arquivo na janela).
+    area.addEventListener('dragover', (e) => e.preventDefault());
+    area.addEventListener('drop', (e) => e.preventDefault());
+
+    area.addEventListener('keydown', (e) => {
+      // Desfazer e refazer são do editor (o histórico do navegador não conhece o modelo).
+      const comando = (e.ctrlKey || e.metaKey) && !e.altKey ? e.key.toLowerCase() : '';
+      if (comando === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        irPara(indice - 1);
+      } else if (comando === 'y' || (comando === 'z' && e.shiftKey)) {
+        e.preventDefault();
+        irPara(indice + 1);
+      }
+    });
+    // Esc fecha a paleta aberta (e só isso: o Esc da janela, que fecha o formulário, não chega a ver este).
+    conteiner.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && paletas.some((p) => !p.caixa.hidden)) {
+        e.stopPropagation();
+        fecharPaletas();
+        area.focus();
+      }
+    });
+    conteiner.addEventListener('focusout', (e) => {
+      if (!e.relatedTarget || !conteiner.contains(e.relatedTarget)) fecharPaletas();
+    });
+
+    // O evento selectionchange só existe no documento; o ouvinte se remove sozinho quando o editor sai da página.
+    function aoMudarSelecao() {
+      if (!area.isConnected) {
+        document.removeEventListener('selectionchange', aoMudarSelecao);
+        return;
+      }
+      const sel = lerSelecao();
+      if (!sel) return;
+      selecaoSalva = sel;
+      if (pendente && (sel.ini !== sel.fim || sel.ini !== pendente.pos)) pendente = null;
+      modelo = lerModelo();
+      atualizarBarra();
+    }
+    document.addEventListener('selectionchange', aoMudarSelecao);
+
+    // -------------------------------------------------------------------------
+    // API
+    // -------------------------------------------------------------------------
+
+    function carregar(novoModelo) {
+      modelo = M.normalizar(novoModelo);
+      pendente = null;
+      selecaoSalva = { ini: 0, fim: 0 };
+      historico = [];
+      indice = -1;
+      desenhar();
+      registrar('base', selecaoSalva);
+      atualizarBarra();
+    }
+    carregar(M.textoParaModelo(''));
+
+    return {
+      /** O html do texto, limpo pela lista de src/shared/formatacao.js. A única saída do editor. */
+      obterHtml: () => F.limparHtml(M.modeloParaHtml(lerModelo())).html,
+      /** O texto puro: um parágrafo por linha. */
+      obterTexto: () => M.modeloParaTexto(lerModelo()),
+      /** true se o texto tem algo além de texto simples (estilo, lista ou alinhamento). */
+      temFormatacao: () => M.temFormatacao(lerModelo()),
+      definirHtml: (html) => carregar(M.htmlParaModelo(html)),
+      definirTexto: (texto) => carregar(M.textoParaModelo(texto)),
+      estaVazio: () => M.modeloParaTexto(lerModelo()).trim() === '',
+      aoMudar: (funcao) => ouvintes.push(funcao),
+      focar: () => area.focus(),
+      desativar: (desativado) => {
+        area.setAttribute('contenteditable', desativado ? 'false' : 'true');
+        for (const controle of Object.values(botoes)) controle.disabled = Boolean(desativado);
+        fecharPaletas();
+      },
+      marcarInvalido: (invalido) => {
+        conteiner.classList.toggle('invalido', Boolean(invalido));
+        area.setAttribute('aria-invalid', invalido ? 'true' : 'false');
+      },
+      destruir: () => document.removeEventListener('selectionchange', aoMudarSelecao),
+    };
+  }
+
+  window.CDSPEditor = { criarEditor, CORES_DO_TEXTO, CORES_DE_GRIFO };
+})();

@@ -2,7 +2,7 @@
 
 // Lógica de disco da janela Biblioteca, sem Electron (os caminhos vêm por parâmetro):
 //   - monta a lista de snippets (oficiais + pessoais);
-//   - cria, edita e exclui atalhos pessoais de texto simples no pessoal.yml;
+//   - cria, edita e exclui atalhos pessoais (texto simples ou formatado) no pessoal.yml;
 //   - prepara o texto que "Copiar" põe na área de transferência.
 // O Espanso recarrega sozinho quando o pessoal.yml muda (ESPANSO-NOTAS, P7): o motor não é reiniciado.
 
@@ -98,8 +98,10 @@ async function montar(caminhos, agora) {
         formato: s.formato,
         temVariaveis: s.temVariaveis,
         editavel,
-        // O texto original só é necessário (e só vai à janela) para preencher o formulário de edição.
+        // O texto original só é necessário (e só vai à janela) para preencher o formulário de edição: textoOriginal
+        // (replace:) ou htmlOriginal (html:), um dos dois. A janela monta o html no editor sem nunca o usar como html.
         textoOriginal: editavel ? dadosDoArquivo.texto : null,
+        htmlOriginal: editavel && typeof dadosDoArquivo.html === 'string' ? dadosDoArquivo.html : null,
       },
     };
   });
@@ -215,8 +217,9 @@ function respostaDeErro(erro) {
 }
 
 /**
- * Cria ou edita um atalho pessoal de texto simples.
- * @param {{operacao: "criar"|"editar", triggerOriginal?: string, trigger: string, label: string, texto: string}} entrada
+ * Cria ou edita um atalho pessoal, de texto simples (`texto`, grava replace:) ou formatado (`html`, grava html:).
+ * O processo principal não confia na página: o html passa por limparHtml (validarCamposPessoais) antes de ser gravado.
+ * @param {{operacao: "criar"|"editar", triggerOriginal?: string, trigger: string, label: string, texto?: string, html?: string}} entrada
  * @returns {Promise<{ok: true, trigger: string} | {ok: false, erros: object, arquivoInvalido?: {linha: number|null, mensagem: string}}>}
  */
 function salvarPessoal(caminhos, entrada) {
@@ -233,9 +236,10 @@ function salvarPessoal(caminhos, entrada) {
     const anterior = await lerPessoalTexto(caminhos);
     let novo;
     try {
+      const conteudo = typeof valor.html === 'string' ? { html: valor.html } : { texto: valor.texto };
       novo = aplicarAlteracaoPessoal(anterior || '', editar
-        ? { tipo: 'editar', triggerOriginal: entrada.triggerOriginal, trigger: valor.trigger, label: valor.label, texto: valor.texto }
-        : { tipo: 'criar', trigger: valor.trigger, label: valor.label, texto: valor.texto });
+        ? { tipo: 'editar', triggerOriginal: entrada.triggerOriginal, trigger: valor.trigger, label: valor.label, ...conteudo }
+        : { tipo: 'criar', trigger: valor.trigger, label: valor.label, ...conteudo });
     } catch (erro) {
       return respostaDeErro(erro);
     }
@@ -254,7 +258,7 @@ function salvarPessoal(caminhos, entrada) {
   });
 }
 
-/** Exclui um atalho pessoal de texto simples. */
+/** Exclui um atalho pessoal (simples ou formatado). */
 function excluirPessoal(caminhos, { trigger } = {}) {
   return emFila(async () => {
     if (typeof trigger !== 'string') return { ok: false, erros: { geral: 'Pedido inválido.' } };

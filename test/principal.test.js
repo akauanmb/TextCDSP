@@ -19,7 +19,7 @@ const semComentariosJs = (texto) => texto.replace(/\/\*[\s\S]*?\*\//g, '').repla
 const semComentariosHtml = (texto) => texto.replace(/<!--[\s\S]*?-->/g, '');
 const htmlPrincipalCru = ler('src', 'renderer', 'principal', 'index.html');
 const htmlPrincipal = semComentariosHtml(htmlPrincipalCru);
-const scriptsDaPagina = ['comum.js', 'biblioteca.js', 'configuracoes.js', 'principal.js'];
+const scriptsDaPagina = ['comum.js', 'editor.js', 'biblioteca.js', 'configuracoes.js', 'principal.js'];
 
 // ---------------------------------------------------------------------------
 // Arquivos
@@ -51,7 +51,7 @@ test('a página principal carrega só arquivos que existem, na ordem certa (comu
     assert.ok(fs.existsSync(renderer('principal', origem)), origem);
   }
   const ordem = caminhosDosScripts.map((s) => path.basename(s));
-  assert.deepEqual(ordem, ['busca.js', 'arvore.js', 'inserir.js', 'formatacao.js', ...scriptsDaPagina]);
+  assert.deepEqual(ordem, ['busca.js', 'arvore.js', 'inserir.js', 'formatacao.js', 'editorModelo.js', ...scriptsDaPagina]);
 });
 
 test('a página do ícone carrega só arquivos que existem', () => {
@@ -325,4 +325,59 @@ test('Marco 15: a janela carrega formatacao.js antes de comum.js, e o preload n�
   const html = ler('src', 'renderer', 'principal', 'index.html');
   assert.ok(html.indexOf('shared/formatacao.js') > -1);
   assert.ok(html.indexOf('shared/formatacao.js') < html.indexOf('src="comum.js"'));
+});
+
+// ---------------------------------------------------------------------------
+// Marco 16: editor de texto formatado
+// ---------------------------------------------------------------------------
+
+test('Marco 16: o editor está carregado na página (modelo antes de comum.js, editor.js antes de biblioteca.js)', () => {
+  const html = ler('src', 'renderer', 'principal', 'index.html');
+  assert.ok(html.indexOf('shared/formatacao.js') < html.indexOf('shared/editorModelo.js'));
+  assert.ok(html.indexOf('shared/editorModelo.js') < html.indexOf('src="comum.js"'));
+  assert.ok(html.indexOf('src="comum.js"') < html.indexOf('src="editor.js"'));
+  assert.ok(html.indexOf('src="editor.js"') < html.indexOf('src="biblioteca.js"'));
+  assert.match(ler('src', 'renderer', 'principal', 'editor.js'), /window\.CDSPEditor = \{ criarEditor/);
+});
+
+test('Marco 16: o editor oferece a API combinada e todos os botões, cada um com nome para leitores de tela', () => {
+  const codigo = semComentariosJs(ler('src', 'renderer', 'principal', 'editor.js'));
+  for (const metodo of ['obterHtml', 'obterTexto', 'definirHtml', 'definirTexto', 'estaVazio', 'aoMudar']) {
+    assert.match(codigo, new RegExp(`\\b${metodo}\\b`), metodo);
+  }
+  for (const titulo of ['Negrito', 'Itálico', 'Sublinhado', 'Cor do texto', 'Grifo', 'Fonte', 'Tamanho da letra', 'Lista numerada', 'Lista com marcadores', 'Limpar formatação']) {
+    assert.ok(codigo.includes(titulo), titulo);
+  }
+  assert.match(codigo, /'aria-label': titulo/);
+  assert.match(codigo, /role: 'toolbar'/);
+});
+
+test('Marco 16: nenhum arquivo do renderer usa execCommand (o editor aplica estilo pelo CSSOM, que a CSP permite)', () => {
+  for (const { nome, codigo } of arquivosDoRenderer().filter((a) => a.nome.endsWith('.js'))) {
+    assert.doesNotMatch(codigo, /\bexecCommand\b/, nome);
+  }
+});
+
+test('Marco 16: o editor só monta elementos (createElement, setProperty), nunca html; a saída passa por limparHtml', () => {
+  const codigo = semComentariosJs(ler('src', 'renderer', 'principal', 'editor.js'));
+  assert.doesNotMatch(codigo, /\b(innerHTML|outerHTML|insertAdjacentHTML|document\.write|DOMParser|createContextualFragment)\b/);
+  assert.doesNotMatch(codigo, /\.setAttribute\('style'/);
+  assert.match(codigo, /style\.setProperty/);
+  assert.match(codigo, /obterHtml: \(\) => F\.limparHtml\(/);
+  // o texto colado entra pelo modelo (limparArvore), nunca direto
+  assert.match(codigo, /M\.htmlParaModelo\(html/);
+});
+
+test('Marco 16: o formulário de atalho pessoal usa o editor, e sem formatação grava texto simples', () => {
+  const codigo = semComentariosJs(ler('src', 'renderer', 'principal', 'biblioteca.js'));
+  assert.match(codigo, /criarEditor\(/);
+  assert.doesNotMatch(codigo, /createElement\('textarea'|el\('textarea'/);
+  assert.match(codigo, /editor\.temFormatacao\(\)/);
+  assert.match(codigo, /formatado \? \{ html: valores\.html \} : \{ texto: valores\.texto \}/);
+});
+
+test('Marco 16: a janela não ganhou canais por causa do editor; o texto de ajuda não diz mais "texto simples" para os pessoais', () => {
+  assert.doesNotMatch(ler('src', 'preload', 'principal.js'), /editor/i);
+  const codigo = ler('src', 'renderer', 'principal', 'biblioteca.js');
+  assert.doesNotMatch(codigo, /sem campos, escolhas ou formatação/);
 });

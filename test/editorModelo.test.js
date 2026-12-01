@@ -1,0 +1,266 @@
+'use strict';
+
+// O modelo do editor de texto formatado (src/shared/editorModelo.js): sem DOM, tudo em memória.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const M = require('../src/shared/editorModelo');
+const F = require('../src/shared/formatacao');
+
+const NBSP = String.fromCharCode(160);
+const texto = (t) => M.textoParaModelo(t);
+const html = (m) => M.modeloParaHtml(m);
+const doHtml = (h, opcoes) => M.htmlParaModelo(h, opcoes);
+
+// ---------------------------------------------------------------------------
+// Texto <-> modelo
+// ---------------------------------------------------------------------------
+
+test('texto: cada linha é um parágrafo e o texto volta igual', () => {
+  const m = texto('um\ndois\n\ntrês');
+  assert.equal(m.length, 4);
+  assert.equal(M.modeloParaTexto(m), 'um\ndois\n\ntrês');
+  assert.equal(M.modeloParaTexto(texto('a\r\nb')), 'a\nb');
+  assert.equal(M.modeloParaTexto(texto('')), '');
+  assert.equal(M.total(texto('ab\ncd')), 5, 'o salto entre blocos conta 1');
+});
+
+test('temFormatacao: texto puro não tem; negrito, lista e alinhamento têm', () => {
+  assert.equal(M.temFormatacao(texto('a\nb')), false);
+  assert.equal(M.temFormatacao(doHtml('<p>a <b>b</b></p>')), true);
+  assert.equal(M.temFormatacao(doHtml('<ul><li>a</li></ul>')), true);
+  assert.equal(M.temFormatacao(doHtml('<p style="text-align:center">a</p>')), true);
+  assert.equal(M.temFormatacao(doHtml('<p>a</p><p>b</p>')), false);
+});
+
+// ---------------------------------------------------------------------------
+// Formatar
+// ---------------------------------------------------------------------------
+
+test('aplicarFormato e alternarFormato: negrito num pedaço, e de novo para tirar', () => {
+  const m = M.alternarFormato(texto('Olá mundo'), 0, 3, 'b');
+  assert.equal(html(m), '<p><b>Olá</b> mundo</p>');
+  assert.equal(html(M.alternarFormato(m, 0, 3, 'b')), '<p>Olá mundo</p>');
+  // se só parte do trecho tem, liga em todo ele
+  assert.equal(html(M.alternarFormato(m, 0, 9, 'b')), '<p><b>Olá mundo</b></p>');
+});
+
+test('aplicarFormato: cor, grifo, fonte e tamanho; null tira', () => {
+  let m = M.aplicarFormato(texto('abc'), 0, 3, { cor: '#c00000', fundo: '#ffff00', fonte: 'Times New Roman', tamanho: 14 });
+  assert.equal(html(m), '<p><span style="color:#c00000;background-color:#ffff00;font-family:\'Times New Roman\';font-size:14pt">abc</span></p>');
+  // tira a cor e o grifo só do "b"
+  m = M.aplicarFormato(m, 1, 2, { cor: null, fundo: null });
+  const estilo = "font-family:'Times New Roman';font-size:14pt";
+  const cheio = `color:#c00000;background-color:#ffff00;${estilo}`;
+  assert.equal(html(m), `<p><span style="${cheio}">a</span><span style="${estilo}">b</span><span style="${cheio}">c</span></p>`);
+});
+
+test('o formato escolhido atravessa blocos e a quebra entre eles não é formatada', () => {
+  const m = M.aplicarFormato(texto('ab\ncd'), 1, 4, { b: true });
+  assert.equal(html(m), '<p>a<b>b</b></p><p><b>c</b>d</p>');
+});
+
+test('resumirFormato: valor igual em todo o texto, "" se ninguém tem, null se for misto', () => {
+  const m = doHtml('<p><b>a</b><span style="color:#ff0000">b</span></p>');
+  assert.deepEqual(M.resumirFormato(m, 0, 1), { b: true, i: false, u: false, s: false, cor: '', fundo: '', fonte: '', tamanho: '' });
+  assert.equal(M.resumirFormato(m, 0, 2).b, false);
+  assert.equal(M.resumirFormato(m, 1, 2).cor, '#ff0000');
+  assert.equal(M.resumirFormato(doHtml('<p><span style="color:#ff0000">a</span>b</p>'), 0, 2).cor, null);
+  // cursor sem seleção: vale o caractere antes dele
+  assert.equal(M.resumirFormato(m, 1, 1).b, true);
+  assert.deepEqual(M.formatoNoCursor(m, 1), { b: true });
+});
+
+test('limparFormatacao: tira o formato do intervalo e o alinhamento; lista continua lista', () => {
+  const m = doHtml('<p style="text-align:center"><b>a</b> <span style="color:#ff0000">b</span></p><ul><li><i>c</i></li></ul>');
+  assert.equal(html(M.limparFormatacao(m, 0, 3)), '<p>a b</p><ul><li><i>c</i></li></ul>');
+  assert.equal(html(M.limparFormatacao(m, 0, M.total(m))), '<p>a b</p><ul><li>c</li></ul>');
+});
+
+// ---------------------------------------------------------------------------
+// Listas
+// ---------------------------------------------------------------------------
+
+test('alternarLista: vira lista numerada, e de novo volta a parágrafo; troca de tipo', () => {
+  const m = texto('um\ndois\ntrês');
+  const lista = M.alternarLista(m, 0, 6, 'ol');
+  assert.equal(html(lista), '<ol><li>um</li><li>dois</li></ol><p>três</p>');
+  assert.equal(html(M.alternarLista(lista, 0, 6, 'ol')), '<p>um</p><p>dois</p><p>três</p>');
+  assert.equal(html(M.alternarLista(lista, 0, 6, 'ul')), '<ul><li>um</li><li>dois</li></ul><p>três</p>');
+});
+
+test('listas com sublista (nível 1) fazem a viagem html -> modelo -> html', () => {
+  const h = '<ul><li>a<ul><li>b</li></ul></li><li>c</li></ul>';
+  assert.equal(html(doHtml(h)), h);
+});
+
+// ---------------------------------------------------------------------------
+// Apagar, inserir, Enter, extrair
+// ---------------------------------------------------------------------------
+
+test('apagar: dentro de um bloco e entre blocos (junta os dois)', () => {
+  assert.equal(M.modeloParaTexto(M.apagar(texto('abcdef'), 1, 4)), 'aef');
+  assert.equal(M.modeloParaTexto(M.apagar(texto('ab\ncd\nef'), 1, 4)), 'ad\nef');
+  assert.equal(M.modeloParaTexto(M.apagar(texto('ab'), 1, 1)), 'ab');
+});
+
+test('inserirTexto: com formato, no meio de um trecho; devolve o cursor', () => {
+  const r = M.inserirTexto(texto('ab'), 1, 'X', { b: true });
+  assert.equal(html(r.modelo), '<p>a<b>X</b>b</p>');
+  assert.equal(r.pos, 2);
+});
+
+test('inserirFragmento: um bloco entra no meio do texto; vários dividem o bloco', () => {
+  const um = M.inserirFragmento(texto('ab'), 1, 1, doHtml('<p><b>X</b></p>'));
+  assert.equal(html(um.modelo), '<p>a<b>X</b>b</p>');
+  assert.equal(um.pos, 2);
+  const dois = M.inserirFragmento(texto('ab'), 1, 1, texto('X\nY'));
+  assert.equal(M.modeloParaTexto(dois.modelo), 'aX\nYb');
+  assert.equal(dois.pos, 4);
+  // troca a seleção
+  assert.equal(M.modeloParaTexto(M.inserirFragmento(texto('abcd'), 1, 3, texto('X')).modelo), 'aXd');
+});
+
+test('inserirFragmento: uma lista colada num bloco vazio continua lista', () => {
+  const r = M.inserirFragmento(texto(''), 0, 0, doHtml('<ul><li>a</li><li>b</li></ul>'));
+  assert.equal(html(r.modelo), '<ul><li>a</li><li>b</li></ul>');
+});
+
+test('quebrarBloco: divide o bloco e o cursor vai para o começo do segundo', () => {
+  const r = M.quebrarBloco(doHtml('<p><b>abcd</b></p>'), 2);
+  assert.equal(html(r.modelo), '<p><b>ab</b></p><p><b>cd</b></p>');
+  assert.equal(r.pos, 3);
+  assert.equal(M.modeloParaTexto(M.quebrarBloco(texto('ab'), 2).modelo), 'ab\n');
+});
+
+test('quebrarBloco: item de lista continua a lista; o Enter num item vazio sai dela', () => {
+  const m = doHtml('<ol><li>a</li></ol>');
+  const novo = M.quebrarBloco(m, 1);
+  assert.equal(novo.modelo.length, 2);
+  assert.equal(novo.modelo[1].tipo, 'li');
+  const saiu = M.quebrarBloco(novo.modelo, novo.pos);
+  assert.equal(html(saiu.modelo), '<ol><li>a</li></ol><p>&nbsp;</p>');
+});
+
+test('extrair: o trecho com o formato, de um ou de vários blocos', () => {
+  const m = doHtml('<p>ab <b>cd</b> ef</p><p>gh</p>');
+  assert.equal(html(M.extrair(m, 1, 7)), '<p>b <b>cd</b> e</p>');
+  assert.equal(html(M.extrair(m, 6, 11)), '<p>ef</p><p>gh</p>');
+  assert.equal(M.modeloParaTexto(M.extrair(m, 3, 3)), '');
+});
+
+// ---------------------------------------------------------------------------
+// Html <-> modelo
+// ---------------------------------------------------------------------------
+
+test('html -> modelo -> html: a viagem completa não muda o html canônico', () => {
+  const completo = '<p>a <b>b</b> <i>i</i> <u>u</u> <s>s</s> <span style="color:#0070c0;background-color:#ffff00;font-family:Calibri;font-size:16pt">c</span></p><p style="text-align:center">centro</p><p>&nbsp;</p><ol><li>x</li><li>y</li></ol>';
+  assert.equal(html(doHtml(completo)), completo);
+  assert.equal(F.limparHtml(html(doHtml(completo))).html, completo, 'o que sai já está limpo');
+});
+
+test('html: linha em branco é <p>&nbsp;</p>; espaços duplos e do começo viram espaço sem quebra', () => {
+  assert.equal(html(texto('a\n\nb')), '<p>a</p><p>&nbsp;</p><p>b</p>');
+  assert.equal(html(texto('a  b')), '<p>a &nbsp;b</p>');
+  assert.equal(html(texto('  a')), '<p>&nbsp;&nbsp;a</p>');
+  assert.equal(M.modeloParaTexto(doHtml('<p>a&nbsp;&nbsp;b</p>')), 'a  b', 'o espaço sem quebra volta a ser espaço');
+});
+
+test('html: <br> dentro do parágrafo é quebra de linha do mesmo parágrafo', () => {
+  const m = doHtml('<p>a<br>b</p>');
+  assert.equal(m.length, 1);
+  assert.equal(M.modeloParaTexto(m), 'a\nb');
+  assert.equal(html(m), '<p>a<br>b</p>');
+});
+
+test('html: um <br> no fim do parágrafo (marcador do navegador) não é uma quebra', () => {
+  assert.equal(M.modeloParaTexto(doHtml('<p>abc<br></p>')), 'abc');
+  assert.equal(M.modeloParaTexto(doHtml('<p><br></p>')), '');
+});
+
+test('colar: html perigoso chega limpo; {{...}} fica intacto', () => {
+  const m = doHtml('<p onclick="x()">ok <script>alert(1)</script><a href="http://x">link</a><img src="x.png"> {{nome}}</p>');
+  assert.equal(M.modeloParaTexto(m), 'ok link {{nome}}');
+  assert.doesNotMatch(html(m), /script|onclick|href|img/);
+});
+
+test('colar do Google Docs: tira o que ele põe em todo texto (preto, Arial, 11 pt) só quando pedido', () => {
+  const docs = '<b style="font-weight:normal" id="docs-internal-guid-1"><p dir="ltr"><span style="font-size:11pt;font-family:Arial;color:#000000;font-weight:700">Forte</span><span style="font-size:11pt;font-family:Arial;color:#ff0000"> vermelho</span></p></b>';
+  assert.equal(html(doHtml(docs, { padroesDoGoogleDocs: true })), '<p><b>Forte</b><span style="color:#ff0000"> vermelho</span></p>');
+  assert.match(html(doHtml(docs)), /font-family:Arial/);
+});
+
+test('colar de página da web: div, título e tabela viram linhas', () => {
+  const m = doHtml('<div><h2>Título</h2><p>texto</p></div>');
+  assert.equal(M.modeloParaTexto(m), 'Título\ntexto');
+});
+
+// ---------------------------------------------------------------------------
+// Árvore do editor
+// ---------------------------------------------------------------------------
+
+test('modeloParaArvore({ editor: true }): texto como está, bloco vazio sem nada e data-b em cada p e li', () => {
+  const m = doHtml('<p>a  b</p><ul><li>x</li></ul><p>&nbsp;</p>');
+  const arvore = M.modeloParaArvore(m, { editor: true });
+  assert.deepEqual(arvore.map((n) => n.tag), ['p', 'ul', 'p']);
+  assert.equal(arvore[0].atributos['data-b'], '0');
+  assert.equal(arvore[0].filhos[0].valor, 'a  b', 'sem espaço sem quebra');
+  assert.equal(arvore[1].filhos[0].atributos['data-b'], '1');
+  assert.equal(arvore[2].atributos['data-b'], '2');
+  assert.deepEqual(arvore[2].filhos, []);
+  // sem a opção, é a árvore canônica (sem atributos)
+  assert.deepEqual(M.modeloParaArvore(m)[0].atributos, {});
+});
+
+test('localizar e posicaoDe: posições entre blocos', () => {
+  const m = texto('ab\ncd');
+  assert.deepEqual(M.localizar(m, 0), { i: 0, d: 0 });
+  assert.deepEqual(M.localizar(m, 2), { i: 0, d: 2 });
+  assert.deepEqual(M.localizar(m, 3), { i: 1, d: 0 });
+  assert.deepEqual(M.localizar(m, 99), { i: 1, d: 2 });
+  assert.equal(M.posicaoDe(m, 1, 1), 4);
+});
+
+// ---------------------------------------------------------------------------
+// Carregado na janela
+// ---------------------------------------------------------------------------
+
+test('no navegador (sem module), o arquivo publica window.CDSPEditorModelo', () => {
+  const janela = {};
+  janela.self = janela;
+  const contexto = vm.createContext(janela);
+  for (const arquivo of ['formatacao.js', 'editorModelo.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'shared', arquivo), 'utf8'), contexto);
+  }
+  const resultado = vm.runInContext('self.CDSPEditorModelo.modeloParaHtml(self.CDSPEditorModelo.textoParaModelo("a\\nb"))', contexto);
+  assert.equal(resultado, '<p>a</p><p>b</p>');
+});
+
+test('o modelo não usa DOM, disco nem Electron', () => {
+  const codigo = fs.readFileSync(path.join(__dirname, '..', 'src', 'shared', 'editorModelo.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  assert.doesNotMatch(codigo, /\b(document|window|innerHTML|DOMParser|electron)\b|require\('(node:)?fs/);
+});
+
+test('colar do Google Docs: o <br> solto entre parágrafos é uma linha em branco', () => {
+  const docs = '<b style="font-weight:normal" id="docs-internal-guid-1"><p dir="ltr"><span>Um</span></p><br /><p dir="ltr"><span>Dois</span></p><br /><br /><ul><li><p>item</p></li></ul></b>';
+  const m = doHtml(docs, { padroesDoGoogleDocs: true });
+  assert.equal(M.modeloParaTexto(m), 'Um\n\nDois\n\n\nitem');
+  assert.equal(html(m), '<p>Um</p><p>&nbsp;</p><p>Dois</p><p>&nbsp;</p><p>&nbsp;</p><ul><li>item</li></ul>');
+  // as quebras de div e título (postas pela limpeza) não viram linha em branco; o <br> dentro do texto continua quebra de linha
+  assert.equal(M.modeloParaTexto(doHtml('<div>a</div><div>b</div><h2>c</h2><p>d</p>')), 'a\nb\nc\nd');
+  assert.equal(M.modeloParaTexto(doHtml('x<br>y')), 'x\ny');
+});
+
+test('inserirFragmento: um item de lista colado numa linha vazia continua item de lista; num texto, só o texto entra', () => {
+  const item = doHtml('<ul><li>x</li></ul>');
+  assert.equal(html(M.inserirFragmento(texto(''), 0, 0, item).modelo), '<ul><li>x</li></ul>');
+  assert.equal(html(M.inserirFragmento(texto('ab'), 1, 1, item).modelo), '<p>axb</p>');
+  // numa linha vazia, um parágrafo formatado também entra por inteiro (com o alinhamento)
+  assert.equal(html(M.inserirFragmento(texto(''), 0, 0, doHtml('<p style="text-align:center">c</p>')).modelo), '<p style="text-align:center">c</p>');
+  // num item de lista vazio, um parágrafo colado continua dentro da lista
+  const vazioNaLista = M.quebrarBloco(doHtml('<ul><li>a</li></ul>'), 1);
+  assert.equal(M.inserirFragmento(vazioNaLista.modelo, vazioNaLista.pos, vazioNaLista.pos, texto('b')).modelo[1].tipo, 'li');
+});

@@ -1,13 +1,16 @@
 'use strict';
 
-// Atalhos pessoais de texto simples: validação do formulário, leitura do pessoal.yml e a função pura
-// aplicarAlteracaoPessoal, que cria, edita ou exclui um match preservando comentários, ordem e os
-// matches escritos à mão. Não acessa disco: recebe e devolve o texto do arquivo.
+// Atalhos pessoais, de texto simples (replace:) ou formatado (html:, só com o que src/shared/formatacao.js permite):
+// validação do formulário, leitura do pessoal.yml e a função pura aplicarAlteracaoPessoal, que cria, edita ou exclui um
+// match preservando comentários, ordem e os matches escritos à mão. Não acessa disco: recebe e devolve o texto do arquivo.
 
 const { parseDocument, LineCounter, Scalar, isMap, isSeq, isScalar } = require('yaml');
 const { PADRAO_TRIGGER, PREFIXOS_TRIGGER, TEXTO_FORMATO_TRIGGER, exemplosDeAtalho } = require('./validador');
+const { limparHtml, htmlParaTexto } = require('./formatacao');
 
-const CHAVES_EDITAVEIS = ['trigger', 'label', 'replace'];
+// Um match editável pela janela tem estas chaves e mais UMA das duas de texto: replace (simples) ou html (formatado).
+const CHAVES_FIXAS = ['trigger', 'label'];
+const CHAVES_DE_TEXTO = ['replace', 'html'];
 
 // Erro de uma alteração que não pode ser feita. `codigo`:
 //   "yaml-invalido"  o arquivo atual tem erro de sintaxe (traz `linha`)
@@ -41,14 +44,20 @@ function normalizarTrigger(entrada) {
 /**
  * Confere os campos do formulário. Devolve { valor, erros } onde `erros` tem uma mensagem por campo
  * com problema (trigger, label, texto). `valor` traz os campos já normalizados.
+ * O texto vem em `texto` (simples) ou em `html` (formatado). Com html, o processo principal não confia na página:
+ * o html passa por limparHtml aqui, e `valor.html` é o resultado (só o que a lista de formatacao.js permite);
+ * `valor.texto` é o mesmo conteúdo em texto puro. Sem html, `valor` não tem a chave html.
  */
-function validarCamposPessoais({ trigger, label, texto } = {}) {
+function validarCamposPessoais({ trigger, label, texto, html } = {}) {
   const erros = {};
+  const formatado = typeof html === 'string' && html !== '';
+  const htmlLimpo = formatado ? limparHtml(html).html : null;
   const valor = {
     trigger: normalizarTrigger(trigger),
     label: String(label == null ? '' : label).trim(),
-    texto: String(texto == null ? '' : texto).replace(/\r\n?/g, '\n'),
+    texto: formatado ? htmlParaTexto(htmlLimpo).replace(/\r\n?/g, '\n') : String(texto == null ? '' : texto).replace(/\r\n?/g, '\n'),
   };
+  if (formatado) valor.html = htmlLimpo;
 
   if (valor.trigger === '') {
     erros.trigger = `Informe o atalho (por exemplo, ${exemplosDeAtalho('ola')}).`;
@@ -57,7 +66,7 @@ function validarCamposPessoais({ trigger, label, texto } = {}) {
   }
   if (valor.label === '') erros.label = 'Informe o nome do atalho (ele aparece na lista e na busca).';
   if (valor.texto.trim() === '') erros.texto = 'Escreva o texto que o atalho vai inserir.';
-  else if (valor.texto.includes('{{') || valor.texto.includes('}}')) {
+  else if ([valor.texto, valor.html || ''].some((t) => t.includes('{{') || t.includes('}}'))) {
     erros.texto = 'O texto não pode conter "{{" nem "}}": o Espanso interpretaria como uma variável.';
   }
   return { valor, erros };
@@ -114,12 +123,19 @@ function valorDoPar(no, chave) {
   return par ? par.value : undefined;
 }
 
-// Um match é "editável" pela janela quando só tem trigger, label e replace, todos textos.
+// A chave de texto (replace ou html) de um match editável; null se não tem exatamente uma.
+function chaveDeTexto(no) {
+  const achadas = CHAVES_DE_TEXTO.filter((c) => valorDoPar(no, c) !== undefined);
+  return achadas.length === 1 ? achadas[0] : null;
+}
+
+// Um match é "editável" pela janela quando só tem trigger, label e uma chave de texto (replace ou html), todos textos.
 function ehEditavel(no) {
   if (!isMap(no)) return false;
   const chaves = no.items.map((p) => (isScalar(p.key) ? String(p.key.value) : null));
-  if (chaves.length !== CHAVES_EDITAVEIS.length || !CHAVES_EDITAVEIS.every((c) => chaves.includes(c))) return false;
-  return CHAVES_EDITAVEIS.every((c) => {
+  const chaveTexto = chaveDeTexto(no);
+  if (!chaveTexto || chaves.length !== CHAVES_FIXAS.length + 1 || !CHAVES_FIXAS.every((c) => chaves.includes(c))) return false;
+  return [...CHAVES_FIXAS, chaveTexto].every((c) => {
     const v = valorDoPar(no, c);
     return isScalar(v) && typeof v.value === 'string';
   });
@@ -128,7 +144,8 @@ function ehEditavel(no) {
 /**
  * Lê o pessoal.yml. Devolve { valido, erro, matches }:
  *   valido  false se o YAML tem erro (então `erro` = { linha, mensagem, detalhe })
- *   matches [{ trigger, label, texto, editavel, linha }]; `texto` e `label` só vêm nos editáveis
+ *   matches [{ trigger, label, texto, editavel, linha }] (e `html`, só nos matches com html:); `label` e `texto` só vêm nos
+ *   editáveis; `texto` é null num match com html:
  * Um arquivo só com comentários é válido e não tem matches.
  */
 function lerPessoais(conteudo) {
@@ -144,11 +161,13 @@ function lerPessoais(conteudo) {
       const t = valorDoPar(item, 'trigger');
       if (!isScalar(t) || typeof t.value !== 'string') continue;
       const editavel = ehEditavel(item);
+      const chaveTexto = editavel ? chaveDeTexto(item) : null;
       matches.push({
         trigger: t.value,
         editavel,
         label: editavel ? valorDoPar(item, 'label').value : null,
-        texto: editavel ? valorDoPar(item, 'replace').value : null,
+        texto: chaveTexto === 'replace' ? valorDoPar(item, 'replace').value : null,
+        ...(chaveTexto === 'html' ? { html: valorDoPar(item, 'html').value } : {}),
         linha: linhaDe(item),
       });
     }
@@ -187,10 +206,24 @@ function definirChave(mapa, chave, escalarNovo) {
   }
 }
 
+// Põe o texto do match na chave replace (simples) ou html (formatado). Se o match tinha a outra chave, ela é trocada no
+// mesmo lugar (a ordem das chaves e os comentários do match continuam como estavam).
+function definirTextoDoMatch(mapa, chaveNova, valorNovo) {
+  const chaveAntiga = CHAVES_DE_TEXTO.find((c) => c !== chaveNova && valorDoPar(mapa, c) !== undefined);
+  if (chaveAntiga) {
+    const par = mapa.items.find((p) => isScalar(p.key) && p.key.value === chaveAntiga);
+    par.key.value = chaveNova;
+  }
+  definirChave(mapa, chaveNova, escalar(valorNovo));
+}
+
 /**
  * @param {string} conteudoYaml  texto atual do pessoal.yml
- * @param {{tipo: "criar"|"editar"|"excluir", triggerOriginal?: string, trigger?: string, label?: string, texto?: string}} operacao
- *   criar: trigger, label, texto.  editar: triggerOriginal + trigger, label, texto.  excluir: triggerOriginal.
+ * @param {{tipo: "criar"|"editar"|"excluir", triggerOriginal?: string, trigger?: string, label?: string, texto?: string, html?: string}} operacao
+ *   criar: trigger, label e texto (grava replace:) ou html (grava html:).
+ *   editar: triggerOriginal + trigger, label e texto ou html; a troca entre replace: e html: preserva o resto do match.
+ *   excluir: triggerOriginal.
+ *   O html deve vir já limpo (validarCamposPessoais faz isso).
  * @returns {string} o novo conteúdo. Lança ErroPessoal se não puder alterar sem risco.
  */
 function aplicarAlteracaoPessoal(conteudoYaml, operacao) {
@@ -218,7 +251,8 @@ function aplicarAlteracaoPessoal(conteudoYaml, operacao) {
     const mapa = documento.createNode({});
     mapa.set(new Scalar('trigger'), escalar(operacao.trigger));
     mapa.set(new Scalar('label'), escalar(operacao.label));
-    mapa.set(new Scalar('replace'), escalar(operacao.texto));
+    if (typeof operacao.html === 'string') mapa.set(new Scalar('html'), escalar(operacao.html));
+    else mapa.set(new Scalar('replace'), escalar(operacao.texto));
     seq.add(mapa);
   } else {
     const indice = acharMatch(seq, operacao.triggerOriginal);
@@ -235,7 +269,8 @@ function aplicarAlteracaoPessoal(conteudoYaml, operacao) {
       }
       definirChave(item, 'trigger', escalar(operacao.trigger));
       definirChave(item, 'label', escalar(operacao.label));
-      definirChave(item, 'replace', escalar(operacao.texto));
+      if (typeof operacao.html === 'string') definirTextoDoMatch(item, 'html', operacao.html);
+      else definirTextoDoMatch(item, 'replace', operacao.texto);
     }
   }
   // lineWidth 0: não quebra linhas longas, para não mexer no formato dos outros matches.

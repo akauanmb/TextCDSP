@@ -8,6 +8,7 @@
   const { filtrarSnippets } = window.CDSPBusca;
   const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, caminhoDoSnippet, SEPARADOR } = window.CDSPArvore;
   const { podeInserir, MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
+  const { criarEditor } = window.CDSPEditor;
   const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, PROPRIEDADES_PARAGRAFO, normalizarCor, normalizarAlinhamento, normalizarFonte, normalizarTamanho } = window.CDSPFormatacao;
 
   const ROTULO_TIPO = {
@@ -423,7 +424,7 @@
   // ---------------------------------------------------------------------
 
   function abrirNovo() {
-    formulario = { modo: 'criar', triggerOriginal: null, valores: { trigger: '', label: '', texto: '' }, erros: {}, arquivoInvalido: null };
+    formulario = { modo: 'criar', triggerOriginal: null, valores: { trigger: '', label: '', texto: '', html: null }, erros: {}, arquivoInvalido: null };
     confirmandoExclusao = false;
     renderPainel();
     $('campo-trigger').focus();
@@ -432,7 +433,7 @@
   function abrirEdicao() {
     const s = selecionado();
     if (!s || !s.editavel) return;
-    formulario = { modo: 'editar', triggerOriginal: s.trigger, valores: { trigger: s.trigger, label: s.label, texto: s.textoOriginal || '' }, erros: {}, arquivoInvalido: null };
+    formulario = { modo: 'editar', triggerOriginal: s.trigger, valores: { trigger: s.trigger, label: s.label, texto: s.textoOriginal || '', html: s.htmlOriginal || null }, erros: {}, arquivoInvalido: null };
     renderPainel();
     $('campo-trigger').focus();
   }
@@ -445,7 +446,11 @@
       erro ? el('p', { id: `${id}-erro`, classe: 'erro-campo', role: 'alert', texto: erro }) : null);
   }
 
+  // O editor de texto formatado do formulário aberto (src/renderer/principal/editor.js).
+  let editor = null;
+
   function renderFormulario() {
+    if (editor) editor.destruir();
     const f = formulario;
     const erros = f.erros || {};
     const descricao = (id, temDica, temErro) => [temDica ? `${id}-dica` : null, temErro ? `${id}-erro` : null].filter(Boolean).join(' ') || false;
@@ -454,8 +459,11 @@
     trigger.value = f.valores.trigger;
     const nome = el('input', { id: 'campo-label', type: 'text', autocomplete: 'off', 'aria-invalid': erros.label ? 'true' : false, 'aria-describedby': descricao('campo-label', true, erros.label) });
     nome.value = f.valores.label;
-    const texto = el('textarea', { id: 'campo-texto', spellcheck: 'true', 'aria-invalid': erros.texto ? 'true' : false, 'aria-describedby': descricao('campo-texto', true, erros.texto) });
-    texto.value = f.valores.texto;
+    const texto = el('div');
+    editor = criarEditor(texto, { id: 'campo-texto', rotulo: 'Texto', descricao: descricao('campo-texto', true, erros.texto) || '' });
+    if (f.valores.html) editor.definirHtml(f.valores.html);
+    else editor.definirTexto(f.valores.texto);
+    editor.marcarInvalido(Boolean(erros.texto));
 
     const geral = [];
     if (erros.geral) geral.push(el('p', { texto: erros.geral }));
@@ -467,10 +475,10 @@
 
     mostrarNoPainel(
       el('h2', { texto: f.modo === 'criar' ? 'Novo atalho pessoal' : 'Editar atalho pessoal' }),
-      el('p', { classe: 'dica', texto: 'Atalhos pessoais inserem um texto simples (sem campos, escolhas ou formatação). Ficam só neste computador.' }),
+      el('p', { classe: 'dica', texto: 'Atalhos pessoais inserem um texto, simples ou formatado (negrito, cor, listas...), sem campos nem escolhas. Ficam só neste computador.' }),
       campoDoFormulario('Atalho', 'campo-trigger', trigger, ajudaDoAtalho(), erros.trigger),
       campoDoFormulario('Nome', 'campo-label', nome, 'Aparece na lista e na busca. Exemplo: Saudação', erros.label),
-      campoDoFormulario('Texto', 'campo-texto', texto, 'O texto que será inserido, com as quebras de linha que você digitar. Não use "{{" nem "}}".', erros.texto),
+      campoDoFormulario('Texto', 'campo-texto', texto, 'O texto que será inserido. Você pode colar do Google Docs ou de uma página: a formatação permitida fica e o resto (imagens, links, tabelas) é descartado. Não use "{{" nem "}}".', erros.texto),
       geral.length > 0 ? el('div', { classe: 'erro-geral', role: 'alert' }, geral) : null,
       el('div', { classe: 'acoes' },
         el('button', { id: 'salvar', type: 'button', classe: 'principal', aoClicar: salvarFormulario }, 'Salvar'),
@@ -479,18 +487,26 @@
   }
 
   function cancelarFormulario() {
+    if (editor) editor.destruir();
+    editor = null;
     formulario = null;
     renderPainel();
   }
 
   async function salvarFormulario() {
     const f = formulario;
-    const valores = { trigger: $('campo-trigger').value, label: $('campo-label').value, texto: $('campo-texto').value };
+    // Sem nenhuma formatação, o atalho é gravado como texto simples (replace:); com formatação, como html:.
+    const formatado = editor.temFormatacao();
+    const valores = { trigger: $('campo-trigger').value, label: $('campo-label').value, texto: editor.obterTexto(), html: formatado ? editor.obterHtml() : null };
+    const pedido = { operacao: f.modo, triggerOriginal: f.triggerOriginal, trigger: valores.trigger, label: valores.label, ...(formatado ? { html: valores.html } : { texto: valores.texto }) };
     // Enquanto grava, trava o formulário: o que fosse digitado agora seria perdido quando a resposta chegar.
-    for (const id of ['salvar', 'cancelar', 'campo-trigger', 'campo-label', 'campo-texto']) $(id).disabled = true;
+    for (const id of ['salvar', 'cancelar', 'campo-trigger', 'campo-label']) $(id).disabled = true;
+    editor.desativar(true);
     try {
-      const r = await api.salvarPessoal({ operacao: f.modo, triggerOriginal: f.triggerOriginal, ...valores });
+      const r = await api.salvarPessoal(pedido);
       if (r.ok) {
+        editor.destruir();
+        editor = null;
         formulario = null;
         await recarregar({ selecionarTrigger: r.trigger });
         definirMensagem('Atalho salvo.', '');

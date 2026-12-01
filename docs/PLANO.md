@@ -50,7 +50,7 @@ Cada prompt depende destas escolhas. Se mudar alguma, ajuste também o `CLAUDE.m
    - **Atenção:** confira se o repositório no GitHub está público. Se estiver, qualquer pessoa pode ler o que estiver nele.
    - Os textos oficiais da CDSP devem ficar na pasta compartilhada, não no repositório. Se preferir versionar os textos no git, deixe o repositório privado.
 4. **Qualquer pessoa cria os próprios atalhos pessoais; só administradores publicam os oficiais.**
-   - **Pessoais:** criados, editados e excluídos pela janela Biblioteca (Marco 5), sem ver YAML. Só texto simples, sem campos, escolhas ou formatação. Ficam no `pessoal.yml` de cada máquina.
+   - **Pessoais:** criados, editados e excluídos pela janela Biblioteca (Marco 5), sem ver YAML. Texto simples ou formatado (Marco 16), sem campos nem escolhas. Ficam no `pessoal.yml` de cada máquina.
    - **Oficiais:** publicados por quem tem permissão de escrita na pasta compartilhada. Podem usar todos os recursos (formulários, escolhas, texto formatado).
 
 ---
@@ -964,6 +964,8 @@ Entregas:
    - test/principal.test.js: editor.js carregado na página; nenhum execCommand (ou, se usado, a justificativa no código).
 
 Fora do escopo: editar oficiais (Marco 17); imagens, links, tabelas, alinhamento, cores livres (fora da paleta).
+
+Como foi feito (desvio do desenho acima, decidido na execução): o editor não lê o DOM para guardar o texto. A verdade é um MODELO em src/shared/editorModelo.js (blocos com trechos formatados, sem DOM, testado em Node; o extrator do .docx do Text Blaze usa o mesmo). O editor.js desenha o modelo, deixa o navegador cuidar da digitação comum (e relê o modelo depois) e faz com o modelo tudo o mais: negrito, cor, listas, Enter, colar, copiar, desfazer e refazer. Saída (obterHtml): modelo -> árvore -> serializarArvore -> limparHtml. O DOM só entra por montagem elemento a elemento, e a leitura do DOM também é por nós (sem as APIs de html proibidas pelo teste do Marco 15). Verificado num Chromium real (Electron, janela oculta): negrito, cor, fonte e tamanho, Ctrl+B com o cursor sem seleção, Enter, desfazer e refazer, colar do Google Docs e de página, listas, copiar; sem erro de Content-Security-Policy.
 
 Critérios de aceite:
 - npm test passa.

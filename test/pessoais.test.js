@@ -254,10 +254,10 @@ test('atalho escrito à mão (com variáveis ou chaves extras) não é editável
   }
 });
 
-test('match com html ou markdown em vez de replace também não é editável', () => {
-  const html = 'matches:\n  - trigger: "/h1"\n    label: "H"\n    html: "<b>x</b>"\n';
-  assert.equal(lerPessoais(html).matches[0].editavel, false);
-  assert.equal(erroDe(() => aplicar(html, { tipo: 'excluir', triggerOriginal: '/h1' })).codigo, 'nao-editavel');
+test('match com markdown em vez de replace não é editável (o html: passou a ser, no Marco 16)', () => {
+  const md = 'matches:\n  - trigger: "/h1"\n    label: "H"\n    markdown: "**x**"\n';
+  assert.equal(lerPessoais(md).matches[0].editavel, false);
+  assert.equal(erroDe(() => aplicar(md, { tipo: 'excluir', triggerOriginal: '/h1' })).codigo, 'nao-editavel');
 });
 
 // ---------------------------------------------------------------------------
@@ -483,4 +483,99 @@ test('conflitos que não envolvem o atalho informado são ignorados', () => {
 
 test('sem conflito: lista vazia', () => {
   assert.deepEqual(conflitosDoAtalho(simular([oficial('/cont')], criar('', '/ola', 'A', 'a')).erros, '/ola'), []);
+});
+
+// ---------------------------------------------------------------------------
+// Marco 16: atalhos pessoais formatados (html:)
+// ---------------------------------------------------------------------------
+
+const criarHtml = (conteudo, trigger, label, html) => aplicar(conteudo, { tipo: 'criar', trigger, label, html });
+
+test('Marco 16: criar com html grava a chave html: (e não replace:)', () => {
+  const saida = criarHtml(PESSOAL_INICIAL, '/neg', 'Negrito', '<p>Olá <b>mundo</b></p>');
+  const corpo = saida.slice(saida.indexOf('\nmatches:'));
+  assert.match(corpo, /html: "<p>Olá <b>mundo<\/b><\/p>"/);
+  assert.doesNotMatch(corpo, /replace:/);
+  const [m] = lerPessoais(saida).matches;
+  assert.deepEqual([m.trigger, m.label, m.texto, m.html, m.editavel], ['/neg', 'Negrito', null, '<p>Olá <b>mundo</b></p>', true]);
+});
+
+test('Marco 16: sem formatação continua gravado como replace:', () => {
+  const saida = criar(PESSOAL_INICIAL, '/ola', 'Olá', 'Olá, tudo bem?');
+  const corpo = saida.slice(saida.indexOf('\nmatches:'));
+  assert.match(corpo, /replace: "Olá, tudo bem\?"/);
+  assert.doesNotMatch(corpo, /html:/);
+  assert.deepEqual([lerPessoais(saida).matches[0].texto, lerPessoais(saida).matches[0].html], ['Olá, tudo bem?', undefined]);
+});
+
+test('Marco 16: o html passa pelo validador (e o resultado é recusado se o formato for ruim)', () => {
+  const saida = criarHtml(PESSOAL_INICIAL, '/neg', 'Negrito', '<p><span style="color:#c00000;font-family:Calibri;font-size:14pt">x</span></p>');
+  const r = validarBiblioteca([{ nome: 'pessoal.yml', conteudo: saida }]);
+  assert.deepEqual(r.erros, []);
+  assert.equal(r.snippets[0].formato, 'html');
+});
+
+test('Marco 16: trocar replace: por html: e voltar preserva trigger, label, comentário, ordem e os outros matches', () => {
+  const inicio = [
+    '# Meus atalhos',
+    'matches:',
+    '  # o primeiro',
+    '  - trigger: "/aa"',
+    '    label: "Primeiro" # nota do rótulo',
+    '    replace: "um"',
+    '',
+    MATCH_A_MAO.trimEnd(),
+    '  - trigger: "/zz"',
+    '    label: "Último"',
+    '    replace: "fim"',
+    '',
+  ].join('\n');
+  const formatado = aplicar(inicio, { tipo: 'editar', triggerOriginal: '/aa', trigger: '/aa', label: 'Primeiro', html: '<p><b>um</b></p>' });
+  assert.match(formatado, /# nota do rótulo\n    html: "<p><b>um<\/b><\/p>"/, 'a chave trocou no mesmo lugar, com o comentário do label');
+  assert.doesNotMatch(formatado, /replace: "um"/);
+  assert.ok(formatado.includes(MATCH_A_MAO.trimEnd()), 'o match escrito à mão ficou intacto');
+  assert.ok(formatado.includes('# o primeiro') && formatado.includes('# Meus atalhos'));
+  assert.ok(formatado.indexOf('/aa') < formatado.indexOf('/dh') && formatado.indexOf('/dh') < formatado.indexOf('/zz'));
+
+  const volta = aplicar(formatado, { tipo: 'editar', triggerOriginal: '/aa', trigger: '/aa', label: 'Primeiro', texto: 'um de novo' });
+  assert.match(volta, /# nota do rótulo\n    replace: "um de novo"/);
+  assert.doesNotMatch(volta, /html:/);
+  assert.ok(volta.includes(MATCH_A_MAO.trimEnd()));
+});
+
+test('Marco 16: editar um html: mantendo html: só muda o texto; excluir funciona', () => {
+  const um = criarHtml(PESSOAL_INICIAL, '/neg', 'Negrito', '<p>a</p>');
+  const dois = aplicar(um, { tipo: 'editar', triggerOriginal: '/neg', trigger: '/neg2', label: 'Outro', html: '<ul><li>x</li></ul>' });
+  const [m] = lerPessoais(dois).matches;
+  assert.deepEqual([m.trigger, m.label, m.html], ['/neg2', 'Outro', '<ul><li>x</li></ul>']);
+  assert.deepEqual(lerPessoais(aplicar(dois, { tipo: 'excluir', triggerOriginal: '/neg2' })).matches, []);
+});
+
+test('Marco 16: um pessoal.yml editado à mão com html: continua lido, e é editável pela janela', () => {
+  const arquivo = 'matches:\n  - trigger: "/mao"\n    label: "À mão"\n    html: "<p>oi <i>você</i></p>"\n';
+  const [m] = lerPessoais(arquivo).matches;
+  assert.deepEqual([m.editavel, m.texto, m.html], [true, null, '<p>oi <i>você</i></p>']);
+  // com replace E html no mesmo match, ou com uma chave extra, só se edita à mão
+  for (const estranho of [
+    'matches:\n  - trigger: "/x"\n    label: "x"\n    replace: "a"\n    html: "<p>a</p>"\n',
+    'matches:\n  - trigger: "/x"\n    label: "x"\n    html: "<p>a</p>"\n    word: true\n',
+  ]) {
+    assert.equal(lerPessoais(estranho).matches[0].editavel, false);
+    assert.equal(erroDe(() => aplicar(estranho, { tipo: 'editar', triggerOriginal: '/x', trigger: '/x', label: 'x', texto: 'y' })).codigo, 'nao-editavel');
+  }
+});
+
+test('Marco 16: validarCamposPessoais com html: limpa o html (script, link, imagem e eventos saem) e confere o texto', () => {
+  const { valor, erros } = validarCamposPessoais({ trigger: '/neg', label: 'x', html: '<p onclick="x()">oi <b>tu</b><script>alert(1)</script><a href="http://x">link</a><img src="x.png"></p>' });
+  assert.deepEqual(erros, {});
+  assert.equal(valor.html, '<p>oi <b>tu</b>link</p>');
+  assert.doesNotMatch(valor.html, /script|onclick|href|img/);
+  assert.equal('html' in validarCamposPessoais({ trigger: '/neg', label: 'x', texto: 'simples' }).valor, false);
+});
+
+test('Marco 16: html sem texto, ou com "{{" ou "}}", é recusado como o texto simples', () => {
+  assert.ok(validarCamposPessoais({ trigger: '/neg', label: 'x', html: '<p>&nbsp;</p>' }).erros.texto);
+  assert.ok(validarCamposPessoais({ trigger: '/neg', label: 'x', html: '<p>olá {{nome}}</p>' }).erros.texto);
+  assert.ok(validarCamposPessoais({ trigger: '/neg', label: 'x', html: '<p>{<b>{</b>x}}</p>' }).erros.texto, 'chaves separadas por uma tag também');
+  assert.deepEqual(validarCamposPessoais({ trigger: '/neg', label: 'x', html: '<p>chaves { simples }</p>' }).erros, {});
 });
