@@ -1,12 +1,17 @@
 'use strict';
 
-// Publica o instalador na pasta compartilhada: npm run publicar -- <pasta-fonte>
-// Copia dist\TextCDSP-Setup-<versao>.exe para <pasta-fonte>\_instalador\ e grava o versao.json, pedindo as notas
-// pelo terminal. A versão é a do package.json. Os apps instalados avisam quando essa versão for maior que a deles
-// (src/main/atualizacao.js). O formato do versao.json está em src/shared/versaoInstalador.js.
+// Prepara os dois arquivos de um Release do GitHub: npm run publicar -- <pasta>   (por exemplo, dist\release)
+// Copia dist\TextCDSP-Setup-<versao>.exe para <pasta>\_instalador\ e grava o versao.json (versão, nome do arquivo, notas e
+// sha256), pedindo as notas pelo terminal. A versão é a do package.json. Em seguida, quem publica cria o Release
+// v<versao> no GitHub e anexa esses dois arquivos (docs/INSTALACAO.md, "Publicar uma versão nova"); os apps encontram a
+// versão quando a pessoa clica em Analisar, em Configurações. O formato do versao.json está em
+// src/shared/versaoInstalador.js.
+//
+// Este script NÃO usa a rede: só copia arquivos e calcula o sha256. Aceita qualquer pasta (a pasta nova é criada se a
+// pasta-mãe existir; dist\release, por exemplo).
 //
 // Ordem de gravação: primeiro o .exe (para um arquivo temporário e depois o nome final), por último o versao.json
-// (também por arquivo temporário). Assim nenhum app enxerga uma versão anunciada sem o instalador completo ao lado.
+// (também por arquivo temporário). Assim a pasta nunca fica com um versao.json anunciando um instalador incompleto.
 
 const fs = require('node:fs');
 const fsp = fs.promises;
@@ -31,6 +36,27 @@ function hashDoArquivo(arquivo) {
   });
 }
 
+// A pasta existe, ou é criada quando a pasta-mãe existe (dist\release com dist\ presente). Um caminho digitado errado, com
+// várias pastas inexistentes, é recusado em vez de criar uma árvore de pastas no lugar errado.
+async function garantirPasta(pasta) {
+  let estatisticas = null;
+  try {
+    estatisticas = await fsp.stat(pasta);
+  } catch {
+    estatisticas = null;
+  }
+  if (estatisticas) {
+    if (estatisticas.isDirectory()) return;
+    throw new ErroPublicar(`O caminho existe, mas não é uma pasta: ${pasta}`);
+  }
+  try {
+    if (!(await fsp.stat(path.dirname(path.resolve(pasta)))).isDirectory()) throw new Error('mãe não é pasta');
+  } catch {
+    throw new ErroPublicar(`A pasta não existe e a pasta de cima também não: ${pasta}\nInforme uma pasta que exista ou que fique dentro de uma pasta que exista (por exemplo, dist\\release).`);
+  }
+  await fsp.mkdir(pasta);
+}
+
 async function gravarAtomico(destino, conteudo) {
   const temporario = `${destino}.tmp`;
   await fsp.writeFile(temporario, conteudo, 'utf8');
@@ -39,10 +65,11 @@ async function gravarAtomico(destino, conteudo) {
 
 /**
  * @param {object} p
- * @param {string} p.pastaFonte  pasta compartilhada de snippets
+ * @param {string} p.pastaFonte  pasta onde gravar _instalador\ (qualquer pasta; criada se a pasta-mãe existir)
  * @param {string} p.raiz        raiz do projeto (tem package.json e dist\)
  * @param {string} [p.notas]     texto curto sobre a versão
- * @returns {Promise<{versao: string, arquivo: string, notas: string, sha256: string, bytes: number, destino: string}>}
+ * @returns {Promise<{versao: string, arquivo: string, notas: string, sha256: string, bytes: number, destino: string, arquivos: string[]}>}
+ *   arquivos: os caminhos dos DOIS arquivos a anexar no Release (o .exe e o versao.json)
  */
 async function publicar({ pastaFonte, raiz, notas = '' }) {
   const pacote = JSON.parse(await fsp.readFile(path.join(raiz, 'package.json'), 'utf8'));
@@ -61,11 +88,7 @@ async function publicar({ pastaFonte, raiz, notas = '' }) {
     throw new ErroPublicar(`O instalador da versão ${versao} não existe: ${origem}\nGere-o antes com "npm run dist" (confira se a versão do package.json é a que você quer publicar).`);
   }
 
-  try {
-    if (!(await fsp.stat(pastaFonte)).isDirectory()) throw new Error('não é pasta');
-  } catch {
-    throw new ErroPublicar(`A pasta de snippets não existe ou não está acessível: ${pastaFonte}`);
-  }
+  await garantirPasta(pastaFonte);
 
   const textoNotas = String(notas).replace(/\s+/g, ' ').trim();
   if (textoNotas.length > TAMANHO_MAXIMO_NOTAS) {
@@ -104,7 +127,7 @@ async function publicar({ pastaFonte, raiz, notas = '' }) {
   }
   await gravarAtomico(arquivoVersao, textoVersao);
 
-  return { versao, arquivo, notas: textoNotas, sha256, bytes: estatisticas.size, destino: pastaInstalador };
+  return { versao, arquivo, notas: textoNotas, sha256, bytes: estatisticas.size, destino: pastaInstalador, arquivos: [destino, arquivoVersao] };
 }
 
 // Lê uma linha do terminal. Sem terminal (entrada vazia ou fechada), devolve "" em vez de ficar esperando.
@@ -124,12 +147,13 @@ function perguntar(pergunta) {
 }
 
 async function principal() {
-  const pastaFonte = process.argv[2];
-  if (!pastaFonte) {
-    console.error('Informe a pasta de snippets (a mesma configurada no TextCDSP).');
-    console.error('Uso: npm run publicar -- <pasta-fonte>');
+  if (!process.argv[2]) {
+    console.error('Informe a pasta onde gravar os arquivos do Release (por exemplo, dist\\release).');
+    console.error('Uso: npm run publicar -- <pasta>');
     process.exit(2);
   }
+  // O caminho COMPLETO: é o que a mensagem final mostra, para a pessoa abrir no Explorador de Arquivos e anexar os arquivos.
+  const pastaFonte = path.resolve(process.argv[2]);
   const raiz = path.resolve(__dirname, '..');
 
   // Falha rápida: não pede as notas se já se sabe que não dá para publicar.
@@ -140,17 +164,20 @@ async function principal() {
     console.error('Gere-o antes com "npm run dist" (confira se a versão do package.json é a que você quer publicar).');
     process.exit(1);
   }
-  if (!fs.existsSync(pastaFonte) || !fs.statSync(pastaFonte).isDirectory()) {
-    console.error(`A pasta de snippets não existe ou não está acessível: ${pastaFonte}`);
-    process.exit(1);
-  }
 
-  console.log(`Publicando o TextCDSP ${pacote.version} em ${pastaFonte}`);
+  console.log(`Preparando o Release v${pacote.version} do TextCDSP em ${pastaFonte}`);
   const notas = await perguntar('Notas desta versão (uma linha, opcional): ');
   const r = await publicar({ pastaFonte, raiz, notas });
   console.log(`Publicado: ${r.arquivo} (${(r.bytes / 1024 / 1024).toFixed(1)} MB) em ${r.destino}`);
   console.log(`versao.json: versão ${r.versao}${r.notas ? `, notas: "${r.notas}"` : ', sem notas'}`);
-  console.log('Os apps avisarão na próxima sincronização (até o intervalo configurado, 15 min por padrão).');
+  console.log('');
+  console.log('Falta criar o Release no GitHub (este comando não usa a internet):');
+  console.log(`  1. Abra https://github.com/akauanmb/TextCDSP/releases e clique em "Draft a new release".`);
+  console.log(`  2. Em "Choose a tag", digite v${r.versao} e escolha "Create new tag". Título: TextCDSP ${r.versao}.`);
+  console.log('  3. Arraste para a área "Attach binaries" estes DOIS arquivos (e só eles):');
+  for (const arquivoPublicado of r.arquivos) console.log(`       ${arquivoPublicado}`);
+  console.log('  4. Espere os dois terminarem de subir e clique em "Publish release".');
+  console.log('Os apps encontram a versão quando a pessoa clica em Analisar, em Configurações, Atualizações.');
 }
 
 if (require.main === module) {

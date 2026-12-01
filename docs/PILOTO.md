@@ -65,18 +65,36 @@ Os snippets oficiais mudam junto com o programa: quem conduz gera um instalador 
 
 ## 7. Atualização do programa
 
-**Por enquanto, sem aviso automático.** O aviso de nova versão (notificação e "Instalar versão X.Y.Z" no menu) lê a pasta compartilhada de snippets, que está desativada. O código continua no projeto e volta a funcionar quando a pasta for reativada (`npm run publicar -- <pasta>`).
+O programa **não se atualiza sozinho** e não procura versão nova em segundo plano. A versão nova é publicada como um **Release no GitHub** (repositório `akauanmb/TextCDSP`; roteiro de quem publica em `docs/INSTALACAO.md`, "Publicar uma versão nova"), e cada pessoa descobre e instala por **Configurações → Atualizações → Analisar → Instalar**.
 
-Para testar a atualização agora, quem conduz gera um instalador de versão maior e cada participante o instala por cima:
-
-1. Aumente a `version` do `package.json` (por exemplo, de `0.2.0` para `0.2.1`).
-2. `npm run dist` e entregue o `.exe`.
+**Atenção:** a versão 0.1.x **não tem** o botão Analisar. Cada participante instala a **0.2.0 à mão** (rodando o instalador por cima); depois disso, as atualizações passam pelo botão.
 
 **O que conferir (participantes):**
 
-- [ ] O instalador fecha o programa, atualiza e abre sozinho, sem erro de "arquivo em uso" e sem pedir administrador.
-- [ ] Os atalhos pessoais, as configurações e o início com o Windows continuaram como estavam.
-- [ ] **Sobre o TextCDSP** mostra a versão nova.
+- [ ] Configurações → Atualizações mostra a **Versão instalada** certa.
+- [ ] **Analisar**, com a versão mais recente: aparece "Você já está na versão mais recente (X.Y.Z)."
+- [ ] **Analisar**, com um Release maior publicado: aparece "Versão X.Y.Z disponível." (e as notas, se houver), com o botão **Instalar**.
+- [ ] **Instalar** pede confirmação ("Instalar o TextCDSP X.Y.Z?"), fecha o programa, instala e abre de novo, sem erro de "arquivo em uso" e sem pedir administrador. (O aviso azul do SmartScreen, "Mais informações" → "Executar assim mesmo", é esperado: o instalador não tem assinatura.)
+- [ ] Os atalhos pessoais, as edições nos oficiais, as configurações e o início com o Windows continuaram como estavam; o `pessoal.yml` está intacto.
+- [ ] **Sobre o TextCDSP** e as Configurações mostram a versão nova.
+
+### Teste de ponta a ponta do Marco 18 (registro)
+
+Quem conduz executa os passos abaixo e anota o resultado. Os passos que exigem o navegador ou o GitHub são do usuário.
+
+| Passo | O que fazer | Resultado |
+|---|---|---|
+| a | `npm run dist` com a 0.2.0 e instalar à mão | OK (01/12/2026): instalador de 121,4 MB gerado; instalado pelo usuário; Configurações mostra "Versão instalada: 0.2.0" |
+| b | `npm run publicar -- dist\release` e criar o Release v0.2.0 no GitHub com os dois arquivos | OK (01/12/2026): `publicar` preparou os dois arquivos (com sha256) e o usuário criou o Release v0.2.0; o Analisar do app o encontrou |
+| c | No app 0.2.0: Analisar → "Você já está na versão mais recente (0.2.0)." | OK (01/12/2026): confirmado pelo usuário, com a tela |
+| d | Mudar a versão para 0.2.1, `npm run dist`, `npm run publicar -- dist\release` e criar o Release v0.2.1 | parcial (01/12/2026): versão 0.2.1, instalador e `versao.json` gerados e preparados; a criação do Release v0.2.1 no GitHub ainda não foi confirmada |
+| e | No app 0.2.0: Analisar → "Versão 0.2.1 disponível." → Instalar → confirmação → o app fecha, instala e reabre | **pendente** (resultado não informado) |
+| f | "Versão instalada: 0.2.1"; os atalhos funcionam; o `pessoal.yml` ficou intacto | **pendente** (resultado não informado) |
+| g | Release com o `versao.json` alterado à mão (sha256 errado): Analisar mostra a versão, **Instalar recusa** com "O instalador não confere com o que foi publicado…" e **nada é executado**; depois, apagar esse Release | **pendente**: arquivos de teste prontos em `dist\teste-sha-errado\` (falso `.exe` de 128 bytes, só texto, e `versao.json` com sha256 errado); lembrar de apagar o Release v0.2.2 depois |
+
+**Versão do `package.json` ao fim do Marco 18: 0.2.1** (a última preparada; trocar se o usuário escolher outra como oficial).
+
+**Já verificado sem o GitHub (testes automáticos, `npm test`):** o `npm run publicar` grava só os dois arquivos do Release (`.exe` e `versao.json` com sha256), cria a pasta `dist\release`, não usa a rede e imprime o caminho completo dos dois arquivos e o passo a passo do GitHub; a conferência do sha256 pelo app (instalador que não confere nunca é executado) está coberta em `test/atualizacao.test.js`.
 
 ## 8. Onde estão os logs e o que coletar em caso de problema
 

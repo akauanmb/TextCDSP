@@ -64,9 +64,33 @@ test('recusa se o .exe da versão do package.json não existe, sem criar nada na
   assert.equal(fs.existsSync(a.pastaInstalador), false);
 });
 
-test('recusa pasta-fonte inexistente', async (t) => {
+test('uma pasta nova (dist\\release) é criada quando a pasta de cima existe; devolve os dois arquivos a anexar no Release', async (t) => {
+  const a = ambiente(t, { versao: '0.2.0', conteudoExe: 'exe-0-2-0' });
+  const pasta = path.join(a.raiz, 'dist', 'release');
+  assert.equal(fs.existsSync(pasta), false);
+  const r = await publicar({ pastaFonte: pasta, raiz: a.raiz, notas: 'Primeira com o botão Analisar' });
+  assert.deepEqual(r.arquivos, [path.join(pasta, '_instalador', 'TextCDSP-Setup-0.2.0.exe'), path.join(pasta, '_instalador', 'versao.json')]);
+  for (const arquivo of r.arquivos) assert.ok(fs.existsSync(arquivo), arquivo);
+  assert.equal(lerPublicado(path.join(pasta, '_instalador')).info.sha256, sha('exe-0-2-0'));
+});
+
+test('recusa uma pasta cuja pasta de cima também não existe (caminho digitado errado), sem criar nada', async (t) => {
   const a = ambiente(t);
-  await assert.rejects(publicar({ pastaFonte: path.join(a.base, 'nao-existe'), raiz: a.raiz }), /não existe ou não está acessível/);
+  const longe = path.join(a.base, 'nao-existe', 'release');
+  await assert.rejects(publicar({ pastaFonte: longe, raiz: a.raiz }), /não existe e a pasta de cima também não/);
+  assert.equal(fs.existsSync(path.join(a.base, 'nao-existe')), false);
+});
+
+test('recusa um caminho que é um arquivo, e não uma pasta', async (t) => {
+  const a = ambiente(t);
+  const arquivo = path.join(a.base, 'sou-um-arquivo');
+  fs.writeFileSync(arquivo, 'x');
+  await assert.rejects(publicar({ pastaFonte: arquivo, raiz: a.raiz }), /não é uma pasta/);
+});
+
+test('o script não usa a rede: só copia arquivos e calcula o sha256', () => {
+  const codigo = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'publicar.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  assert.doesNotMatch(codigo, /require\('(node:)?(http|https|net|dgram|dns|tls)'\)|\bfetch\(|net\.fetch|XMLHttpRequest|child_process/);
 });
 
 test('recusa versão inválida no package.json', async (t) => {
@@ -119,7 +143,55 @@ test('um versao.json ilegível na pasta não impede a publicação (é substitu�
 test('CLI: sem argumento sai com código 2 e mostra o uso', () => {
   const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'publicar.js')], { encoding: 'utf8' });
   assert.equal(r.status, 2);
-  assert.match(r.stderr, /Uso: npm run publicar -- <pasta-fonte>/);
+  assert.match(r.stderr, /Uso: npm run publicar -- <pasta>/);
+  assert.match(r.stderr, /dist\\release/);
+});
+
+// Roda o comando de verdade, numa cópia do projeto (package.json, dist\ e os três arquivos de que o script precisa).
+function projetoCopiado(t, { versao = '0.2.0' } = {}) {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'textcdsp-publicar-cli-'));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const real = path.resolve(__dirname, '..');
+  for (const arquivo of ['scripts/publicar.js', 'src/shared/semver.js', 'src/shared/versaoInstalador.js']) {
+    fs.mkdirSync(path.dirname(path.join(base, arquivo)), { recursive: true });
+    fs.copyFileSync(path.join(real, arquivo), path.join(base, arquivo));
+  }
+  fs.writeFileSync(path.join(base, 'package.json'), JSON.stringify({ name: 'textcdsp', version: versao }));
+  fs.mkdirSync(path.join(base, 'dist'), { recursive: true });
+  fs.writeFileSync(path.join(base, 'dist', `TextCDSP-Setup-${versao}.exe`), `exe ${versao}`);
+  return base;
+}
+
+test('CLI: npm run publicar -- dist\\release grava os dois arquivos e diz como criar o Release no GitHub', (t) => {
+  const base = projetoCopiado(t);
+  const r = spawnSync(process.execPath, [path.join(base, 'scripts', 'publicar.js'), path.join('dist', 'release')], { cwd: base, encoding: 'utf8', input: 'Primeira versão com o Analisar\n' });
+  assert.equal(r.status, 0, r.stderr);
+  const pasta = path.join(base, 'dist', 'release', '_instalador');
+  assert.deepEqual(fs.readdirSync(pasta).sort(), ['TextCDSP-Setup-0.2.0.exe', 'versao.json']);
+  assert.equal(lerPublicado(pasta).info.notas, 'Primeira versão com o Analisar');
+  // A mensagem final: o que fazer no GitHub, com a tag, os DOIS arquivos e o aviso de que não usa a internet.
+  assert.match(r.stdout, /Release v0\.2\.0/);
+  assert.match(r.stdout, /github\.com\/akauanmb\/TextCDSP\/releases/);
+  assert.match(r.stdout, /Draft a new release/);
+  assert.match(r.stdout, /Choose a tag", digite v0\.2\.0/);
+  assert.ok(r.stdout.includes(path.join(pasta, 'TextCDSP-Setup-0.2.0.exe')));
+  assert.ok(r.stdout.includes(path.join(pasta, 'versao.json')));
+  assert.match(r.stdout, /não usa a internet/);
+  assert.doesNotMatch(r.stdout, /próxima sincronização|pasta compartilhada/);
+});
+
+test('CLI: ao publicar a versão seguinte na mesma pasta, o aviso lista só os arquivos da versão nova', (t) => {
+  const base = projetoCopiado(t, { versao: '0.2.0' });
+  const rodar = () => spawnSync(process.execPath, [path.join(base, 'scripts', 'publicar.js'), path.join('dist', 'release')], { cwd: base, encoding: 'utf8', input: '\n' });
+  assert.equal(rodar().status, 0);
+  fs.writeFileSync(path.join(base, 'package.json'), JSON.stringify({ name: 'textcdsp', version: '0.2.1' }));
+  fs.writeFileSync(path.join(base, 'dist', 'TextCDSP-Setup-0.2.1.exe'), 'exe 0.2.1');
+  const r = rodar();
+  assert.equal(r.status, 0, r.stderr);
+  const pasta = path.join(base, 'dist', 'release', '_instalador');
+  assert.ok(r.stdout.includes(path.join(pasta, 'TextCDSP-Setup-0.2.1.exe')));
+  assert.ok(!r.stdout.includes('TextCDSP-Setup-0.2.0.exe'), 'o .exe antigo, que ficou na pasta, não é anunciado para anexar');
+  assert.equal(lerPublicado(pasta).info.versao, '0.2.1');
 });
 
 test('CLI: com o .exe da versão ausente, sai com código 1 sem pedir as notas', () => {

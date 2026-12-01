@@ -74,7 +74,13 @@ dist/            (gitignored) saída do build
 - `node scripts/extrair-docx-textblaze.js <arquivo.docx> <saida.json>`: lê a exportação do Text Blaze em .docx, **com a formatação original**, para o JSON do conversor (campo `html` nos snippets que têm formatação). Sem dependência nova.
 - `node scripts/converter-textblaze.js <arquivo.json> [pasta] [--renomear mapa.json]`: converte esse JSON em `snippets-oficiais/` (um arquivo por pasta; `html:` nos formatados, `replace:` nos outros) e valida o resultado. `--renomear` desfaz conflitos de atalho. Depois, confira no Espanso real que `match list -t` traz o mesmo número de atalhos (docs/ESPANSO-NOTAS.md, P12).
 - `npx electron scripts/gerar-icone.js`: refaz `assets/icone.ico` a partir de `assets/icon16.png`, `icon48.png` e `icon128.png` (o ícone do programa).
-- `npm run publicar -- <pasta-fonte>`: copia o instalador de `dist/` para `<pasta-fonte>\_instalador\` e grava o `versao.json`.
+- `npm run publicar -- <pasta>`: prepara os dois arquivos de um Release do GitHub: copia o instalador de `dist/` para `<pasta>\_instalador\` e grava o `versao.json` (versão, arquivo, notas e sha256). Aceita qualquer pasta (a nova é criada se a de cima existir, como em `dist\release`) e **não usa a rede**.
+- **Roteiro para publicar uma versão nova** (passo a passo para quem não programa: `docs/INSTALACAO.md`, "Publicar uma versão nova"):
+  1. mudar a `version` do `package.json` e fazer o commit;
+  2. `npm run dist`;
+  3. `npm run publicar -- dist\release`;
+  4. criar o Release `v<versao>` no GitHub (repositório `akauanmb/TextCDSP` → Releases → Draft a new release) e anexar os **dois** arquivos de `dist\release\_instalador\` (o `.exe` e o `versao.json`);
+  5. os apps encontram a versão quando a pessoa clica em **Analisar** (Configurações → Atualizações). Não há aviso automático nem consulta em segundo plano.
 - `npm start`: abre o app em modo desenvolvimento.
 - `npm run dist`: gera o instalador em `dist/`.
 

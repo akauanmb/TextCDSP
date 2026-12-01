@@ -114,15 +114,22 @@ Os snippets em formato antigo (`markdown`) não podem ser editados, só removido
 
 Os ajustes ficam no arquivo `ajustes-oficiais.json`, na pasta `%APPDATA%\TextCDSP`. Reinstalar ou atualizar o programa **não** os apaga; apagar essa pasta apaga (ver "Desinstalar"). Não edite o arquivo à mão: se ele ficar com erro, o programa o ignora, **não o apaga**, e avisa nas Configurações.
 
-## 5. Atualizar o programa
+## 5. Atualizar o TextCDSP
 
-**Por enquanto, atualize reinstalando.** O aviso de nova versão depende da pasta compartilhada de snippets, que está desativada (os snippets vêm no programa). Para atualizar, rode o instalador novo por cima do atual (ele fecha o TextCDSP, atualiza e abre de novo). Seus atalhos pessoais e as configurações são mantidos, e os snippets oficiais passam a ser os da versão nova.
+O TextCDSP **nunca se atualiza sozinho** e não procura versão nova em segundo plano. Quando você quiser saber se há uma versão nova:
 
-Quando a pasta compartilhada for reativada, valerá o que segue: quando houver uma versão nova na pasta de snippets, o TextCDSP avisa com uma notificação ("Nova versão do TextCDSP disponível"), uma única vez por versão. Ele nunca atualiza sozinho.
+1. Abra a seção **Configurações** e role até **Atualizações**. Ali aparece a **Versão instalada**.
+2. Clique em **Analisar**. O programa consulta o GitHub (só nesse momento) e mostra uma destas respostas:
+   - **"Você já está na versão mais recente (X.Y.Z)."** Nada a fazer.
+   - **"Versão X.Y.Z disponível."**, com as notas da versão, se houver. Aparece o botão **Instalar**.
+   - **"Ainda não há nenhuma versão publicada."** ou um aviso de erro (por exemplo, sem internet): tente de novo mais tarde.
+3. Para atualizar, clique em **Instalar versão X.Y.Z** e confirme em **Instalar agora**. O programa baixa o instalador, **confere se o arquivo é o mesmo que foi publicado** (se não for, recusa e não executa nada), fecha, instala e abre de novo. Durante esse intervalo os atalhos ficam parados.
 
-Para atualizar, clique na notificação ou clique com o botão direito no ícone e escolha **Instalar versão X.Y.Z**. Confirme em **Instalar agora**. O TextCDSP fecha, a versão nova é instalada e ele abre de novo. Durante esse intervalo os atalhos ficam parados. Seus atalhos pessoais e as configurações são mantidos.
+Seus atalhos pessoais, as suas edições nos snippets oficiais e as configurações são mantidos.
 
-Se a notificação passar despercebida, o item **Instalar versão X.Y.Z** continua no menu do ícone até você atualizar.
+**Aviso do Windows (SmartScreen).** O instalador ainda não tem assinatura digital, então o Windows pode mostrar a tela azul **"O Windows protegeu o computador"**. Clique em **Mais informações** e depois em **Executar assim mesmo**. Isso é esperado.
+
+**Versões antigas:** a versão **0.1.0** (e as 0.1.x anteriores à 0.2.0) **não tem** o botão Analisar. Para sair delas, instale a **0.2.0 à mão**: rode o `TextCDSP-Setup-0.2.0.exe` por cima do programa instalado (ele fecha o TextCDSP, atualiza e abre de novo). Depois da 0.2.0, as atualizações passam pelo botão.
 
 ## 6. Desinstalar
 
@@ -130,6 +137,33 @@ Se a notificação passar despercebida, o item **Instalar versão X.Y.Z** contin
 2. Procure **TextCDSP** e escolha **Desinstalar**.
 
 Seus atalhos pessoais ficam guardados no computador, na pasta `%APPDATA%\TextCDSP` (cole esse endereço na barra do Explorador de Arquivos para abrir). Para apagar tudo de vez, apague essa pasta depois de desinstalar.
+
+## Publicar uma versão nova
+
+Esta seção é para **quem mantém o TextCDSP** (quem gera o instalador). Quem só usa o programa não precisa dela: para atualizar, veja "Atualizar o TextCDSP".
+
+A versão nova chega às pessoas por um **Release no GitHub**, no repositório público `akauanmb/TextCDSP`. O Release é uma página com dois arquivos anexados: o instalador (`.exe`) e o `versao.json`, que diz a versão, o nome do instalador e uma "impressão digital" (sha256) dele. O programa usa essa impressão para ter certeza de que o arquivo baixado é o mesmo que foi publicado. **Os snippets oficiais vão dentro do instalador e ficam públicos junto com ele.** O programa só procura o Release quando alguém clica em **Analisar**.
+
+**Antes de começar:** confira que `npm test` passa e que o instalador de teste anterior (se houver) já foi testado.
+
+1. **Mude a versão.** No arquivo `package.json`, troque o número em `"version"` (por exemplo, de `0.2.0` para `0.2.1`) e faça o commit. A versão tem de ser **maior** que a do último Release: é assim que os programas sabem que há novidade.
+2. **Gere o instalador.** No terminal, na pasta do projeto: `npm run dist`. Leva alguns minutos e cria `dist\TextCDSP-Setup-<versão>.exe`.
+3. **Prepare os arquivos do Release.** Rode `npm run publicar -- dist\release`. O comando pergunta as **notas** da versão (uma linha, opcional; aparecem para quem clicar em Analisar), copia o instalador para `dist\release\_instalador\` e grava o `versao.json`. No fim, ele mostra o **caminho completo dos dois arquivos** e o que fazer no GitHub. Ele **não usa a internet**: só prepara os arquivos.
+4. **Crie o Release no GitHub.**
+   1. Abra https://github.com/akauanmb/TextCDSP/releases e clique em **Draft a new release**.
+   2. Em **Choose a tag**, digite `v<versão>` (por exemplo, `v0.2.1`) e clique em **Create new tag**.
+   3. Em **Release title**, escreva `TextCDSP <versão>`.
+   4. Arraste para a área **Attach binaries** os **dois** arquivos de `dist\release\_instalador\`: o `TextCDSP-Setup-<versão>.exe` e o `versao.json`. Anexe só esses dois, e só os da versão nova (se a pasta tiver o `.exe` de uma versão anterior, não o anexe).
+   5. Espere os dois terminarem de subir (o `.exe` tem mais de 100 MB) e marque **Set as the latest release**. Não marque "pre-release" nem salve como rascunho: o programa só enxerga o último Release **publicado**.
+   6. Clique em **Publish release**.
+5. **Confira.** Num computador com o TextCDSP instalado, abra Configurações → Atualizações → **Analisar**. Deve aparecer **"Versão <versão> disponível."**. No computador de quem acabou de instalar a versão nova, deve aparecer "Você já está na versão mais recente".
+
+**Se algo der errado:**
+- **"Ainda não há nenhuma versão publicada."** O Release está como rascunho ou pré-lançamento, ou ainda não foi publicado.
+- **"O último Release não tem o arquivo versao.json."** O `versao.json` não foi anexado: edite o Release e anexe.
+- **"O instalador não confere com o que foi publicado…"** O `.exe` anexado não é o mesmo que gerou o `versao.json` (por exemplo, você rodou `npm run dist` de novo depois do `npm run publicar`). Rode `npm run publicar -- dist\release` outra vez e troque os **dois** anexos do Release. **Nada é executado** nesse caso: o programa recusa antes.
+- **O comando recusa porque "a pasta já anuncia uma versão maior":** a pasta `dist\release` guarda a última versão preparada. Se você quer mesmo preparar uma versão menor (por exemplo, para refazer um teste), apague a pasta `dist\release` e rode de novo.
+- **Publicou errado?** Em Releases, abra o Release e use **Delete** (ou edite os anexos). Quem já instalou a versão não é afetado.
 
 ## Para quem administra a pasta compartilhada (desativado por enquanto)
 
