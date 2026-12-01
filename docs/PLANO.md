@@ -14,7 +14,7 @@ TextCDSP (Electron, ícone na bandeja)
  ├── Janela principal com menu lateral (Marco 11): Biblioteca + Configurações
  │    ├── Biblioteca: buscar, copiar e inserir snippets, organizados em pastas
  │    └── Minimizada, vira um ícone flutuante e arrastável
- ├── Editor (modo administrador): cria snippets sem escrever YAML
+ ├── Editor: cria atalhos pessoais sem escrever YAML e ajusta os oficiais (só neste computador, Marco 17)
  └── Instalador NSIS por usuário (sem administrador)
 ```
 
@@ -389,6 +389,8 @@ Commit: "Marco 7: aviso de nova versão e roteiro de piloto"
 ---
 
 ## Marco 8 (opcional): editor visual de snippets
+
+> **Nota (01/12/2026):** editar e remover snippets oficiais, para qualquer pessoa e só no próprio computador, passou para o **Marco 17**, sem modo administrador. Este marco só vale se um dia a equipe quiser **criar** oficiais novos pelo programa.
 
 Faça este marco só se, depois do piloto, editar YAML for um obstáculo para quem administra os snippets **oficiais**. Os atalhos pessoais de texto simples já existem desde o Marco 5. Até lá, os oficiais podem ser escritos pedindo ao Claude (ver Trilha C).
 
@@ -810,7 +812,7 @@ Commit: "Marco 13: botão Analisar e atualização pelo GitHub Releases"
 ### Decisões já tomadas (30/11/2026)
 
 1. **O que a formatação precisa ter:** negrito, cor e grifo, como no Text Blaze, e também fonte e tamanho. Itálico, sublinhado e listas continuam valendo, como já previa o Marco 8. O destino principal é o **Google Docs**. O texto puro vai sempre junto, para os programas que não aceitam formatação.
-2. **A formatação do Text Blaze não pode ser recuperada de forma automática.** O JSON usado em 27/11 foi montado à mão e só tem texto. A recuperação é manual, pelo editor dos oficiais (Marco 17): copiar o trecho formatado no painel do Text Blaze e colar no editor, que guarda o que está na lista permitida e descarta o resto.
+2. **A formatação do Text Blaze não pode ser recuperada de forma automática.** O JSON usado em 27/11 foi montado à mão e só tem texto. A recuperação seria manual, copiando o trecho formatado no painel do Text Blaze e colando no editor, que guarda o que está na lista permitida e descarta o resto. **Revista pela decisão 11:** a formatação foi importada do .docx para todos. O editor do Marco 17 serve para ajustes locais, não para recuperar a formatação do setor.
 3. **Formato de gravação: `html:` do Espanso**, só com o que está na lista permitida. Novos snippets formatados não usam `markdown:`; os que já existem continuam aceitos.
 4. **Lista permitida**, única, em `src/shared/formatacao.js`:
    - tags `p`, `br`, `b`, `i`, `u`, `s`, `span`, `ol`, `ul` e `li` (`strong` vira `b` e `em` vira `i` ao limpar);
@@ -820,7 +822,13 @@ Commit: "Marco 13: botão Analisar e atualização pelo GitHub Releases"
 5. **Fontes:** Arial, Times New Roman, Calibri, Verdana e Courier New. **Tamanhos:** 10, 11, 12, 14, 16 e 18 pt.
 6. **Atalhos pessoais podem ser formatados** (Marco 16). Sem formatação, continuam gravados como `replace:`; com formatação, como `html:`. O `CLAUDE.md` deixa de dizer "texto simples".
 7. **O "Inserir" passa a aceitar snippets formatados sem campos** (Marco 15). Revê a decisão 4 dos Marcos 9 a 12.
-8. **Oficiais editáveis só com "Modo administrador"** (Marco 17), opção que hoje é só guardada. O editor grava numa **pasta de trabalho** escolhida nas Configurações: no computador de quem mantém os oficiais, a pasta `snippets-oficiais/` do projeto. Nunca grava dentro do programa instalado. A mudança chega às máquinas com um instalador novo (roteiro do Marco 18).
+8. **Qualquer pessoa edita e remove snippets oficiais, só no próprio computador** (Marco 17; revista em 01/12/2026, a versão anterior pedia "Modo administrador" e uma pasta de trabalho).
+    - **Quem pode:** todas as pessoas, sem opção especial. Saem da tela o "Modo administrador" e a pasta de trabalho.
+    - **Onde fica:** `%APPDATA%\TextCDSP\ajustes-oficiais.json`, só no computador da pessoa. Não vai para o GitHub, para a pasta compartilhada nem para outras pessoas. Nenhuma sincronização nem atualização do programa o apaga ou sobrescreve; um instalador novo mantém os ajustes.
+    - **Como funciona:** o oficial continua puro (`snippets-oficiais/`, o instalador e `cache\ultima-valida\`). A sincronização valida o oficial puro primeiro, **depois** aplica os ajustes e grava o resultado em `match\oficial\`. Um ajuste nunca bloqueia uma atualização oficial.
+    - **O que se pode fazer:** editar nome, atalho, texto e formatação; remover; restaurar o original (um a um ou todos, nas Configurações). O bloco `vars` (campos, escolhas, datas) não é editado pela interface; os `{{...}}` do texto ficam, e o validador recusa um que não bata com `vars`.
+    - **Quando o oficial muda depois da edição:** o texto da pessoa é mantido, com o aviso "o texto oficial mudou"; "Restaurar original" traz o novo. Se o snippet some do oficial, o ajuste fica guardado sem efeito.
+    - **Quem quer mudar o oficial de todos** continua pelo conversor (Trilha C) e por um instalador novo (Marco 18). O programa não faz isso.
 9. **Segurança da janela:** a página nunca usa `innerHTML` (nem `outerHTML`, `insertAdjacentHTML` ou `document.write`) com texto de snippet. A prévia e o editor montam os elementos um a um e aplicam os estilos por `elemento.style` (CSSOM). A Content-Security-Policy continua com `style-src 'self'`, **sem `'unsafe-inline'`**.
 10. **Antes de qualquer código, o Marco 14 verifica no Espanso real** se a formatação chega ao Google Docs. Se fonte, tamanho, cor ou grifo não chegarem, **pare** e traga o resultado para uma sessão com Opus antes do Marco 15.
 11. **Importação do Text Blaze com a formatação original (30/11/2026, fora dos marcos).** Revê a decisão 2: o usuário passou a exportação em .docx (`Snippets TextBlaze completos com formatação original`), que traz a formatação de cada trecho, e ela foi importada de forma automática por `scripts/extrair-docx-textblaze.js` + `scripts/converter-textblaze.js`.
@@ -979,60 +987,68 @@ Commit: "Marco 16: editor de formatação e atalhos pessoais formatados"
 
 ---
 
-## Marco 17: editor dos snippets oficiais (modo administrador)
+## Marco 17: ajustes locais nos snippets oficiais (editar e remover)
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 14 a 17: decisões já tomadas"), a P12 e a P13 do docs/ESPANSO-NOTAS.md, src/shared/pessoais.js e scripts/converter-textblaze.js (gerarYamlConferido). Execute o MARCO 17. O Marco 16 precisa estar concluído.
+Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 14 a 17: decisões já tomadas", principalmente a decisão 8), a P12 e a P13 do docs/ESPANSO-NOTAS.md, src/shared/pessoais.js, src/main/sincronizacao.js inteiro e src/main/biblioteca.js. Execute o MARCO 17. O Marco 16 precisa estar concluído.
 
-Objetivo: com "Modo administrador" ligado, quem mantém os oficiais edita o texto e a formatação deles pela Biblioteca, gravando na pasta de trabalho, que no computador de quem mantém é snippets-oficiais/ do projeto. É assim que a formatação do Text Blaze é recuperada: copiar no painel do Text Blaze e colar no editor.
+Objetivo: qualquer pessoa edita (nome, atalho, texto e formatação) e remove snippets oficiais pela Biblioteca. A mudança vale SÓ NESTE COMPUTADOR: fica em %APPDATA%\TextCDSP\ajustes-oficiais.json, não vai para as outras pessoas, e nenhuma atualização (dos oficiais ou do programa) a apaga nem a sobrescreve. Não existe "modo administrador" nem pasta de trabalho: quem quer mudar o oficial de todos continua usando o conversor e um instalador novo (Trilha C e Marco 18).
 
 Entregas:
-1. Configurações:
-   - nova chave pastaOficiaisTrabalho (texto, padrão vazio) em src/main/config.js;
-   - com "Modo administrador" marcado, aparece o campo "Pasta de trabalho dos snippets oficiais" e o botão "Selecionar pasta...";
-   - a ajuda "O modo administrador ainda não tem efeito" sai.
-   - ATENÇÃO: os testes da pasta compartilhada desativada proíbem no HTML ativo os ids fonte, escolher, testar e resultado-teste e o texto "Escolher...". Use ids e textos próprios (por exemplo, pasta-trabalho e selecionar-pasta-trabalho).
-2. Biblioteca em modo administrador, com a pasta configurada:
-   - cada oficial ganha o botão "Editar". Ele abre um formulário com Nome (label), Atalho (trigger) e o editor do Marco 16 com o texto do snippet, lido da PASTA DE TRABALHO (pelo arquivo e pelo trigger). Se o snippet não estiver lá, mostre uma mensagem clara.
-   - Um oficial `replace:` abre com cada linha como um parágrafo. Se for gravado sem formatação, volta a ser `replace:` com o mesmo texto: abrir e salvar sem mexer não muda o arquivo.
-   - Campos, escolhas e datas: o bloco `vars` do match não é alterado, e os {{...}} do texto ficam intactos. Se a pessoa apagar um {{...}} que o snippet usa, ou criar um que não existe, o validador recusa e nada é gravado.
-3. Gravação:
-   - src/shared/oficiais.js (novo, puro): aplicarAlteracaoOficial(conteudoYaml, { arquivo, triggerOriginal, trigger, label, texto | html }). Usa a API Document do yaml, como pessoais.js. Altera só aquele match e preserva comentários, a ordem e os outros matches;
-   - src/main/oficiais.js (novo): lê a pasta de trabalho e aplica a alteração em memória. Antes de gravar, valida a pasta inteira com validarBiblioteca; com algum erro, não grava e devolve os problemas. Grava de forma atômica (arquivo temporário e renomear). Confere por ida e volta (o YAML gravado, lido de novo, dá o mesmo match) e respeita a P12: nenhum bloco literal começa por espaço ou TAB;
-   - grava só dentro da pasta de trabalho (path.resolve e conferência de prefixo) e só em arquivos .yml que já existem lá. Nunca em resources\ nem em %APPDATA%\TextCDSP\engine;
-   - novos canais IPC (oficial:ler, oficial:salvar, config:escolher-pasta-trabalho), todos por somenteDaJanela. O processo principal recusa oficial:* quando modoAdmin estiver desligado na configuração gravada; não confia na página.
-4. Depois de gravar, a mensagem diz onde gravou e o que falta para chegar às máquinas: "npm run dist e publicar uma versão nova (Marco 18)". Se a pasta de trabalho for a mesma de onde o app lê os oficiais (em desenvolvimento, snippets-oficiais/), a sincronização aplica na hora, e a Biblioteca mostra o texto novo.
-5. Roteiro "Recuperar a formatação do Text Blaze", em docs/INSTALACAO.md:
-   - abrir o snippet no painel do Text Blaze, selecionar o texto formatado e copiar;
-   - no TextCDSP, com o modo administrador, clicar em Editar no oficial correspondente;
-   - se o snippet NÃO tiver campos, colar no lugar do texto inteiro;
-   - se TIVER campos, não substituir tudo, porque os campos do Text Blaze chegam como texto comum. Aplicar a formatação sobre o texto que já está no editor ou colar trecho a trecho entre os {{...}};
-   - conferir a prévia e gravar.
-6. Testes:
-   - test/oficiais.test.js:
-     - altera só o match pedido; preserva comentários e os outros matches;
-     - vars intactas;
-     - replace sem mudança fica idêntico; replace vira html quando há formatação;
-     - trigger duplicado recusado; {{campo}} apagado recusado;
-     - texto começando por TAB não vira bloco literal (P12);
-   - config: pastaOficiaisTrabalho;
-   - test/principal.test.js: a lista de canais inclui os novos.
+1. src/shared/oficiais.js (novo, puro: sem fs, sem electron; testado com dados em memória):
+   - aplicarAlteracaoOficial(conteudoYaml, { triggerOriginal, trigger, label, texto | html }). Usa a API Document do yaml, como pessoais.js. Altera só o match cujo trigger é o original, e nele só trigger, label e a chave de texto (replace ou html; a troca de uma pela outra acontece no mesmo lugar). Preserva o bloco vars e as outras chaves, os comentários, a ordem e os outros matches. Os {{...}} do texto ficam intactos. Só aceita match com exatamente uma das chaves replace e html; os outros (por exemplo, markdown) podem ser removidos, não editados: erro "nao-editavel".
+   - removerOficial(conteudoYaml, triggerOriginal): tira só aquele match. Um arquivo que ficar sem matches fica com "matches: []".
+   - As duas respeitam a P12 (nenhum bloco literal começa por espaço ou TAB) e conferem por ida e volta: o YAML gerado, lido de novo, dá o mesmo match.
+   - impressaoDoMatch(match): sha256 do texto canônico (trigger, label e a chave de texto com o valor) do match oficial. Serve para saber, depois, se o oficial mudou.
+   - aplicarAjustes(arquivos, ajustes, validar): arquivos = [{ nome, conteudo }]. Aplica um ajuste por vez, na ordem; cada um só é mantido se o conjunto inteiro continuar válido (validar recebe os arquivos e devolve os erros; no app é validarBiblioteca com os pessoais). Devolve { arquivos, situacao }, com uma linha por ajuste: { arquivo, trigger, acao, estado: "aplicado" | "orfao" | "recusado", desatualizado: boolean, motivo }. "orfao": o arquivo ou o trigger original não existe mais no oficial. "recusado": o ajuste criaria um erro (por exemplo, o oficial novo trouxe um atalho igual ao que a pessoa escolheu). "desatualizado": a impressão do match oficial de hoje é diferente da gravada no ajuste.
+2. src/main/ajustes.js (novo): lê e grava ajustes-oficiais.json em userData (app.getPath('userData')).
+   - Formato: { "versao": 1, "ajustes": [ { "arquivo": "caminho/relativo.yml", "trigger": "/original", "acao": "editar" | "remover", "novo": { "trigger", "label", "replace" | "html" }, "base": "<impressão do match oficial>" } ] }. No máximo um ajuste por (arquivo, trigger original).
+   - Grava de forma atômica (arquivo temporário e renomear) e guarda a versão anterior em ajustes-oficiais.json.bak.
+   - Arquivo ausente = nenhum ajuste. Arquivo inválido = nenhum ajuste, um aviso claro no log, e o arquivo NUNCA é apagado nem sobrescrito por leitura.
+3. Sincronização (src/main/sincronizacao.js):
+   - lê a fonte (a embutida) e valida o conjunto OFICIAL PURO como hoje: um ajuste local nunca bloqueia nem atrasa uma atualização oficial;
+   - o cache cache\ultima-valida guarda o oficial PURO, sem ajustes;
+   - só depois aplica os ajustes (aplicarAjustes) e grava o resultado em match\oficial\;
+   - ajustes órfãos ou recusados não derrubam a sincronização: aparecem na contagem do estado e no log, e continuam guardados no arquivo (se o snippet voltar a existir, o ajuste volta a valer);
+   - o hash que decide "nada mudou, não regravar" passa a incluir os ajustes (senão um ajuste novo não seria aplicado);
+   - novo método reaplicarAjustes() do sincronizador: refaz match\oficial a partir do cache, sem consultar a fonte. É chamado depois de cada edição, remoção ou restauração;
+   - nada é gravado fora de userData e nada é gravado na pasta compartilhada ([PASTA-COMPARTILHADA-DESATIVADA]).
+4. Biblioteca e processo principal:
+   - todo snippet oficial ganha os botões "Editar" e "Remover". O painel avisa: "Este snippet é oficial. Suas mudanças valem só neste computador e não afetam as outras pessoas."
+   - Editar abre o formulário do Marco 16 (Nome, Atalho e o editor, com o texto e a formatação do snippet). Diferenças para os pessoais: {{...}} é permitido, e o bloco vars não é alterado. Se a pessoa apagar um {{campo}} que o snippet usa, ou criar um que não existe, o validador recusa, nada é gravado e a tela mostra o motivo. Um oficial replace: abre com cada linha como um parágrafo. Salvar sem formatação e sem mudar o texto não cria ajuste (abrir e salvar sem mexer não muda nada).
+   - Remover pede confirmação: "Remover o atalho /x só deste computador? As outras pessoas continuam com ele. Você pode restaurá-lo em Configurações."
+   - Snippet editado: etiqueta "Oficial (editado por você)" e botão "Restaurar original". Se estiver desatualizado, o aviso: "O texto oficial mudou depois da sua edição. O seu foi mantido; Restaurar original traz o texto novo."
+   - O processo principal acha o snippet pelo id (arquivo e trigger), nunca pelo que a página mandar; passa o html por limparHtml; recusa a edição de um match não editável.
+   - Novos canais IPC, todos por somenteDaJanela: oficial:salvar, oficial:remover, oficial:restaurar (um { arquivo, trigger } ou { todos: true }) e oficial:ajustes (a lista para as Configurações). Depois de cada um, reaplicarAjustes e o aviso biblioteca:mudou.
+   - A lista da Biblioteca recebe, em cada oficial: editavel, ajustado ("editado" ou nada) e desatualizado. Os removidos não aparecem.
+5. Configurações:
+   - sai a opção "Modo administrador" e a frase "ainda não tem efeito". A chave modoAdmin continua aceita em config.json e é ignorada, para não invalidar arquivos que já existem;
+   - nova seção "Ajustes nos snippets oficiais": quantos foram editados e quantos removidos; a lista deles (atalho, pasta e estado: aplicado, o oficial mudou, sem correspondente ou recusado com o motivo), com "Restaurar" em cada um e "Restaurar todos" (com confirmação). É a única volta para um oficial removido;
+   - use ids e textos novos: os testes da pasta compartilhada desativada proíbem no HTML ativo os ids fonte, escolher, testar e resultado-teste e o texto "Escolher...".
+6. Documentos:
+   - CLAUDE.md: acrescente ajustes-oficiais.json em "Caminhos na máquina do usuário" e a regra: "Ajustes locais nos oficiais ficam só no computador da pessoa: nunca vão para o GitHub nem para a pasta compartilhada, e a sincronização e as atualizações nunca os apagam."
+   - docs/INSTALACAO.md: seção "Ajustar um snippet oficial só no seu computador" (editar, remover, restaurar; o que acontece quando o oficial muda; que isso não chega às outras pessoas).
+7. Testes:
+   - test/oficiais.test.js: altera só o match pedido e preserva comentários, ordem e os outros matches; vars intactas; replace sem mudança fica idêntico; replace vira html quando há formatação e html volta a replace; trigger duplicado recusado; {{campo}} apagado ou novo recusado; texto começando por TAB não vira bloco literal (P12); match com markdown só pode ser removido; remover o último match deixa "matches: []"; órfão, recusado e desatualizado;
+   - test/ajustes.test.js: gravação atômica e .bak; arquivo ausente, vazio e inválido (nunca apagado nem sobrescrito); BOM;
+   - test/sincronizacao.test.js: o ajuste vale em match\oficial\; o cache continua PURO; uma versão oficial nova mantém o ajuste (e marca "desatualizado" se o texto oficial mudou); um ajuste recusado ou órfão não impede a atualização oficial; mudar só os ajustes regrava (hash); nada é escrito fora de userData;
+   - test/biblioteca.test.js: editar e remover pelo id; a página não escolhe arquivo nem caminho; html perigoso é limpo; abrir e salvar sem mexer não cria ajuste; restaurar um e restaurar todos;
+   - test/principal.test.js: a lista de canais inclui os quatro novos; a opção "Modo administrador" saiu do HTML; os ids novos existem e não repetem os proibidos;
+   - config: modoAdmin antigo no config.json continua lido sem erro.
 
-Fora do escopo: criar, excluir ou mover oficiais; editar o bloco vars (campos, escolhas, datas) pela interface; publicar (Marco 18).
+Fora do escopo: criar oficiais novos; editar o bloco vars (campos, escolhas, datas) pela interface; enviar os ajustes para as outras pessoas; mudar o oficial de todos pelo programa; publicar (Marco 18).
 
 Critérios de aceite:
 - npm test passa.
-- Modo administrador desligado: nenhum botão "Editar" nos oficiais, e oficial:salvar é recusado pelo processo principal.
-- Numa CÓPIA da pasta snippets-oficiais configurada como pasta de trabalho:
-  - editar um oficial com formulário, aplicar cor e grifo num trecho e gravar. Só aquele match muda (compare a cópia com o original);
-  - npm run validar -- <cópia> dá 0 erros;
-  - o Espanso real carrega o mesmo número de atalhos (match list -t, P12);
-  - no Google Docs, o atalho expande com a cor, o grifo e o campo funcionando (o usuário confirma).
-- Abrir e salvar um oficial sem mexer não muda o arquivo.
+- Editar um oficial (cor e grifo num trecho) e salvar: a Biblioteca mostra o texto novo e "Oficial (editado por você)". A pasta snippets-oficiais/ do projeto e cache\ultima-valida\ continuam idênticas ao original (compare), e o pessoal.yml não mudou.
+- Clicar em "Sincronizar agora": o ajuste continua valendo. Trocar o texto oficial desse snippet na fonte (numa cópia de teste) e sincronizar: o texto da pessoa fica e aparece o aviso "O texto oficial mudou".
+- Remover um oficial: some da lista e o Espanso real carrega um atalho a menos (match list -t, P12). Restaurar em Configurações: ele volta e o número de atalhos também.
 - Uma edição que quebra a validação não grava nada e mostra o motivo.
-- Colar no editor um snippet sem campos copiado do painel do Text Blaze mantém negrito, cor e grifo (o usuário confirma).
+- Fechar e abrir o programa (e instalar um instalador novo por cima): os ajustes continuam. Outro usuário do Windows no mesmo computador não os vê.
+- Abrir e salvar um oficial sem mexer não cria ajuste.
+- No Google Docs, o atalho editado expande com a cor, o grifo e os campos funcionando (o usuário confirma).
 
-Commit: "Marco 17: editor dos snippets oficiais (modo administrador)"
+Commit: "Marco 17: ajustes locais nos snippets oficiais (editar e remover)"
 ````
 
 ---
