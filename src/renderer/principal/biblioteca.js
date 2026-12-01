@@ -76,7 +76,8 @@
   let modoBusca = false; // com texto na busca, a árvore vira uma lista plana dos resultados
   let cursor = null; // chave da linha marcada (pasta, arquivo ou snippet)
   let selecionadoId = null; // id do snippet marcado; null quando o cursor está numa pasta ou arquivo
-  let formulario = null; // { modo: "criar"|"editar", triggerOriginal, valores, erros, arquivoInvalido }
+  // origem: "pessoal" (padrão) ou "oficial" (ajuste local, Marco 17: id do snippet e o retrato inicial, para saber se nada mudou)
+  let formulario = null; // { modo: "criar"|"editar", origem, id, triggerOriginal, valores, inicial, erros, arquivoInvalido }
   let confirmandoExclusao = false;
   let mensagem = { texto: '', tipo: '' };
 
@@ -316,14 +317,29 @@
         el('button', { id: 'excluir', type: 'button', classe: 'perigo', aoClicar: () => { confirmandoExclusao = true; renderPainel(); } }, 'Excluir'),
       );
     }
+    // Oficiais (Marco 17): qualquer pessoa edita e remove, só neste computador.
+    if (!ehPessoal) {
+      if (s.editavel) acoes.push(el('button', { id: 'editar', type: 'button', aoClicar: abrirEdicaoOficial }, 'Editar'));
+      acoes.push(el('button', { id: 'remover', type: 'button', classe: 'perigo', aoClicar: () => { confirmandoExclusao = true; renderPainel(); } }, 'Remover'));
+      if (s.ajustado === 'editado') acoes.push(el('button', { id: 'restaurar-original', type: 'button', aoClicar: restaurarOriginal }, 'Restaurar original'));
+    }
 
+    const textoDaConfirmacao = ehPessoal
+      ? `Excluir o atalho ${s.trigger}? Ele deixa de funcionar na hora.`
+      : `Remover o atalho ${s.trigger} só deste computador? As outras pessoas continuam com ele. Você pode restaurá-lo em Configurações.`;
     const confirmacao = confirmandoExclusao
-      ? el('div', { classe: 'confirmacao', role: 'alertdialog', 'aria-label': 'Confirmar exclusão' },
-        el('p', { texto: `Excluir o atalho ${s.trigger}? Ele deixa de funcionar na hora.` }),
+      ? el('div', { classe: 'confirmacao', role: 'alertdialog', 'aria-label': ehPessoal ? 'Confirmar exclusão' : 'Confirmar remoção' },
+        el('p', { texto: textoDaConfirmacao }),
         el('div', { classe: 'acoes' },
-          el('button', { id: 'confirmar-exclusao', type: 'button', classe: 'perigo-forte', aoClicar: excluir }, 'Excluir'),
+          el('button', { id: 'confirmar-exclusao', type: 'button', classe: 'perigo-forte', aoClicar: ehPessoal ? excluir : removerOficialSelecionado }, ehPessoal ? 'Excluir' : 'Remover'),
           el('button', { id: 'cancelar-exclusao', type: 'button', aoClicar: () => { confirmandoExclusao = false; renderPainel(); } }, 'Cancelar')))
       : null;
+
+    // Os avisos dos oficiais só aparecem quando há o que dizer: o oficial mudou depois da edição, ou o formato não se edita.
+    const temAvisoOficial = !ehPessoal && (s.desatualizado || !s.editavel);
+    const avisoOficial = !temAvisoOficial ? null : el('div', { id: 'aviso-oficial', classe: 'aviso-local' },
+      s.desatualizado ? el('p', { id: 'aviso-desatualizado', texto: 'O texto oficial mudou depois da sua edição. O seu foi mantido; "Restaurar original" traz o texto novo.' }) : null,
+      s.editavel ? null : el('p', { id: 'aviso-nao-editavel', texto: 'Este snippet usa um formato que não pode ser editado aqui. Você pode removê-lo só deste computador.' }));
 
     const avisoDoArquivo = ehPessoal && !s.editavel
       ? el('div', { classe: 'aviso-arquivo' },
@@ -336,9 +352,10 @@
       el('p', { classe: 'trigger-grande', texto: s.trigger }),
       el('h2', { texto: s.label }),
       el('div', { classe: 'etiquetas' },
-        el('span', { classe: `etiqueta ${ehPessoal ? 'pessoal' : ''}`, texto: ehPessoal ? 'Pessoal' : 'Oficial' }),
+        el('span', { classe: `etiqueta ${ehPessoal ? 'pessoal' : ''}`, texto: ehPessoal ? 'Pessoal' : s.ajustado === 'editado' ? 'Oficial (editado por você)' : 'Oficial' }),
         el('span', { classe: 'etiqueta', texto: ROTULO_TIPO[s.tipo] || s.tipo })),
       !ehPessoal ? el('p', { id: 'caminho-snippet', classe: 'caminho', texto: `Pasta: ${caminhoDoSnippet(s)}` }) : null,
+      avisoOficial,
       s.campos.length > 0 ? [el('h3', { texto: 'Campos' }), tabelaDeCampos(s.campos)] : null,
       el('h3', { texto: 'Texto' }),
       s.previewFormatado
@@ -368,7 +385,11 @@
     const linha = !s ? linhaDoCursor() : null;
     if (linha && linha.no.tipo !== 'snippet') return renderResumoDoNo(linha.no);
     if (!s) {
-      mostrarNoPainel(el('p', { classe: 'vazio-painel', texto: dados.snippets.length === 0 ? 'Nenhum snippet disponível ainda.' : 'Selecione um atalho na lista para ver os detalhes.' }));
+      // Sem snippet marcado (por exemplo, logo depois de remover um), a mensagem da última ação aparece aqui.
+      mostrarNoPainel(
+        el('p', { classe: 'vazio-painel', texto: dados.snippets.length === 0 ? 'Nenhum snippet disponível ainda.' : 'Selecione um atalho na lista para ver os detalhes.' }),
+        el('p', { id: 'mensagem', classe: `mensagem ${mensagem.tipo}`, role: 'status', texto: mensagem.texto }),
+      );
       return undefined;
     }
     return renderDetalhes(s);
@@ -438,6 +459,72 @@
     $('campo-trigger').focus();
   }
 
+  // Editar um oficial (só neste computador): o texto vem do processo principal, que o lê do que está em uso.
+  async function abrirEdicaoOficial() {
+    const s = selecionado();
+    if (!s || s.origem !== 'oficial' || !s.editavel) return;
+    let r;
+    try {
+      r = await api.lerOficial({ id: s.id });
+    } catch {
+      r = { ok: false, mensagem: 'Não foi possível abrir o snippet para edição.' };
+    }
+    if (!r.ok) {
+      definirMensagem(r.mensagem, 'erro');
+      return;
+    }
+    formulario = {
+      modo: 'editar',
+      origem: 'oficial',
+      id: s.id,
+      triggerOriginal: s.trigger,
+      valores: { trigger: r.trigger, label: r.label, texto: r.texto || '', html: r.html || null },
+      inicial: null,
+      erros: {},
+      arquivoInvalido: null,
+    };
+    confirmandoExclusao = false;
+    renderPainel();
+    $('campo-trigger').focus();
+  }
+
+  async function removerOficialSelecionado() {
+    const s = selecionado();
+    if (!s || s.origem !== 'oficial') return;
+    let r;
+    try {
+      r = await api.removerOficial({ id: s.id });
+    } catch {
+      r = { ok: false, mensagem: 'Não foi possível remover o snippet.' };
+    }
+    confirmandoExclusao = false;
+    if (r.ok) {
+      selecionadoId = null;
+      await recarregar();
+      definirMensagem('Snippet removido só deste computador. Para trazê-lo de volta: Configurações, "Ajustes nos snippets oficiais".', '');
+    } else {
+      renderPainel();
+      definirMensagem(r.mensagem || 'Não foi possível remover o snippet.', 'erro');
+    }
+  }
+
+  async function restaurarOriginal() {
+    const s = selecionado();
+    if (!s || s.origem !== 'oficial' || !s.ajustado) return;
+    let r;
+    try {
+      r = await api.restaurarOficial({ arquivo: s.arquivo, trigger: s.triggerOriginal });
+    } catch {
+      r = { ok: false, mensagem: 'Não foi possível restaurar o snippet.' };
+    }
+    if (r.ok) {
+      await recarregar({ selecionarTrigger: s.triggerOriginal, origem: 'oficial' });
+      definirMensagem('Snippet restaurado ao oficial.', '');
+    } else {
+      definirMensagem(r.mensagem || 'Não foi possível restaurar o snippet.', 'erro');
+    }
+  }
+
   function campoDoFormulario(rotulo, id, controle, dica, erro) {
     return el('div', { classe: 'campo' },
       el('label', { for: id, texto: rotulo }),
@@ -464,6 +551,9 @@
     if (f.valores.html) editor.definirHtml(f.valores.html);
     else editor.definirTexto(f.valores.texto);
     editor.marcarInvalido(Boolean(erros.texto));
+    const oficial = f.origem === 'oficial';
+    // O retrato do que foi aberto: salvar sem mudar nada não cria ajuste (e não depende de o html voltar idêntico).
+    if (oficial && !f.inicial) f.inicial = retratoDoFormulario(f.valores.trigger, f.valores.label);
 
     const geral = [];
     if (erros.geral) geral.push(el('p', { texto: erros.geral }));
@@ -474,16 +564,26 @@
     }
 
     mostrarNoPainel(
-      el('h2', { texto: f.modo === 'criar' ? 'Novo atalho pessoal' : 'Editar atalho pessoal' }),
-      el('p', { classe: 'dica', texto: 'Atalhos pessoais inserem um texto, simples ou formatado (negrito, cor, listas...), sem campos nem escolhas. Ficam só neste computador.' }),
+      el('h2', { texto: oficial ? 'Editar snippet oficial' : f.modo === 'criar' ? 'Novo atalho pessoal' : 'Editar atalho pessoal' }),
+      oficial
+        ? el('p', { id: 'aviso-oficial-form', classe: 'aviso-local', texto: 'Este snippet é oficial. Suas mudanças valem só neste computador e não afetam as outras pessoas. Para voltar ao original, use "Restaurar original".' })
+        : el('p', { classe: 'dica', texto: 'Atalhos pessoais inserem um texto, simples ou formatado (negrito, cor, listas...), sem campos nem escolhas. Ficam só neste computador.' }),
       campoDoFormulario('Atalho', 'campo-trigger', trigger, ajudaDoAtalho(), erros.trigger),
       campoDoFormulario('Nome', 'campo-label', nome, 'Aparece na lista e na busca. Exemplo: Saudação', erros.label),
-      campoDoFormulario('Texto', 'campo-texto', texto, 'O texto que será inserido. Você pode colar do Google Docs ou de uma página: a formatação permitida fica e o resto (imagens, links, tabelas) é descartado. Não use "{{" nem "}}".', erros.texto),
+      campoDoFormulario('Texto', 'campo-texto', texto, oficial
+        ? 'O texto que será inserido. Os trechos entre chaves duplas, como {{campo}}, são os campos do snippet: se você apagar um que ele usa, ou criar um que ele não tem, a alteração é recusada. Você pode colar do Google Docs: a formatação permitida fica e o resto é descartado.'
+        : 'O texto que será inserido. Você pode colar do Google Docs ou de uma página: a formatação permitida fica e o resto (imagens, links, tabelas) é descartado. Não use "{{" nem "}}".', erros.texto),
       geral.length > 0 ? el('div', { classe: 'erro-geral', role: 'alert' }, geral) : null,
       el('div', { classe: 'acoes' },
         el('button', { id: 'salvar', type: 'button', classe: 'principal', aoClicar: salvarFormulario }, 'Salvar'),
         el('button', { id: 'cancelar', type: 'button', aoClicar: cancelarFormulario }, 'Cancelar')),
     );
+  }
+
+  // O que o formulário tem agora, para comparar com o que foi aberto.
+  function retratoDoFormulario(trigger, label) {
+    const formatado = editor.temFormatacao();
+    return { trigger: String(trigger).trim(), label: String(label).trim(), formatado, conteudo: formatado ? editor.obterHtml() : editor.obterTexto() };
   }
 
   function cancelarFormulario() {
@@ -498,18 +598,33 @@
     // Sem nenhuma formatação, o atalho é gravado como texto simples (replace:); com formatação, como html:.
     const formatado = editor.temFormatacao();
     const valores = { trigger: $('campo-trigger').value, label: $('campo-label').value, texto: editor.obterTexto(), html: formatado ? editor.obterHtml() : null };
-    const pedido = { operacao: f.modo, triggerOriginal: f.triggerOriginal, trigger: valores.trigger, label: valores.label, ...(formatado ? { html: valores.html } : { texto: valores.texto }) };
+    const oficial = f.origem === 'oficial';
+    // Oficial aberto e salvo sem mexer em nada: não chama o processo principal e não cria ajuste.
+    if (oficial && f.inicial) {
+      const agora = retratoDoFormulario(valores.trigger, valores.label);
+      if (JSON.stringify(agora) === JSON.stringify(f.inicial)) {
+        editor.destruir();
+        editor = null;
+        formulario = null;
+        renderPainel();
+        definirMensagem('Nada foi alterado.', '');
+        return;
+      }
+    }
+    const pedido = oficial
+      ? { id: f.id, trigger: valores.trigger, label: valores.label, ...(formatado ? { html: valores.html } : { texto: valores.texto }) }
+      : { operacao: f.modo, triggerOriginal: f.triggerOriginal, trigger: valores.trigger, label: valores.label, ...(formatado ? { html: valores.html } : { texto: valores.texto }) };
     // Enquanto grava, trava o formulário: o que fosse digitado agora seria perdido quando a resposta chegar.
     for (const id of ['salvar', 'cancelar', 'campo-trigger', 'campo-label']) $(id).disabled = true;
     editor.desativar(true);
     try {
-      const r = await api.salvarPessoal(pedido);
+      const r = oficial ? await api.salvarOficial(pedido) : await api.salvarPessoal(pedido);
       if (r.ok) {
         editor.destruir();
         editor = null;
         formulario = null;
-        await recarregar({ selecionarTrigger: r.trigger });
-        definirMensagem('Atalho salvo.', '');
+        await recarregar({ selecionarTrigger: r.trigger, origem: oficial ? 'oficial' : 'pessoal' });
+        definirMensagem(oficial ? (r.semMudanca ? 'Nada foi alterado.' : 'Alteração salva só neste computador.') : 'Atalho salvo.', '');
         return;
       }
       // Mantém o formulário aberto, com as mensagens ao lado dos campos.
@@ -545,16 +660,16 @@
   // Carga de dados
   // ---------------------------------------------------------------------
 
-  async function recarregar({ selecionarTrigger } = {}) {
+  async function recarregar({ selecionarTrigger, origem = 'pessoal' } = {}) {
     const anterior = selecionado();
     dados = await api.listar();
     arvore = montarArvore(dados.snippets);
     if (selecionarTrigger) {
-      const novo = dados.snippets.find((s) => s.origem === 'pessoal' && s.trigger === selecionarTrigger);
+      const novo = dados.snippets.find((s) => s.origem === origem && s.trigger === selecionarTrigger);
       if (novo) {
         selecionadoId = novo.id;
         cursor = chaveDoSnippet(novo.id);
-        // O atalho recém-salvo precisa estar à vista: abre a pasta Pessoal.
+        // O atalho recém-salvo precisa estar à vista: abre a pasta dele (Pessoal, ou a do oficial).
         for (const chave of chavesDosAncestrais(arvore, novo.id)) abertos.add(chave);
       }
     } else if (anterior && !dados.snippets.some((s) => s.id === selecionadoId)) {

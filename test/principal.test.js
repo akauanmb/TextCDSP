@@ -110,7 +110,8 @@ test('janelaPrincipal.js: só os canais da Biblioteca, das Configurações e da 
   assert.deepEqual(canaisDe(codigo, /ipcMain\.handle\('([^']+)'/g), [
     'atualizacao:analisar', 'atualizacao:instalar',
     'biblioteca:copiar', 'biblioteca:inserir', 'biblioteca:listar', 'config:ler', 'config:salvar', 'fonte:escolher', 'fonte:testar',
-    'janela:minimizar-para-icone', 'pessoal:abrir-arquivo', 'pessoal:excluir', 'pessoal:salvar', 'sync:agora', 'sync:estado',
+    'janela:minimizar-para-icone', 'oficial:ajustes', 'oficial:ler', 'oficial:remover', 'oficial:restaurar', 'oficial:salvar',
+    'pessoal:abrir-arquivo', 'pessoal:excluir', 'pessoal:salvar', 'sync:agora', 'sync:estado',
   ]);
   assert.equal(canaisDe(codigo, /ipcMain\.on\('([^']+)'/g).length, 0);
   // Os avisos do processo principal para a página.
@@ -231,7 +232,7 @@ test('pasta compartilhada: a opção NÃO aparece na interface (nenhum dos eleme
   }
   assert.doesNotMatch(htmlPrincipal, /Pasta de snippets oficiais|Escolher\.\.\.|Testar/);
   // O resto das Configurações continua: opções, salvar e situação.
-  for (const id of ['intervalo', 'iniciar-windows', 'minimizar-icone', 'modo-admin', 'config-salvar', 'sincronizar', 'status-texto']) {
+  for (const id of ['intervalo', 'iniciar-windows', 'minimizar-icone', 'config-salvar', 'sincronizar', 'status-texto']) {
     assert.ok(idsDoHtml.includes(id), id);
   }
 });
@@ -262,7 +263,8 @@ test('pasta compartilhada: salvar as Configurações não manda mais a pasta, e 
   const ativo = semComentariosJs(jsConfiguracoes);
   const salvar = ativo.slice(ativo.indexOf('api.salvarConfig({'), ativo.indexOf('});', ativo.indexOf('api.salvarConfig({')));
   assert.ok(!salvar.includes('fonteSnippets'));
-  for (const chave of ['intervaloSyncMin', 'iniciarComWindows', 'minimizarParaIcone', 'modoAdmin']) assert.ok(salvar.includes(chave), chave);
+  for (const chave of ['intervaloSyncMin', 'iniciarComWindows', 'minimizarParaIcone']) assert.ok(salvar.includes(chave), chave);
+  assert.ok(!salvar.includes('modoAdmin'), 'o modo administrador saiu da tela (Marco 17)');
 });
 
 test('pasta compartilhada: a lógica de fundo continua ativa (canais IPC, preload, sincronização e config)', () => {
@@ -380,4 +382,67 @@ test('Marco 16: a janela não ganhou canais por causa do editor; o texto de ajud
   assert.doesNotMatch(ler('src', 'preload', 'principal.js'), /editor/i);
   const codigo = ler('src', 'renderer', 'principal', 'biblioteca.js');
   assert.doesNotMatch(codigo, /sem campos, escolhas ou formatação/);
+});
+
+// ---------------------------------------------------------------------------
+// Marco 17: ajustes locais nos snippets oficiais
+// ---------------------------------------------------------------------------
+
+test('Marco 17: o "Modo administrador" e a frase "ainda não tem efeito" saíram da tela; a chave modoAdmin continua aceita no config', () => {
+  assert.doesNotMatch(htmlPrincipal, /modo-admin|Modo administrador|ainda não tem efeito/);
+  assert.doesNotMatch(semComentariosJs(ler('src', 'renderer', 'principal', 'configuracoes.js')), /modoAdmin|modo-admin/);
+  // O config.json antigo, com modoAdmin, continua válido (a chave é lida e ignorada).
+  assert.match(ler('src', 'main', 'config.js'), /modoAdmin/);
+});
+
+test('Marco 17: a seção "Ajustes nos snippets oficiais" está nas Configurações, com ids novos (sem os proibidos da pasta compartilhada)', () => {
+  for (const id of ['titulo-ajustes', 'ajustes-resumo', 'ajustes-aviso', 'ajustes-lista', 'restaurar-todos', 'ajustes-confirmar', 'restaurar-todos-confirmar', 'restaurar-todos-cancelar', 'ajustes-mensagem']) {
+    assert.ok(idsDoHtml.includes(id), id);
+  }
+  for (const proibido of ['fonte', 'escolher', 'testar', 'resultado-teste']) assert.ok(!idsDoHtml.includes(proibido), proibido);
+  assert.match(htmlPrincipal, /Ajustes nos snippets oficiais/);
+  assert.match(htmlPrincipal, /Valem só neste computador/);
+  // O botão de restaurar tudo pede confirmação (o diálogo começa escondido).
+  assert.match(htmlPrincipal, /id="ajustes-confirmar"[^>]*hidden/);
+});
+
+test('Marco 17: a Biblioteca oferece Editar e Remover nos oficiais, avisa que vale só neste computador e confirma a remoção', () => {
+  const codigo = semComentariosJs(ler('src', 'renderer', 'principal', 'biblioteca.js'));
+  assert.match(codigo, /abrirEdicaoOficial/);
+  assert.match(codigo, /removerOficialSelecionado/);
+  assert.match(codigo, /restaurarOriginal/);
+  // O aviso fixo "Este snippet é oficial..." NÃO aparece no painel de todo oficial; só no formulário de edição.
+  const frase = 'Este snippet é oficial. Suas mudanças valem só neste computador e não afetam as outras pessoas.';
+  assert.equal(codigo.split(frase).length - 1, 1, 'a frase existe uma vez só (no formulário de edição)');
+  assert.ok(codigo.indexOf(frase) > codigo.indexOf('function renderFormulario'), 'a frase está no formulário, não nos detalhes');
+  assert.match(codigo, /const temAvisoOficial = !ehPessoal && \(s\.desatualizado \|\| !s\.editavel\)/);
+  assert.match(codigo, /só deste computador\? As outras pessoas continuam com ele\. Você pode restaurá-lo em Configurações\./);
+  assert.match(codigo, /Oficial \(editado por você\)/);
+  assert.match(codigo, /O texto oficial mudou depois da sua edição/);
+  // A página manda só o id (e o conteúdo): nunca arquivo nem caminho.
+  assert.match(codigo, /api\.lerOficial\(\{ id: s\.id \}\)/);
+  assert.match(codigo, /api\.removerOficial\(\{ id: s\.id \}\)/);
+  assert.match(codigo, /\{ id: f\.id, trigger: valores\.trigger, label: valores\.label,/);
+  assert.doesNotMatch(codigo, /salvarOficial\([^)]*(arquivo|caminho)/);
+});
+
+test('Marco 17: os canais oficial:* são só da janela (somenteDaJanela) e o processo principal acha o snippet pelo id', () => {
+  const codigo = ler('src', 'main', 'janelaPrincipal.js');
+  for (const canal of ['oficial:ler', 'oficial:salvar', 'oficial:remover', 'oficial:restaurar', 'oficial:ajustes']) {
+    assert.match(codigo, new RegExp(`ipcMain\\.handle\\('${canal}', somenteDaJanela\\(`), canal);
+  }
+  const preload = ler('src', 'preload', 'principal.js');
+  for (const metodo of ['lerOficial', 'salvarOficial', 'removerOficial', 'restaurarOficial', 'listarAjustes']) assert.match(preload, new RegExp(metodo), metodo);
+  // Depois de cada alteração, a lista é reaplicada sem consultar a fonte.
+  assert.match(codigo, /const reaplicar = \(\) => sincronizador\.reaplicarAjustes\(\)/);
+});
+
+test('Marco 17: os ajustes locais nunca vão para a rede nem para a pasta compartilhada (os módulos não importam rede)', () => {
+  for (const arquivo of [['src', 'main', 'ajustes.js'], ['src', 'main', 'oficiais.js'], ['src', 'shared', 'oficiais.js']]) {
+    const codigo = semComentariosJs(ler(...arquivo));
+    assert.doesNotMatch(codigo, /require\('(node:)?(http|https|net|dgram|dns|tls)'\)|net\.fetch|\bfetch\(|fonteSnippets/, arquivo.join('/'));
+  }
+  // Só o oficial.js e o ajustes.js escrevem, e só em userData (caminhos.ajustesOficiais).
+  assert.doesNotMatch(semComentariosJs(ler('src', 'main', 'oficiais.js')), /writeFile|rename\(|copyFile/);
+  assert.match(semComentariosJs(ler('src', 'main', 'ajustes.js')), /caminhos\.ajustesOficiais/);
 });

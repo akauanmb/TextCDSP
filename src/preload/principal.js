@@ -3,6 +3,7 @@
 // Ponte entre a janela principal (Biblioteca + Configurações) e o processo principal.
 // Expõe só as funções abaixo, uma por canal IPC; nada além disso chega à página.
 //   biblioteca:listar, biblioteca:copiar, biblioteca:inserir, pessoal:salvar, pessoal:excluir, pessoal:abrir-arquivo
+//   oficial:ler, oficial:salvar, oficial:remover, oficial:restaurar, oficial:ajustes
 //   config:ler, config:salvar, fonte:escolher, fonte:testar, sync:estado, sync:agora
 //   atualizacao:analisar, atualizacao:instalar
 //   janela:minimizar-para-icone (da página para o processo principal)
@@ -18,6 +19,12 @@ contextBridge.exposeInMainWorld('textcdsp', {
   salvarPessoal: (entrada) => ipcRenderer.invoke('pessoal:salvar', entrada),
   excluirPessoal: (pedido) => ipcRenderer.invoke('pessoal:excluir', pedido),
   abrirArquivoPessoal: () => ipcRenderer.invoke('pessoal:abrir-arquivo'),
+  // Ajustes locais nos snippets oficiais (só neste computador)
+  lerOficial: (pedido) => ipcRenderer.invoke('oficial:ler', pedido),
+  salvarOficial: (entrada) => ipcRenderer.invoke('oficial:salvar', entrada),
+  removerOficial: (pedido) => ipcRenderer.invoke('oficial:remover', pedido),
+  restaurarOficial: (pedido) => ipcRenderer.invoke('oficial:restaurar', pedido),
+  listarAjustes: () => ipcRenderer.invoke('oficial:ajustes'),
   // A lista mudou (sincronização aplicou uma versão nova ou um atalho pessoal foi gravado).
   aoMudar: (chamar) => {
     ipcRenderer.on('biblioteca:mudou', () => chamar());

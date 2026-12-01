@@ -1,8 +1,13 @@
 'use strict';
 
-// Sincronização dos snippets oficiais: pasta compartilhada -> validação -> match\oficial\.
+// Sincronização dos snippets oficiais: fonte -> validação -> ajustes locais -> match\oficial\.
 // Regras: nunca aplica uma versão inválida; se a pasta some, mantém o que está em uso;
 // a troca é atômica (uma pasta nova no lugar da antiga) e guarda a última versão válida em cache\.
+//
+// Ajustes locais (Marco 17): as edições e remoções que a pessoa fez nos oficiais (ajustes-oficiais.json, só neste
+// computador) são aplicadas DEPOIS de validar o oficial puro, e só no que vai para match\oficial\. O cache
+// cache\ultima-valida\ guarda o oficial PURO. Um ajuste nunca bloqueia nem atrasa uma atualização oficial: se não puder
+// ser aplicado (o oficial mudou, o atalho sumiu, o conjunto ficaria inválido), é ignorado e fica guardado.
 //
 // A lógica de disco está em funções que recebem os caminhos por parâmetro, para testar sem Electron.
 // A pasta temporária da troca fica FORA de match\ (em cache\): o Espanso carrega qualquer .yml de
@@ -13,6 +18,8 @@ const fsp = fs.promises;
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { validarBiblioteca } = require('../shared/validador');
+const { aplicarAjustes } = require('../shared/oficiais');
+const { lerAjustes, hashDosAjustes } = require('./ajustes');
 
 const TEMPO_MAXIMO_LEITURA_MS = 20000;
 const NIVEIS_MAXIMOS_DE_LEITURA = 10;
@@ -236,6 +243,13 @@ async function testarFonte(pasta, pessoais = []) {
 // Sincronizador
 // ---------------------------------------------------------------------------
 
+// Contagem dos ajustes por estado, para o estado da sincronização.
+function resumirAjustes(situacao) {
+  const lista = Array.isArray(situacao) ? situacao : [];
+  const contar = (estado) => lista.filter((a) => a.estado === estado).length;
+  return { total: lista.length, aplicados: contar('aplicado'), orfaos: contar('orfao'), recusados: contar('recusado'), desatualizados: lista.filter((a) => a.desatualizado).length };
+}
+
 /**
  * @param {object} p
  * @param {object} p.caminhos  de caminhos.js (oficial, ultimaValida, estado, pessoalYml e as pastas stagingXxx/antigoXxx)
@@ -252,12 +266,23 @@ function criarSincronizador({ caminhos, log, obterConfig, aoErroNovo = () => {},
     totalSnippets: salvo ? salvo.totalSnippets || 0 : 0,
     erros: [],
     avisos: salvo && Array.isArray(salvo.avisos) ? salvo.avisos : [],
+    ajustes: resumirAjustes(salvo && Array.isArray(salvo.ajustes) ? salvo.ajustes : []),
     mensagem: '',
     verificadoEm: null,
   };
   let emExecucao = null;
   let hashComErroAvisado = null;
   let statusAnterior = null;
+  let avisoDeAjustesInvalidos = '';
+
+  // Os ajustes locais. Arquivo inválido = nenhum ajuste (o oficial segue puro) e um aviso no log; o arquivo não é tocado.
+  const lerAjustesDaPessoa = () => {
+    if (!caminhos.ajustesOficiais) return [];
+    const r = lerAjustes(caminhos.ajustesOficiais);
+    if (r.invalido && r.mensagem !== avisoDeAjustesInvalidos) log.aviso(`${r.mensagem} Os ajustes foram ignorados e o arquivo não foi alterado.`);
+    avisoDeAjustesInvalidos = r.invalido ? r.mensagem : '';
+    return r.ajustes;
+  };
 
   const lerPessoais = () => {
     try {
@@ -315,14 +340,27 @@ function criarSincronizador({ caminhos, log, obterConfig, aoErroNovo = () => {},
     if (arquivos.length === 0) return erroNaFonte([{ ...PROBLEMA_FONTE_VAZIA }], 'fonte-vazia');
 
     const hash = calcularHash(arquivos);
-    // Igual ao que já está aplicado: nada a fazer (a menos que alguém tenha esvaziado match\oficial\).
-    if (estado && estado.hash === hash && (await temArquivosYml(caminhos.oficial))) {
+    const ajustes = lerAjustesDaPessoa();
+    const hashAjustes = hashDosAjustes(ajustes);
+    // Igual ao que já está aplicado (o oficial e os ajustes): nada a fazer (a menos que alguém tenha esvaziado match\oficial\).
+    if (estado && estado.hash === hash && (estado.hashAjustes || '') === hashAjustes && (await temArquivosYml(caminhos.oficial))) {
       hashComErroAvisado = null;
       return definir({ status: 'atualizado', ...aplicado, erros: [], avisos: avisosAplicados, mensagem: '' });
     }
 
-    const validacao = validarBiblioteca(arquivos, { pessoais: lerPessoais() });
-    if (validacao.erros.length > 0) return erroNaFonte(validacao.erros, hash);
+    // O oficial PURO precisa ser válido: um ajuste local nunca o substitui nessa conferência.
+    const validacaoPura = validarBiblioteca(arquivos, { pessoais: lerPessoais() });
+    if (validacaoPura.erros.length > 0) return erroNaFonte(validacaoPura.erros, hash);
+
+    return aplicarResultado(arquivos, hash, ajustes);
+  }
+
+  // Aplica os ajustes sobre o oficial puro e grava: match\oficial\ com o resultado, o cache com o oficial PURO e o estado.
+  async function aplicarResultado(puros, hash, ajustes, { gravarCache = true } = {}) {
+    const pessoais = lerPessoais();
+    const validar = (lista) => validarBiblioteca(lista, { pessoais });
+    const { arquivos, situacao } = aplicarAjustes(puros, ajustes, validar);
+    const validacao = ajustes.length === 0 ? validarBiblioteca(puros, { pessoais }) : validar(arquivos);
 
     try {
       await substituirPasta({ destino: caminhos.oficial, staging: caminhos.stagingOficial, antigo: caminhos.antigoOficial, arquivos });
@@ -330,20 +368,40 @@ function criarSincronizador({ caminhos, log, obterConfig, aoErroNovo = () => {},
       log.erro('Não foi possível aplicar os snippets oficiais; a versão anterior foi mantida', erro);
       return erroNaFonte([{ arquivo: '(aplicação)', linha: null, regra: 'aplicacao', mensagem: `Não foi possível aplicar os snippets neste computador (${descreverErroDeArquivo(erro)}). A versão anterior foi mantida.` }], hash);
     }
-    try {
-      await substituirPasta({ destino: caminhos.ultimaValida, staging: caminhos.stagingCache, antigo: caminhos.antigoCache, arquivos });
-    } catch (erro) {
-      log.aviso('Snippets aplicados, mas não foi possível atualizar o cache da última versão válida', erro);
+    if (gravarCache) {
+      try {
+        await substituirPasta({ destino: caminhos.ultimaValida, staging: caminhos.stagingCache, antigo: caminhos.antigoCache, arquivos: puros });
+      } catch (erro) {
+        log.aviso('Snippets aplicados, mas não foi possível atualizar o cache da última versão válida', erro);
+      }
     }
     const aplicadoEm = new Date().toISOString();
+    const resumo = situacao.map(({ arquivo, trigger, acao, triggerNovo, labelNovo, estado, desatualizado, motivo }) => ({ arquivo, trigger, acao, triggerNovo, labelNovo, estado, desatualizado, motivo }));
     try {
-      await gravarEstado(caminhos.estado, { hash, aplicadoEm, totalSnippets: validacao.snippets.length, avisos: validacao.avisos });
+      await gravarEstado(caminhos.estado, { hash, hashAjustes: hashDosAjustes(ajustes), aplicadoEm, totalSnippets: validacao.snippets.length, avisos: validacao.avisos, ajustes: resumo });
     } catch (erro) {
       log.aviso('Não foi possível gravar o estado da sincronização', erro);
     }
     hashComErroAvisado = null;
-    log.info(`Snippets oficiais atualizados: ${validacao.snippets.length} snippets em ${arquivos.length} arquivo(s), ${validacao.avisos.length} aviso(s)`);
-    return definir({ status: 'atualizado', aplicadoEm, totalSnippets: validacao.snippets.length, erros: [], avisos: validacao.avisos, mensagem: '' });
+    for (const a of situacao.filter((x) => x.estado !== 'aplicado')) {
+      log.aviso(`Ajuste local ignorado (${a.acao} ${a.trigger} em ${a.arquivo}): ${a.motivo}`);
+    }
+    const ignorados = situacao.filter((x) => x.estado !== 'aplicado').length;
+    log.info(`Snippets oficiais atualizados: ${validacao.snippets.length} snippets em ${arquivos.length} arquivo(s), ${validacao.avisos.length} aviso(s), ${situacao.length - ignorados} ajuste(s) local(is) aplicado(s)${ignorados > 0 ? `, ${ignorados} ignorado(s)` : ''}`);
+    return definir({ status: 'atualizado', aplicadoEm, totalSnippets: validacao.snippets.length, erros: [], avisos: validacao.avisos, ajustes: resumirAjustes(resumo), mensagem: '' });
+  }
+
+  // Refaz match\oficial\ a partir do cache (o oficial puro), sem consultar a fonte. É o que roda depois de a pessoa editar,
+  // remover ou restaurar um snippet oficial. Sem cache ainda, faz uma sincronização completa.
+  async function reaplicar() {
+    let puros = [];
+    try {
+      puros = await lerFonte(caminhos.ultimaValida);
+    } catch {
+      puros = [];
+    }
+    if (puros.length === 0) return executar();
+    return aplicarResultado(puros, calcularHash(puros), lerAjustesDaPessoa(), { gravarCache: false });
   }
 
   // Sem execuções simultâneas: se já há uma rodando, devolve a mesma (não inicia outra).
@@ -360,8 +418,25 @@ function criarSincronizador({ caminhos, log, obterConfig, aoErroNovo = () => {},
     return emExecucao;
   }
 
+  // Depois da execução em andamento (se houver); nunca duas ao mesmo tempo.
+  function reaplicarAjustes() {
+    const anterior = (emExecucao || Promise.resolve()).catch(() => {});
+    const execucao = anterior
+      .then(() => reaplicar())
+      .catch((erro) => {
+        log.erro('Falha ao reaplicar os ajustes dos snippets oficiais', erro);
+        return definir({ status: 'erro-na-fonte', erros: [{ arquivo: '(ajustes)', linha: null, regra: 'interno', mensagem: `Falha inesperada: ${descreverErroDeArquivo(erro)}.` }], mensagem: '' });
+      })
+      .finally(() => {
+        if (emExecucao === execucao) emExecucao = null;
+      });
+    emExecucao = execucao;
+    return execucao;
+  }
+
   return {
     sincronizar,
+    reaplicarAjustes,
     estadoAtual: () => ({ ...atual, sincronizando: emExecucao !== null }),
     restaurarDoCache: () =>
       restaurarDoCache({ oficial: caminhos.oficial, ultimaValida: caminhos.ultimaValida, staging: caminhos.stagingOficial, antigo: caminhos.antigoOficial }),
@@ -380,4 +455,5 @@ module.exports = {
   lerEstado,
   gravarEstado,
   descreverErroDeArquivo,
+  resumirAjustes,
 };

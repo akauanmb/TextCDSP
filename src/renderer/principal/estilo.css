@@ -295,3 +295,18 @@ dd { margin: 0; }
 .editor-area li { white-space: pre-wrap; }
 .editor-aviso { margin: 0; padding: 6px 10px; border-top: 1px solid #ecd08e; background: var(--aviso-fundo); color: var(--aviso); font-size: 13px; overflow-wrap: anywhere; }
 .editor-aviso[hidden] { display: none; }
+/* ---------- ajustes nos snippets oficiais (Marco 17) ---------- */
+.aviso-local { margin: 8px 0; padding: 8px 12px; border: 1px solid #ecd08e; border-radius: 6px; background: var(--aviso-fundo); color: var(--aviso); font-size: 13px; }
+.aviso-local p { margin: 0 0 4px; }
+.aviso-local p:last-child { margin-bottom: 0; }
+.ajustes { margin: 0 0 8px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.ajuste { padding: 8px 12px; border: 1px solid var(--borda); border-radius: 6px; background: var(--branco); }
+.ajuste.recusado { border-color: #eab0b0; background: var(--erro-fundo); }
+.ajuste.orfao { border-color: #ecd08e; background: var(--aviso-fundo); }
+.ajuste-topo { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ajuste-atalho { font-family: var(--mono); }
+.ajuste-pasta { flex: 1; min-width: 0; color: var(--suave); font-size: 13px; overflow-wrap: anywhere; }
+.ajuste p { margin: 4px 0 0; }
+.ajuste-nome { font-weight: 600; }
+.ajuste-estado, .ajuste-motivo { color: var(--suave); font-size: 13px; overflow-wrap: anywhere; }
+#ajustes-mensagem.erro { color: var(--erro); }

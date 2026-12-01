@@ -70,8 +70,25 @@
           </div>
           <label class="opcao"><input id="iniciar-windows" type="checkbox"> Iniciar com o Windows</label>
           <label class="opcao"><input id="minimizar-icone" type="checkbox"> Ao minimizar, transformar a janela num ícone flutuante</label>
-          <label class="opcao"><input id="modo-admin" type="checkbox"> Modo administrador</label>
-          <p class="ajuda">O modo administrador ainda não tem efeito: por enquanto só é guardado.</p>
+        </section>
+
+        <section class="cartao" aria-labelledby="titulo-ajustes">
+          <h2 id="titulo-ajustes">Ajustes nos snippets oficiais</h2>
+          <p class="ajuda">Edições e remoções que você fez nos snippets oficiais. Valem só neste computador e não afetam as outras pessoas. Uma atualização do programa ou dos oficiais não as apaga.</p>
+          <p id="ajustes-resumo" class="status"></p>
+          <div id="ajustes-aviso" class="caixa erro" role="alert" hidden></div>
+          <ul id="ajustes-lista" class="ajustes" aria-label="Ajustes nos snippets oficiais"></ul>
+          <div class="linha">
+            <button id="restaurar-todos" type="button" class="perigo" hidden>Restaurar todos ao original</button>
+          </div>
+          <div id="ajustes-confirmar" class="confirmacao" role="alertdialog" aria-label="Confirmar a restauração" hidden>
+            <p>Restaurar todos os snippets oficiais ao original? As suas edições e remoções neste computador serão desfeitas.</p>
+            <div class="acoes">
+              <button id="restaurar-todos-confirmar" type="button" class="perigo-forte">Restaurar todos</button>
+              <button id="restaurar-todos-cancelar" type="button">Cancelar</button>
+            </div>
+          </div>
+          <p id="ajustes-mensagem" class="ajuda" role="status" aria-live="polite"></p>
         </section>
 
         <div class="acoes-config">

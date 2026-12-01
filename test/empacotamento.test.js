@@ -177,3 +177,14 @@ test('o motor em uso fica sempre em %APPDATA%\\TextCDSP\\engine, instalado ou n�
     assert.equal(c.exe, path.join('C:\\dados\\TextCDSP', 'engine', 'espanso-portable', 'espansod.exe'));
   }
 });
+
+test('Marco 17: os ajustes locais dos oficiais ficam em userData (instalado ou não), nunca em resources\ nem no motor, e o instalador não apaga a pasta', () => {
+  for (const empacotado of [true, false]) {
+    const c = criarCaminhos({ empacotado, resourcesPath: 'C:\r', appPath: 'C:\a', userData: 'C:\dados\TextCDSP' });
+    assert.equal(c.ajustesOficiais, path.join('C:\dados\TextCDSP', 'ajustes-oficiais.json'));
+    assert.equal(c.ajustesOficiaisBak, path.join('C:\dados\TextCDSP', 'ajustes-oficiais.json.bak'));
+    assert.ok(!c.ajustesOficiais.startsWith(c.engine) && !c.ajustesOficiais.startsWith(c.cache), 'fora do motor e do cache');
+  }
+  const build = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).build;
+  assert.equal(build.nsis.deleteAppDataOnUninstall, false);
+});

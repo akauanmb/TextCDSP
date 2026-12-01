@@ -89,7 +89,30 @@ O atalho não pode ser igual ao início de outro atalho com o mesmo caractere in
 
 Se você escrever o atalho direto no arquivo `pessoal.yml`, ponha-o **sempre entre aspas** (`trigger: "!ola"`). Sem aspas, `!` e `#` quebram o arquivo. Para um atalho que começa com a barra invertida, use **aspas simples** (`trigger: '\ola'`) ou duas barras entre aspas duplas (`trigger: "\\ola"`): com uma só barra entre aspas duplas, o arquivo fica com erro.
 
-Para mudar ou apagar, selecione o atalho na lista e clique em **Editar** ou **Excluir**.
+Para mudar ou apagar, selecione o atalho na lista e clique em **Editar** ou **Excluir**. Para mudar ou remover um snippet **oficial** só no seu computador, veja "Ajustar um snippet oficial só no seu computador", logo abaixo.
+
+## Ajustar um snippet oficial só no seu computador
+
+Os snippets oficiais podem ser **editados** e **removidos** por qualquer pessoa, mas a mudança vale **só neste computador**. Ela não chega às outras pessoas e não muda o oficial.
+
+**Editar:**
+1. Na **Biblioteca**, selecione o snippet oficial e clique em **Editar**.
+2. Mude o **Atalho**, o **Nome** ou o **Texto** (com a mesma formatação dos atalhos pessoais: negrito, cor, grifo, fonte, tamanho e listas).
+3. Clique em **Salvar**. O snippet passa a aparecer como **Oficial (editado por você)** e o atalho já funciona com o texto novo.
+
+Se o snippet tem **campos** (um `{{campo}}` no texto), mexa só no texto em volta: o programa **recusa** a alteração se você apagar um campo que o snippet usa ou criar um que ele não tem, e mostra o motivo. O atalho também não pode ser igual ao de outro snippet (oficial ou pessoal) nem o começo dele. Se nada for alterado, nada é guardado.
+
+Os snippets em formato antigo (`markdown`) não podem ser editados, só removidos.
+
+**Remover:** selecione o snippet, clique em **Remover** e confirme. Ele some da lista e deixa de funcionar **só aqui**; as outras pessoas continuam com ele.
+
+**Voltar ao original:**
+- um snippet editado: abra-o e clique em **Restaurar original**;
+- um snippet removido, ou vários ao mesmo tempo: em **Configurações**, na seção **Ajustes nos snippets oficiais**, clique em **Restaurar** no ajuste, ou em **Restaurar todos ao original**.
+
+**Quando os snippets oficiais forem atualizados:** a sua edição ou remoção é mantida. Se o texto oficial mudou depois da sua edição, o programa avisa ("O texto oficial mudou depois da sua edição"): o seu texto continua valendo, e **Restaurar original** traz o texto novo. Se o oficial passar a ter um atalho igual ao que você escolheu, ou se o snippet deixar de existir, o seu ajuste fica guardado **sem efeito** e aparece em Configurações com o motivo. Um ajuste nunca atrasa nem impede uma atualização dos oficiais.
+
+Os ajustes ficam no arquivo `ajustes-oficiais.json`, na pasta `%APPDATA%\TextCDSP`. Reinstalar ou atualizar o programa **não** os apaga; apagar essa pasta apaga (ver "Desinstalar"). Não edite o arquivo à mão: se ele ficar com erro, o programa o ignora, **não o apaga**, e avisa nas Configurações.
 
 ## 5. Atualizar o programa
 

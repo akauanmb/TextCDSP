@@ -139,11 +139,20 @@ test('pessoal editável traz o texto original; o escrito à mão não é editáv
   assert.equal(ola.textoOriginal, 'linha 1\nlinha 2');
 });
 
-test('oficial nunca é editável', async (t) => {
+test('oficial: editável (Marco 17, só neste computador), mas o texto original NÃO vai na lista (só no canal oficial:ler)', async (t) => {
   const a = ambiente(t, { oficiais: { 'a.yml': yml(bloco('/cont')) } });
   const r = await carregarBiblioteca(a.caminhos);
-  assert.equal(r.snippets[0].editavel, false);
+  assert.equal(r.snippets[0].editavel, true);
   assert.equal(r.snippets[0].textoOriginal, null);
+  assert.equal(r.snippets[0].htmlOriginal, null);
+  assert.equal(r.snippets[0].ajustado, null);
+  assert.equal(r.snippets[0].triggerOriginal, '/cont');
+});
+
+test('oficial com markdown: não é editável (só pode ser removido)', async (t) => {
+  const a = ambiente(t, { oficiais: { 'a.yml': 'matches:\n  - trigger: "/md"\n    label: "Markdown"\n    markdown: "**negrito**"\n' } });
+  const r = await carregarBiblioteca(a.caminhos);
+  assert.equal(r.snippets[0].editavel, false);
 });
 
 test('pessoal.yml com erro: a lista dos oficiais continua e o erro vem com a linha', async (t) => {

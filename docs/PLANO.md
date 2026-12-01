@@ -1014,12 +1014,12 @@ Entregas:
    - novo método reaplicarAjustes() do sincronizador: refaz match\oficial a partir do cache, sem consultar a fonte. É chamado depois de cada edição, remoção ou restauração;
    - nada é gravado fora de userData e nada é gravado na pasta compartilhada ([PASTA-COMPARTILHADA-DESATIVADA]).
 4. Biblioteca e processo principal:
-   - todo snippet oficial ganha os botões "Editar" e "Remover". O painel avisa: "Este snippet é oficial. Suas mudanças valem só neste computador e não afetam as outras pessoas."
+   - todo snippet oficial ganha os botões "Editar" e "Remover". O painel dos detalhes NÃO traz um aviso fixo em todo oficial (retirado a pedido em 01/12/2026): só avisa quando há o que dizer (o oficial mudou depois da edição, ou o formato não pode ser editado). O formulário de edição lembra que a mudança vale só neste computador.
    - Editar abre o formulário do Marco 16 (Nome, Atalho e o editor, com o texto e a formatação do snippet). Diferenças para os pessoais: {{...}} é permitido, e o bloco vars não é alterado. Se a pessoa apagar um {{campo}} que o snippet usa, ou criar um que não existe, o validador recusa, nada é gravado e a tela mostra o motivo. Um oficial replace: abre com cada linha como um parágrafo. Salvar sem formatação e sem mudar o texto não cria ajuste (abrir e salvar sem mexer não muda nada).
    - Remover pede confirmação: "Remover o atalho /x só deste computador? As outras pessoas continuam com ele. Você pode restaurá-lo em Configurações."
    - Snippet editado: etiqueta "Oficial (editado por você)" e botão "Restaurar original". Se estiver desatualizado, o aviso: "O texto oficial mudou depois da sua edição. O seu foi mantido; Restaurar original traz o texto novo."
    - O processo principal acha o snippet pelo id (arquivo e trigger), nunca pelo que a página mandar; passa o html por limparHtml; recusa a edição de um match não editável.
-   - Novos canais IPC, todos por somenteDaJanela: oficial:salvar, oficial:remover, oficial:restaurar (um { arquivo, trigger } ou { todos: true }) e oficial:ajustes (a lista para as Configurações). Depois de cada um, reaplicarAjustes e o aviso biblioteca:mudou.
+   - Novos canais IPC, todos por somenteDaJanela: oficial:ler (o texto do snippet, só quando a pessoa clica em Editar: a lista tem centenas de snippets com textos grandes e não os carrega), oficial:salvar, oficial:remover, oficial:restaurar (um { arquivo, trigger } ou { todos: true }) e oficial:ajustes (a lista para as Configurações). Depois de cada um, reaplicarAjustes e o aviso biblioteca:mudou.
    - A lista da Biblioteca recebe, em cada oficial: editavel, ajustado ("editado" ou nada) e desatualizado. Os removidos não aparecem.
 5. Configurações:
    - sai a opção "Modo administrador" e a frase "ainda não tem efeito". A chave modoAdmin continua aceita em config.json e é ignorada, para não invalidar arquivos que já existem;
@@ -1033,7 +1033,7 @@ Entregas:
    - test/ajustes.test.js: gravação atômica e .bak; arquivo ausente, vazio e inválido (nunca apagado nem sobrescrito); BOM;
    - test/sincronizacao.test.js: o ajuste vale em match\oficial\; o cache continua PURO; uma versão oficial nova mantém o ajuste (e marca "desatualizado" se o texto oficial mudou); um ajuste recusado ou órfão não impede a atualização oficial; mudar só os ajustes regrava (hash); nada é escrito fora de userData;
    - test/biblioteca.test.js: editar e remover pelo id; a página não escolhe arquivo nem caminho; html perigoso é limpo; abrir e salvar sem mexer não cria ajuste; restaurar um e restaurar todos;
-   - test/principal.test.js: a lista de canais inclui os quatro novos; a opção "Modo administrador" saiu do HTML; os ids novos existem e não repetem os proibidos;
+   - test/principal.test.js: a lista de canais inclui os cinco novos; a opção "Modo administrador" saiu do HTML; os ids novos existem e não repetem os proibidos;
    - config: modoAdmin antigo no config.json continua lido sem erro.
 
 Fora do escopo: criar oficiais novos; editar o bloco vars (campos, escolhas, datas) pela interface; enviar os ajustes para as outras pessoas; mudar o oficial de todos pelo programa; publicar (Marco 18).

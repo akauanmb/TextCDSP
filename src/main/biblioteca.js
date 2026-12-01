@@ -21,7 +21,9 @@ const { montarTextoParaCopia } = require('../shared/textoCopia');
 const { podeInserir, MENSAGEM_NAO_INSERIVEL } = require('../shared/inserir');
 const { limparHtml, limparArvore, cortarArvore } = require('../shared/formatacao');
 const { formatarDataHora } = require('../shared/statusSync');
-const { lerFonte } = require('./sincronizacao');
+const { lerFonte, lerEstado } = require('./sincronizacao');
+const { lerAjustes } = require('./ajustes');
+const { lerMatchesOficiais: lerMatchesDoArquivo } = require('../shared/oficiais');
 
 const ARQUIVO_PESSOAL = 'pessoal.yml';
 const CATEGORIA_PESSOAL = 'Pessoal';
@@ -63,6 +65,20 @@ async function montar(caminhos, agora) {
   const textoPessoal = await lerPessoalTexto(caminhos);
   const pessoal = lerPessoais(textoPessoal || '');
 
+  // Ajustes locais (Marco 17): quais snippets oficiais visíveis são edições da pessoa, e o que dá para editar.
+  const ajustes = lerAjustes(caminhos.ajustesOficiais || '').ajustes;
+  const estadoSync = lerEstado(caminhos.estado);
+  const situacao = estadoSync && Array.isArray(estadoSync.ajustes) ? estadoSync.ajustes : [];
+  const matchesPorArquivo = new Map(oficiais.map((f) => [f.nome, lerMatchesDoArquivo(f.conteudo)]));
+  const ajusteVisivel = (arquivo, trigger) => {
+    for (const aj of ajustes) {
+      if (aj.acao !== 'editar' || aj.arquivo !== arquivo || aj.novo.trigger !== trigger) continue;
+      const estado = situacao.find((x) => x.arquivo === aj.arquivo && x.trigger === aj.trigger && x.acao === 'editar');
+      if (!estado || estado.estado === 'aplicado') return { ajuste: aj, desatualizado: Boolean(estado && estado.desatualizado) };
+    }
+    return null;
+  };
+
   const arquivos = [...oficiais];
   if (pessoal.valido && pessoal.matches.length > 0) arquivos.push({ nome: ARQUIVO_PESSOAL, conteudo: textoPessoal });
   const resultado = validarBiblioteca(arquivos);
@@ -74,7 +90,10 @@ async function montar(caminhos, agora) {
     repeticoes.set(chave, n + 1);
     const ehPessoal = s.arquivo === ARQUIVO_PESSOAL;
     const dadosDoArquivo = ehPessoal ? pessoal.matches.find((m) => m.trigger === s.trigger) : null;
-    const editavel = Boolean(dadosDoArquivo && dadosDoArquivo.editavel);
+    const matchOficial = ehPessoal ? null : (matchesPorArquivo.get(s.arquivo) || []).find((m) => m.trigger === s.trigger);
+    const editado = ehPessoal ? null : ajusteVisivel(s.arquivo, s.trigger);
+    // Pessoal: o atalho foi escrito pela janela (replace ou html). Oficial: a saída é um replace ou html de texto.
+    const editavel = ehPessoal ? Boolean(dadosDoArquivo && dadosDoArquivo.editavel) : Boolean(matchOficial && matchOficial.editavel);
     return {
       bruto: s,
       visivel: {
@@ -98,10 +117,15 @@ async function montar(caminhos, agora) {
         formato: s.formato,
         temVariaveis: s.temVariaveis,
         editavel,
+        // Oficiais: o atalho que o oficial tem (diferente do visível se a pessoa o trocou), e se é uma edição da pessoa.
+        triggerOriginal: editado ? editado.ajuste.trigger : s.trigger,
+        ajustado: editado ? 'editado' : null,
+        desatualizado: editado ? editado.desatualizado : false,
         // O texto original só é necessário (e só vai à janela) para preencher o formulário de edição: textoOriginal
         // (replace:) ou htmlOriginal (html:), um dos dois. A janela monta o html no editor sem nunca o usar como html.
-        textoOriginal: editavel ? dadosDoArquivo.texto : null,
-        htmlOriginal: editavel && typeof dadosDoArquivo.html === 'string' ? dadosDoArquivo.html : null,
+        // (Dos oficiais, o texto só vai à janela quando a pessoa pede para editar: canal oficial:ler.)
+        textoOriginal: ehPessoal && editavel ? dadosDoArquivo.texto : null,
+        htmlOriginal: ehPessoal && editavel && typeof dadosDoArquivo.html === 'string' ? dadosDoArquivo.html : null,
       },
     };
   });
@@ -275,6 +299,7 @@ function excluirPessoal(caminhos, { trigger } = {}) {
 }
 
 module.exports = {
+  montarItens: montar,
   ARQUIVO_PESSOAL,
   CATEGORIA_PESSOAL,
   carregarBiblioteca,

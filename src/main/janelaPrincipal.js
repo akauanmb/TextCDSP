@@ -5,6 +5,7 @@
 //
 // Canais IPC (só da própria janela; nada além disso existe):
 //   biblioteca:listar, biblioteca:copiar, biblioteca:inserir, pessoal:salvar, pessoal:excluir, pessoal:abrir-arquivo
+//   oficial:ler, oficial:salvar, oficial:remover, oficial:restaurar, oficial:ajustes   (ajustes locais, Marco 17)
 //   config:ler, config:salvar, fonte:escolher, fonte:testar, sync:estado, sync:agora
 //   atualizacao:analisar, atualizacao:instalar
 //   janela:minimizar-para-icone   (da página para o processo principal)
@@ -15,6 +16,7 @@
 const { BrowserWindow, ipcMain, shell, dialog } = require('electron');
 const areaTransferencia = require('./areaTransferencia');
 const { carregarBiblioteca, prepararCopia, prepararInsercao, salvarPessoal, excluirPessoal } = require('./biblioteca');
+const { lerOficial, salvarOficial, removerOficial, restaurarOficial, listarAjustes } = require('./oficiais');
 const { textoStatusSync } = require('../shared/statusSync');
 
 const LIMITE_PROBLEMAS = 200;
@@ -106,6 +108,44 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, sincro
     }
     return resposta;
   }));
+
+  // ---- Ajustes locais nos snippets oficiais (Marco 17): só neste computador ----
+  // O snippet é achado pelo id, nunca por um caminho vindo da página. Depois de cada alteração, o sincronizador refaz
+  // match\oficial\ com os ajustes (sem consultar a fonte) e a página relê a lista.
+  const reaplicar = () => sincronizador.reaplicarAjustes();
+
+  ipcMain.handle('oficial:ler', somenteDaJanela((pedido) => lerOficial(caminhos, pedido)));
+
+  ipcMain.handle('oficial:salvar', somenteDaJanela(async (entrada) => {
+    const resposta = await salvarOficial(caminhos, entrada, { reaplicar });
+    if (resposta.ok && !resposta.semMudanca) {
+      log.info(`Snippet oficial editado só neste computador: ${resposta.trigger}`);
+      notificarMudanca();
+    } else if (resposta.ok) {
+      notificarMudanca();
+    }
+    return resposta;
+  }));
+
+  ipcMain.handle('oficial:remover', somenteDaJanela(async (pedido) => {
+    const resposta = await removerOficial(caminhos, pedido, { reaplicar });
+    if (resposta.ok) {
+      log.info(`Snippet oficial removido só deste computador: ${resposta.trigger}`);
+      notificarMudanca();
+    }
+    return resposta;
+  }));
+
+  ipcMain.handle('oficial:restaurar', somenteDaJanela(async (pedido) => {
+    const resposta = await restaurarOficial(caminhos, pedido, { reaplicar });
+    if (resposta.ok) {
+      log.info(`Ajustes locais restaurados ao oficial: ${resposta.restaurados}`);
+      notificarMudanca();
+    }
+    return resposta;
+  }));
+
+  ipcMain.handle('oficial:ajustes', somenteDaJanela(() => listarAjustes(caminhos)));
 
   ipcMain.handle('pessoal:abrir-arquivo', somenteDaJanela(async () => {
     const erro = await shell.openPath(caminhos.pessoalYml);

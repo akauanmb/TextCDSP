@@ -20,6 +20,7 @@ Leia este arquivo inteiro antes de qualquer tarefa. Se a tarefa contradisser alg
   - Atalhos começam por um destes caracteres: `/ ; ! # = + - \` (lista única `PREFIXOS_TRIGGER`, em `src/shared/validador.js`).
   - Textos formatados usam `html:` e **só com o que `src/shared/formatacao.js` permite**: as tags `p br b i u s span ol ul li`; o atributo `style`, só no `span` e no `p`; no `span`, os estilos `color` e `background-color` (`#rrggbb`), `font-family` (Arial, Times New Roman, Calibri, Verdana, Courier New) e `font-size` (10, 11, 12, 14, 16 e 18 pt); no `p`, `text-align` (`left`, `center`, `right`, `justify`). O validador recusa o resto (regra `html-nao-permitido`), inclusive no valor das opções (`choice`) de um `html:`, que entra sem escape. Linha em branco é `<p>&nbsp;</p>` (docs/ESPANSO-NOTAS.md, P14). A janela nunca usa `innerHTML` com texto de snippet: monta os elementos um a um e aplica os estilos por `elemento.style`.
   - Os pessoais ficam em `pessoal.yml`. Só o próprio usuário altera esse arquivo, à mão ou pela seção Biblioteca da janela principal (texto simples ou formatado, com a lista de `src/shared/formatacao.js`: sem formatação o atalho é gravado como `replace:`, com formatação como `html:`). A sincronização e as atualizações do app nunca o sobrescrevem.
+  - **Ajustes locais nos oficiais (Marco 17):** qualquer pessoa edita e remove snippets oficiais pela Biblioteca, **só no próprio computador**. Os ajustes ficam em `ajustes-oficiais.json` (userData) e **nunca vão para o GitHub, para a pasta compartilhada nem para outras pessoas; a sincronização e as atualizações nunca os apagam**. O oficial continua puro (`snippets-oficiais/`, o instalador e `cache\ultima-valida\`): a sincronização valida o oficial puro e **depois** aplica os ajustes (`src/shared/oficiais.js`) só no que vai para `match\oficial\`. Um ajuste que não cabe (o oficial mudou, o atalho sumiu, o conjunto ficaria inválido) é ignorado e guardado; ele nunca bloqueia uma atualização oficial. Não existe "modo administrador".
 
 ## Estrutura de pastas
 
@@ -43,6 +44,7 @@ dist/            (gitignored) saída do build
 
 - Dados: `%APPDATA%\TextCDSP\` (`app.getPath('userData')`).
   - `config.json`: configurações.
+  - `ajustes-oficiais.json` (e `.bak`): as edições e remoções que a pessoa fez nos snippets oficiais, só neste computador (Marco 17).
   - `engine\`: cópia do Espanso portable em uso.
   - `cache\ultima-valida\`: última versão válida dos snippets oficiais.
   - `cache\instalador\`: cópia temporária do instalador novo, apagada a cada inicialização.

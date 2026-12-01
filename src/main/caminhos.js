@@ -38,6 +38,10 @@ function criarCaminhos({ empacotado, resourcesPath, appPath, userData }) {
     // Dados do TextCDSP
     dados: userData,
     configJson: path.join(userData, 'config.json'),
+    // Ajustes locais nos snippets oficiais (Marco 17): editados e removidos SÓ neste computador. Nunca sobem para o
+    // GitHub nem para a pasta compartilhada, e a sincronização e as atualizações nunca o apagam.
+    ajustesOficiais: path.join(userData, 'ajustes-oficiais.json'),
+    ajustesOficiaisBak: path.join(userData, 'ajustes-oficiais.json.bak'),
     logs: path.join(userData, 'logs'),
     logApp: path.join(userData, 'logs', 'app.log'),
 

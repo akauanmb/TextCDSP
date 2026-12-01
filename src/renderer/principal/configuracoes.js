@@ -11,7 +11,7 @@
 // em src/main/sincronizacao.js continuam ativos.
 
 (function () {
-  const { api, $, aoEstado } = window.CDSPComum;
+  const { api, $, aoEstado, aoMudarSecao } = window.CDSPComum;
 
   const campos = {
     // [PASTA-COMPARTILHADA-DESATIVADA]
@@ -19,7 +19,6 @@
     intervalo: $('intervalo'),
     iniciarWindows: $('iniciar-windows'),
     minimizarIcone: $('minimizar-icone'),
-    modoAdmin: $('modo-admin'),
   };
   const botoes = {
     // [PASTA-COMPARTILHADA-DESATIVADA]
@@ -169,7 +168,6 @@
     campos.intervalo.value = config.intervaloSyncMin;
     campos.iniciarWindows.checked = Boolean(config.iniciarComWindows);
     campos.minimizarIcone.checked = config.minimizarParaIcone !== false;
-    campos.modoAdmin.checked = Boolean(config.modoAdmin);
   }
 
   /* [PASTA-COMPARTILHADA-DESATIVADA] Botões "Escolher..." e "Testar" da pasta de snippets.
@@ -201,7 +199,6 @@
         intervaloSyncMin: campos.intervalo.value,
         iniciarComWindows: campos.iniciarWindows.checked,
         minimizarParaIcone: campos.minimizarIcone.checked,
-        modoAdmin: campos.modoAdmin.checked,
       });
       if (!resposta.ok) {
         definirMensagem(resposta.erros.join(' '), 'erro');
@@ -238,6 +235,115 @@
 
   botoes.fechar.addEventListener('click', () => window.close());
 
+  // ---- Ajustes nos snippets oficiais (Marco 17): o que a pessoa editou ou removeu, só neste computador ----
+
+  const ROTULO_ESTADO = {
+    aplicado: { editar: 'Editado por você', remover: 'Removido por você' },
+    orfao: 'Este snippet não existe mais no oficial. O ajuste fica guardado, sem efeito.',
+    recusado: 'Não foi possível aplicar este ajuste, e o snippet oficial continua como está.',
+    pendente: 'Aguardando a próxima sincronização.',
+  };
+
+  // Pasta do oficial a partir do nome do arquivo: "Medicamentos/Recursos.yml" -> "Medicamentos / Recursos".
+  const pastaDoArquivo = (arquivo) => String(arquivo).replace(/\.yml$/i, '').split('/').join(' / ');
+
+  function itemDeAjuste(a) {
+    const li = document.createElement('li');
+    li.className = `ajuste ${a.estado}`;
+    const topo = document.createElement('div');
+    topo.className = 'ajuste-topo';
+    const atalho = document.createElement('strong');
+    atalho.className = 'ajuste-atalho';
+    atalho.textContent = a.acao === 'editar' && a.triggerNovo !== a.trigger ? `${a.trigger} → ${a.triggerNovo}` : a.trigger;
+    const pasta = document.createElement('span');
+    pasta.className = 'ajuste-pasta';
+    pasta.textContent = pastaDoArquivo(a.arquivo);
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.textContent = 'Restaurar';
+    botao.addEventListener('click', () =>
+      comOcupado(botao, 'Restaurando...', async () => {
+        const r = await api.restaurarOficial({ arquivo: a.arquivo, trigger: a.trigger });
+        mensagemDeAjustes(r.ok ? 'Snippet restaurado ao oficial.' : r.mensagem || 'Não foi possível restaurar.', r.ok ? '' : 'erro');
+        await carregarAjustes();
+      }),
+    );
+    topo.append(atalho, pasta, botao);
+    const estado = document.createElement('p');
+    estado.className = 'ajuste-estado';
+    const rotulo = ROTULO_ESTADO[a.estado];
+    estado.textContent = typeof rotulo === 'object' ? rotulo[a.acao] : rotulo || a.estado;
+    li.append(topo);
+    if (a.acao === 'editar' && a.labelNovo) {
+      const nome = document.createElement('p');
+      nome.className = 'ajuste-nome';
+      nome.textContent = a.labelNovo;
+      li.append(nome);
+    }
+    li.append(estado);
+    if (a.estado === 'recusado' && a.motivo) {
+      const motivo = document.createElement('p');
+      motivo.className = 'ajuste-motivo';
+      motivo.textContent = a.motivo;
+      li.append(motivo);
+    }
+    if (a.desatualizado) {
+      const aviso = document.createElement('p');
+      aviso.className = 'ajuste-motivo';
+      aviso.textContent = 'O texto oficial mudou depois da sua edição. O seu foi mantido; "Restaurar" traz o texto novo.';
+      li.append(aviso);
+    }
+    return li;
+  }
+
+  function mensagemDeAjustes(texto, tipo) {
+    const caixa = $('ajustes-mensagem');
+    caixa.textContent = texto || '';
+    caixa.className = `ajuda ${tipo || ''}`.trim();
+  }
+
+  async function carregarAjustes() {
+    let r;
+    try {
+      r = await api.listarAjustes();
+    } catch {
+      return;
+    }
+    const lista = r.ajustes || [];
+    const editados = lista.filter((a) => a.acao === 'editar').length;
+    const removidos = lista.filter((a) => a.acao === 'remover').length;
+    $('ajustes-resumo').textContent = lista.length === 0 ? 'Nenhum ajuste: todos os snippets oficiais estão como no original.' : `${editados} editado(s) e ${removidos} removido(s) por você.`;
+    const aviso = $('ajustes-aviso');
+    aviso.hidden = !r.invalido;
+    aviso.textContent = r.invalido ? `${r.mensagem} O arquivo não foi alterado nem apagado; enquanto ele estiver com erro, os ajustes não valem e nenhum novo é guardado.` : '';
+    $('ajustes-lista').replaceChildren(...lista.map(itemDeAjuste));
+    $('restaurar-todos').hidden = lista.length === 0;
+    if (lista.length === 0) $('ajustes-confirmar').hidden = true;
+  }
+
+  $('restaurar-todos').addEventListener('click', () => {
+    $('ajustes-confirmar').hidden = false;
+    $('restaurar-todos-cancelar').focus();
+  });
+  $('restaurar-todos-cancelar').addEventListener('click', () => {
+    $('ajustes-confirmar').hidden = true;
+    $('restaurar-todos').focus();
+  });
+  $('restaurar-todos-confirmar').addEventListener('click', () =>
+    comOcupado($('restaurar-todos-confirmar'), 'Restaurando...', async () => {
+      const r = await api.restaurarOficial({ todos: true });
+      $('ajustes-confirmar').hidden = true;
+      mensagemDeAjustes(r.ok ? 'Todos os snippets oficiais voltaram ao original.' : r.mensagem || 'Não foi possível restaurar.', r.ok ? '' : 'erro');
+      await carregarAjustes();
+    }),
+  );
+
+  // A lista muda quando a pessoa edita, remove ou restaura na Biblioteca (aviso do processo principal) e ao abrir a seção.
+  api.aoMudar(() => carregarAjustes());
+  aoMudarSecao((secao) => {
+    if (secao === 'configuracoes') carregarAjustes();
+  });
+
   // Mantém a "Situação" em dia: principal.js consulta o estado de tempos em tempos e avisa as seções.
   // Durante uma operação desta seção (testar, salvar, sincronizar), a própria operação mostra o resultado.
   aoEstado((estado) => {
@@ -245,4 +351,5 @@
   });
 
   api.lerConfig().then(preencherCampos).catch(() => {});
+  carregarAjustes();
 })();
