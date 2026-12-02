@@ -1,6 +1,6 @@
 'use strict';
 
-// Editar, remover e restaurar snippets oficiais só neste computador (src/main/oficiais.js), com o sincronizador real.
+// Editar, remover e restaurar snippets oficiais só neste computador (src/main/oficiais.js), com o aplicador real.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,9 +9,9 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { criarCaminhos } = require('../src/main/caminhos');
-const { criarSincronizador, lerEstado } = require('../src/main/sincronizacao');
-const { carregarBiblioteca } = require('../src/main/biblioteca');
-const { lerOficial, salvarOficial, removerOficial, restaurarOficial, listarAjustes } = require('../src/main/oficiais');
+const { criarAplicadorDeOficiais, lerEstado } = require('../src/main/aplicacaoOficiais');
+const { carregarBiblioteca, alternarFavorito } = require('../src/main/biblioteca');
+const { lerOficial, salvarOficial, removerOficial, restaurarOficial, listarAjustes, corrigirSimbolosAjustes } = require('../src/main/oficiais');
 const { lerAjustes } = require('../src/main/ajustes');
 const { lerMatchesOficiais } = require('../src/shared/oficiais');
 
@@ -78,15 +78,15 @@ async function ambiente(t) {
   fs.mkdirSync(path.dirname(caminhos.pessoalYml), { recursive: true });
   fs.writeFileSync(caminhos.pessoalYml, yml(bloco('/meu', 'Meu', 'meu texto')));
   const log = { info() {}, aviso() {}, erro() {} };
-  const sincronizador = criarSincronizador({ caminhos, log, obterConfig: () => ({ fonteSnippets: fonte }) });
-  await sincronizador.sincronizar();
-  const deps = { reaplicar: () => sincronizador.reaplicarAjustes() };
+  const aplicador = criarAplicadorDeOficiais({ caminhos, log, obterConfig: () => ({ fonteSnippets: fonte }) });
+  await aplicador.aplicar();
+  const deps = { reaplicar: () => aplicador.reaplicarAjustes() };
   const lista = async () => (await carregarBiblioteca(caminhos)).snippets;
   const achar = async (trigger) => (await lista()).find((s) => s.trigger === trigger);
   const idDe = async (trigger) => (await achar(trigger)).id;
   const lerOficialArquivo = (nome) => fs.readFileSync(path.join(caminhos.oficial, nome), 'utf8');
   const triggersEm = (nome) => lerMatchesOficiais(lerOficialArquivo(nome)).map((m) => m.trigger);
-  return { base, caminhos, fonte, sincronizador, deps, lista, achar, idDe, lerOficialArquivo, triggersEm };
+  return { base, caminhos, fonte, aplicador, deps, lista, achar, idDe, lerOficialArquivo, triggersEm };
 }
 
 // ---------------------------------------------------------------------------
@@ -181,7 +181,7 @@ test('editar sem mudar nada (o mesmo atalho, nome e texto) não cria ajuste; dep
 test('editar: o espaço sem quebra do oficial não conta como mudança (o editor troca por espaço comum)', async (t) => {
   const a = await ambiente(t);
   escrever(a.fonte, { 'Geral.yml': GERAL.replace('texto da contestação', 'texto\u00a0da contestação') });
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   const r = await salvarOficial(a.caminhos, { id: await a.idDe('/cont'), trigger: '/cont', label: 'Contestação', texto: 'texto da contestação' }, a.deps);
   assert.equal(r.semMudanca, true);
 });
@@ -327,7 +327,7 @@ test('listarAjustes: mostra o estado de cada um; um oficial novo que conflita de
   let lista = listarAjustes(a.caminhos).ajustes;
   assert.deepEqual(lista.map((x) => [x.acao, x.trigger, x.triggerNovo, x.estado]), [['editar', '/cont', '/atalhonovo', 'aplicado'], ['remover', '/hoje', null, 'aplicado']]);
   escrever(a.fonte, { 'Novo.yml': yml(bloco('/atalhonovo', 'Do oficial', 'oficial')) });
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   lista = listarAjustes(a.caminhos).ajustes;
   assert.equal(lista[0].estado, 'recusado');
@@ -342,7 +342,7 @@ test('arquivo de ajustes inválido: nenhuma operação grava, a mensagem manda c
   fs.writeFileSync(a.caminhos.ajustesOficiais, '{ quebrado');
   const e = await salvarOficial(a.caminhos, { id: await a.idDe('/cont'), trigger: '/cont', label: 'C', texto: 'x' }, a.deps);
   assert.equal(e.ok, false);
-  assert.match(e.erros.geral, /ajustes-oficiais\.json/);
+  assert.match(e.erros.geral, /suas edições nos snippets oficiais está danificado.*Nada foi alterado\. Avise o responsável/);
   assert.equal((await removerOficial(a.caminhos, { id: await a.idDe('/hoje') }, a.deps)).ok, false);
   assert.equal((await restaurarOficial(a.caminhos, { todos: true }, a.deps)).ok, false);
   assert.equal(fs.readFileSync(a.caminhos.ajustesOficiais, 'utf8'), '{ quebrado');
@@ -361,4 +361,52 @@ test('duas edições ao mesmo tempo não se perdem (uma de cada vez)', async (t)
   ]);
   assert.deepEqual(rs.map((r) => r.ok), [true, true, true]);
   assert.equal(lerAjustes(a.caminhos.ajustesOficiais).ajustes.length, 3);
+});
+
+// ---------------------------------------------------------------------------
+// Aspas e símbolos gravados como "&ldquo;" nas edições dos oficiais: "Corrigir"
+// ---------------------------------------------------------------------------
+
+test('corrigirSimbolosAjustes: conserta a edição gravada com "&ldquo;" como texto, e o oficial em uso passa a ter “', async (t) => {
+  const a = await ambiente(t);
+  // O defeito antigo: o editor guardava o nome do caractere como texto (no html, "&amp;ldquo;").
+  const r = await salvarOficial(a.caminhos, { id: await a.idDe('/hoje'), trigger: '/hoje', label: 'Hoje', html: '<p>o STJ fixou &amp;ldquo;tese&amp;rdquo;</p>' }, a.deps);
+  assert.equal(r.ok, true);
+  assert.equal((await carregarBiblioteca(a.caminhos)).simbolosComDefeito, 1);
+
+  assert.deepEqual(await corrigirSimbolosAjustes(a.caminhos, a.deps), { ok: true, corrigidos: 1 });
+  const ajuste = lerAjustes(a.caminhos.ajustesOficiais).ajustes.find((x) => x.trigger === '/hoje');
+  assert.equal(ajuste.novo.html, '<p>o STJ fixou “tese”</p>');
+  assert.match(a.lerOficialArquivo('Geral.yml'), /o STJ fixou “tese”/);
+  assert.equal((await carregarBiblioteca(a.caminhos)).simbolosComDefeito, 0);
+  // Sem nada a corrigir, não grava de novo.
+  assert.deepEqual(await corrigirSimbolosAjustes(a.caminhos, a.deps), { ok: true, corrigidos: 0 });
+});
+
+// ---------------------------------------------------------------------------
+// Favoritos (Marco 19) com ajustes nos oficiais
+// ---------------------------------------------------------------------------
+
+test('favoritos: o oficial favoritado continua favorito depois de a pessoa trocar o atalho; removido some, restaurado volta', async (t) => {
+  const a = await ambiente(t);
+  assert.equal((await alternarFavorito(a.caminhos, { id: await a.idDe('/cont') })).favorito, true);
+
+  // trocar o atalho do oficial pela Biblioteca (ajuste local)
+  const r = await salvarOficial(a.caminhos, { id: await a.idDe('/cont'), trigger: '/contestar', label: 'Contestação', texto: 'texto da contestação' }, a.deps);
+  assert.equal(r.ok, true);
+  let lista = await carregarBiblioteca(a.caminhos);
+  assert.equal(lista.snippets.find((s) => s.trigger === '/contestar').favorito, true);
+  assert.equal(lista.favoritos.length, 1);
+
+  // remover só deste computador: some dos favoritos, mas fica guardado
+  assert.equal((await removerOficial(a.caminhos, { id: await a.idDe('/contestar') }, a.deps)).ok, true);
+  lista = await carregarBiblioteca(a.caminhos);
+  assert.deepEqual(lista.favoritos, []);
+  assert.equal(JSON.parse(fs.readFileSync(a.caminhos.favoritos, 'utf8')).favoritos.length, 1);
+
+  // restaurar: volta, e continua favorito
+  assert.equal((await restaurarOficial(a.caminhos, { arquivo: 'Geral.yml', trigger: '/cont' }, a.deps)).ok, true);
+  lista = await carregarBiblioteca(a.caminhos);
+  assert.equal(lista.snippets.find((s) => s.trigger === '/cont').favorito, true);
+  assert.equal(lista.favoritos.length, 1);
 });

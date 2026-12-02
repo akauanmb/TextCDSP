@@ -1099,6 +1099,74 @@ Commit: "Marco 18: publicação pelo GitHub Releases"
 
 ---
 
+## Marcos 19 e 20: favoritos e painel rápido
+
+### Decisões já tomadas (02/12/2026)
+
+1. Um favorito é um atalho visual para o MESMO snippet, nunca uma cópia gravada: uma cópia criaria um segundo snippet com o mesmo atalho, e o validador recusaria o conjunto (trigger-duplicado). O snippet aparece nos Favoritos e na pasta de origem.
+2. Favoritos valem para oficiais e pessoais, só neste computador (como os ajustes do Marco 17), e ficam na ordem em que foram favoritados.
+3. Três estados: ícone ⇄ painel rápido ⇄ janela completa. O clique no ícone abre o painel rápido; a janela completa abre pelo botão do painel e pelo menu do botão direito do ícone.
+4. No painel, favoritos (recolhidos por padrão, expansíveis) ficam ACIMA do campo de busca. Favoritos e resultados mostram no máximo 5 itens por vez, com rolagem dentro da área: o painel nunca cresce além disso.
+5. Atalho de teclado global para abrir o painel: fora destes marcos (docs/PENDENCIAS.md).
+
+---
+
+## Marco 19: favoritos
+
+````text
+Leia o CLAUDE.md, o docs/PLANO.md ("Marcos 19 e 20: decisões já tomadas"), src/shared/arvore.js, src/main/biblioteca.js, src/main/ajustes.js e src/renderer/principal/biblioteca.js. Execute o MARCO 19.
+
+Objetivo: a pessoa marca snippets como favoritos; eles aparecem numa pasta "Favoritos", no topo da Biblioteca, e continuam na pasta de origem.
+
+Entregas:
+1. src/shared/favoritos.js (puro, com teste): a chave de um snippet ({ arquivo, trigger ORIGINAL }: para um oficial editado pela pessoa, o atalho do oficial; para um pessoal, o atalho dele); ler e validar a lista; favoritar e desfavoritar (sem repetir); trocar o atalho de um pessoal renomeado; cruzar a lista com os snippets visíveis, na ordem em que foram favoritados (os que não existem mais ficam guardados, sem aparecer, e voltam se o snippet voltar).
+2. src/main/favoritos.js: favoritos.json em userData ({ "versao": 1, "favoritos": [ { "arquivo", "trigger" } ] }), gravação atômica e .bak, uma operação por vez. Ausente = nenhum favorito. Inválido = nenhum favorito, aviso no log, e o arquivo nunca é apagado nem sobrescrito por leitura.
+3. Biblioteca (processo principal): cada snippet traz favorito: true/false; a lista traz a ordem dos favoritos. Renomear um atalho pessoal leva o favorito junto; excluir um pessoal tira o favorito.
+4. Canal novo favoritos:alternar ({ id }), por somenteDaJanela, e o preload. O processo principal acha o snippet pelo id.
+5. Árvore (src/shared/arvore.js): pasta "Favoritos" no topo (escondida se vazia). Cada item é uma segunda folha do mesmo snippet, com chave própria, para a seleção e as setas não confundirem as duas aparições.
+6. Janela: botão "☆ Favoritar" / "★ Remover dos favoritos" no painel do snippet, Ctrl+D faz o mesmo, ★ nos resultados da busca, e a mensagem de confirmação.
+7. Documentos: CLAUDE.md (favoritos.json em "Caminhos na máquina do usuário") e docs/INSTALACAO.md.
+
+Testes: favorito nos dois lugares sem nada a mais nos arquivos do Espanso; ordem de favoritar; continua depois de editar o oficial e de renomear o pessoal; sai ao excluir o pessoal; órfão some e volta; arquivo inválido é ignorado e não é apagado; o canal novo na lista de canais; a árvore com as duas folhas e chaves distintas.
+
+Critérios de aceite:
+- npm test passa.
+- Favoritar um oficial e um pessoal: aparecem em Favoritos e na pasta de origem; fechar e abrir o programa mantém; desfavoritar tira só dos Favoritos.
+- Editar o atalho de um oficial favoritado e renomear um pessoal favoritado: continuam nos Favoritos.
+- match list -t do Espanso traz o mesmo número de atalhos antes e depois de favoritar.
+
+Commit: "Marco 19: favoritos"
+````
+
+---
+
+## Marco 20: painel rápido (entre o ícone e a janela completa)
+
+````text
+Leia o CLAUDE.md, o docs/PLANO.md ("Marcos 19 e 20: decisões já tomadas"), docs/WINDOWS-NOTAS.md (W1), src/main/iconeFlutuante.js, src/main/inserir.js e src/shared/posicaoIcone.js. Execute o MARCO 20. O Marco 19 precisa estar concluído.
+
+Objetivo: um clique no ícone abre um painel pequeno, preso ao ícone, com os favoritos (recolhidos, expansíveis) e uma busca, para inserir ou copiar um snippet sem abrir a janela completa.
+
+Entregas:
+1. Verificação primeiro (docs/WINDOWS-NOTAS.md, W6): um painel sem moldura que toma o foco para a busca precisa, ao inserir, devolver o foco ao programa anterior antes do Ctrl+V. Testar esconder e minimizar no Bloco de Notas e no Google Docs; usar o que funcionar.
+2. src/main/painelRapido.js: janela sem moldura (cerca de 360x440), fora da barra de tarefas, sempre por cima, com as regras de segurança das outras janelas; posicionada junto do ícone e dentro da área de trabalho (posicaoIcone.js).
+3. Canais e preload próprios: rapido:listar (lista enxuta: id, atalho, nome, começo do texto, favorito, podeInserir), rapido:inserir, rapido:copiar (o texto é montado no processo principal), rapido:abrir-completo, rapido:fechar e rapido:favoritos-expandido.
+4. Página src/renderer/rapido/: favoritos recolhidos por padrão, com seta para expandir (o estado fica em config.json, chave favoritosExpandidos); campo de busca com o cursor; resultados. Favoritos e resultados: no máximo 5 visíveis, com rolagem. Setas, Enter (insere se podeInserir, senão copia e avisa "Copiado: cole com Ctrl+V"), Esc fecha. Botões Inserir e Copiar em cada linha; "Abrir TextCDSP completo" no rodapé. Monta tudo elemento a elemento (nunca innerHTML).
+5. Ícone: clique abre o painel; menu do botão direito com "Busca rápida", "Abrir TextCDSP" e "Esconder ícone".
+6. Documentos: docs/INSTALACAO.md e CLAUDE.md (a janela nova).
+
+Testes: lista enxuta; limite de 5 visíveis; Enter insere ou copia conforme podeInserir; canais do painel; posição junto do ícone com dois monitores e no canto da tela.
+
+Critérios de aceite:
+- npm test passa.
+- Com o cursor no Google Docs: clicar no ícone, buscar, Enter: o texto entra no Docs, no lugar do cursor (o usuário confirma). O mesmo no Bloco de Notas e no Word.
+- Favoritos recolhidos ao abrir pela primeira vez; expandir, fechar e abrir: continuam expandidos.
+
+Commit: "Marco 20: painel rápido"
+````
+
+---
+
 ## Trilha C: conteúdo (em paralelo, a partir do Marco 2)
 
 Use para transformar os textos reais da CDSP em snippets. Pode ser feito com o Sonnet ou com o Opus. Repita por lote de textos.

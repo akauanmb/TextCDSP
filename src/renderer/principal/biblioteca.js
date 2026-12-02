@@ -6,7 +6,7 @@
 (function () {
   const { api, $, el, irParaSecao, secaoAtiva } = window.CDSPComum;
   const { filtrarSnippets } = window.CDSPBusca;
-  const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, caminhoDoSnippet, SEPARADOR } = window.CDSPArvore;
+  const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, caminhoDoSnippet, NOME_FAVORITOS, SEPARADOR } = window.CDSPArvore;
   const { podeInserir, MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { criarEditor } = window.CDSPEditor;
   const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, PROPRIEDADES_PARAGRAFO, normalizarCor, normalizarAlinhamento, normalizarFonte, normalizarTamanho } = window.CDSPFormatacao;
@@ -60,7 +60,7 @@
     return pai;
   }
 
-  let dados = { snippets: [], erroPessoal: null, atualizadoEmTexto: null, prefixosTrigger: [], exemploAtalho: '' };
+  let dados = { snippets: [], favoritos: [], erroPessoal: null, atualizadoEmTexto: null, prefixosTrigger: [], exemploAtalho: '' };
 
   // Ajuda do campo Atalho. A lista de caracteres vem do processo principal (validador.js), que é a única fonte dela.
   function ajudaDoAtalho() {
@@ -119,7 +119,8 @@
     if (no.tipo === 'snippet') {
       const s = no.snippet;
       return el('li', { ...comum, classe: `n${nivel}` },
-        el('span', { classe: 'item-trigger', texto: s.trigger }),
+        el('span', { classe: 'item-trigger' }, s.trigger,
+          s.favorito ? el('span', { classe: 'item-favorito', title: 'Favorito', 'aria-label': 'Favorito', texto: '★' }) : null),
         el('span', { classe: 'item-nome', texto: s.label }),
         modoBusca ? el('span', { classe: 'item-categoria', texto: caminhoDoSnippet(s) }) : null);
     }
@@ -152,6 +153,25 @@
     const faixa = $('faixa-arquivo');
     faixa.hidden = !dados.erroPessoal;
     $('faixa-arquivo-texto').textContent = dados.erroPessoal ? dados.erroPessoal.mensagem : '';
+    // Aspas e símbolos gravados como "&ldquo;" (defeito antigo ao colar): a pessoa decide corrigir.
+    const n = dados.simbolosComDefeito || 0;
+    $('faixa-simbolos').hidden = n === 0;
+    $('faixa-simbolos-texto').textContent = n === 0 ? '' : `${n === 1 ? 'Um atalho seu tem' : `${n} atalhos seus têm`} aspas ou símbolos com defeito (aparece "&ldquo;" no lugar de “). Clique em Corrigir para consertar.`;
+  }
+
+  async function corrigirSimbolos() {
+    const botao = $('faixa-simbolos-corrigir');
+    botao.disabled = true;
+    try {
+      const r = await api.corrigirSimbolos();
+      if (r.ok) definirMensagem(r.corrigidos === 1 ? 'Um atalho foi corrigido.' : `${r.corrigidos} atalhos foram corrigidos.`, '');
+      else definirMensagem(r.mensagem || 'Não foi possível corrigir os atalhos.', 'erro');
+      await recarregar();
+    } catch {
+      definirMensagem('Não foi possível corrigir os atalhos. Tente de novo.', 'erro');
+    } finally {
+      botao.disabled = false;
+    }
   }
 
   // Monta as linhas visíveis: a árvore (só o que está aberto) ou, com texto na busca, os resultados em lista plana.
@@ -169,13 +189,14 @@
   }
 
   // Marca um snippet (ou nenhum). Trocar de snippet apaga a mensagem e a confirmação de exclusão do anterior.
-  function marcarSnippet(id) {
+  // `chave`: a linha marcada. Um favorito aparece em duas linhas (Favoritos e a pasta de origem), com o mesmo id.
+  function marcarSnippet(id, chave) {
     if (id !== selecionadoId) {
       confirmandoExclusao = false;
       definirMensagem('');
     }
     selecionadoId = id;
-    cursor = id ? chaveDoSnippet(id) : null;
+    cursor = id ? chave || chaveDoSnippet(id) : null;
   }
 
   // Relê as linhas e acerta a marcação. Na busca, mantém o snippet marcado se ele ainda for um resultado;
@@ -187,6 +208,8 @@
     if (modoBusca) {
       if (visivel(chaveDoSelecionado)) cursor = chaveDoSelecionado;
       else marcarSnippet(linhas.length > 0 ? linhas[0].no.snippet.id : null);
+    } else if (selecionadoId && cursor && visivel(cursor)) {
+      // O cursor continua onde estava (a linha do favorito ou a da pasta de origem).
     } else if (chaveDoSelecionado && visivel(chaveDoSelecionado)) {
       cursor = chaveDoSelecionado;
     } else if (cursor && !visivel(cursor)) {
@@ -209,8 +232,8 @@
     const linha = linhas.find((l) => l.chave === chave);
     if (!linha) return;
     if (linha.no.tipo === 'snippet') {
-      if (linha.no.snippet.id === selecionadoId && !formulario) return;
-      marcarSnippet(linha.no.snippet.id);
+      if (linha.no.snippet.id === selecionadoId && chave === cursor && !formulario) return;
+      marcarSnippet(linha.no.snippet.id, chave);
     } else {
       marcarSnippet(null);
       cursor = chave;
@@ -310,6 +333,13 @@
       }, 'Inserir'),
       el('button', { id: 'copiar-atalho', type: 'button', aoClicar: () => copiar('atalho') }, 'Copiar atalho'),
       el('button', { id: 'copiar-texto', type: 'button', aoClicar: () => copiar('texto') }, 'Copiar texto'),
+      el('button', {
+        id: 'favoritar',
+        type: 'button',
+        'aria-pressed': s.favorito ? 'true' : 'false',
+        title: 'Ctrl+D',
+        aoClicar: alternarFavoritoSelecionado,
+      }, s.favorito ? '★ Remover dos favoritos' : '☆ Favoritar'),
     ];
     if (ehPessoal && s.editavel) {
       acoes.push(
@@ -371,10 +401,11 @@
 
   // Resumo de uma pasta ou arquivo da árvore.
   function renderResumoDoNo(no) {
-    const onde = no.pessoal ? 'Pessoal' : no.caminho.split('/').join(SEPARADOR);
+    const onde = no.pessoal ? 'Pessoal' : no.favoritos ? NOME_FAVORITOS : no.caminho.split('/').join(SEPARADOR);
     mostrarNoPainel(
       el('h2', { texto: no.nome }),
       el('p', { id: 'caminho-no', classe: 'caminho', texto: `${no.tipo === 'pasta' ? 'Pasta' : 'Arquivo'}: ${onde}` }),
+      no.favoritos ? el('p', { classe: 'dica', texto: 'Os seus favoritos, na ordem em que foram marcados. Cada um continua também na pasta de origem. Para tirar um, abra-o e clique em "Remover dos favoritos" (ou Ctrl+D).' }) : null,
       el('p', { classe: 'dica', texto: `${no.total} ${no.total === 1 ? 'snippet' : 'snippets'}. Enter, ou as setas para a direita e para a esquerda, abrem e fecham.` }),
     );
   }
@@ -415,7 +446,24 @@
         await recarregar();
       }
     } catch {
-      definirMensagem('Não foi possível inserir.', 'erro');
+      definirMensagem('Não foi possível inserir o texto. Tente "Copiar texto" e cole com Ctrl+V.', 'erro');
+    }
+  }
+
+  // Favoritos (Marco 19): marca ou desmarca o snippet. Ele continua na pasta de origem; nada muda no Espanso.
+  async function alternarFavoritoSelecionado() {
+    const s = selecionado();
+    if (!s) return;
+    try {
+      const r = await api.alternarFavorito({ id: s.id });
+      if (!r.ok) {
+        definirMensagem(r.mensagem || 'Não foi possível mudar os favoritos.', 'erro');
+        return;
+      }
+      definirMensagem(r.favorito ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.', '');
+      await recarregar();
+    } catch {
+      definirMensagem('Não foi possível mudar os favoritos. Tente de novo.', 'erro');
     }
   }
 
@@ -431,7 +479,7 @@
         await recarregar();
       }
     } catch {
-      definirMensagem('Não foi possível copiar.', 'erro');
+      definirMensagem('Não foi possível copiar. Tente de novo.', 'erro');
     }
   }
 
@@ -495,7 +543,7 @@
     try {
       r = await api.removerOficial({ id: s.id });
     } catch {
-      r = { ok: false, mensagem: 'Não foi possível remover o snippet.' };
+      r = { ok: false, mensagem: 'Não foi possível remover o snippet. Ele continua como estava.' };
     }
     confirmandoExclusao = false;
     if (r.ok) {
@@ -504,7 +552,7 @@
       definirMensagem('Snippet removido só deste computador. Para trazê-lo de volta: Configurações, "Ajustes nos snippets oficiais".', '');
     } else {
       renderPainel();
-      definirMensagem(r.mensagem || 'Não foi possível remover o snippet.', 'erro');
+      definirMensagem(r.mensagem || 'Não foi possível remover o snippet. Ele continua como estava.', 'erro');
     }
   }
 
@@ -663,7 +711,7 @@
   async function recarregar({ selecionarTrigger, origem = 'pessoal' } = {}) {
     const anterior = selecionado();
     dados = await api.listar();
-    arvore = montarArvore(dados.snippets);
+    arvore = montarArvore(dados.snippets, dados.favoritos || []);
     if (selecionarTrigger) {
       const novo = dados.snippets.find((s) => s.origem === origem && s.trigger === selecionarTrigger);
       if (novo) {
@@ -725,6 +773,10 @@
       // Com o foco na caixa de busca (vazia), as setas laterais também abrem e fecham as pastas.
       evento.preventDefault();
       abrirOuFechar(evento.key === 'ArrowRight' ? 'direita' : 'esquerda');
+    } else if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'd') {
+      // Ctrl+D favorita ou desfavorita o snippet marcado (Marco 19).
+      evento.preventDefault();
+      if (selecionado()) alternarFavoritoSelecionado();
     } else if (evento.key === 'Enter' && (evento.ctrlKey || evento.metaKey)) {
       // Ctrl+Enter insere o snippet marcado; o Enter sozinho continua copiando o texto.
       evento.preventDefault();
@@ -742,6 +794,7 @@
   $('busca').addEventListener('input', aoMudarBusca);
   $('novo').addEventListener('click', abrirNovo);
   $('faixa-arquivo-abrir').addEventListener('click', abrirArquivo);
+  $('faixa-simbolos-corrigir').addEventListener('click', () => corrigirSimbolos());
   api.aoMudar(() => {
     recarregar().catch(() => {});
   });

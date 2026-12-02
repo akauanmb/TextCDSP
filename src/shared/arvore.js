@@ -22,6 +22,10 @@
   // Caminho interno da pasta Pessoal. Não é um nome de pasta possível: ela nunca se confunde com uma pasta
   // oficial que tenha o mesmo nome.
   const CAMINHO_PESSOAL = ':pessoal';
+  // Pasta "Favoritos" (Marco 19), no topo. Cada item dela é uma SEGUNDA folha do mesmo snippet, com caminho próprio
+  // (":favoritos/<id>"), para a seleção e as setas não confundirem as duas aparições.
+  const NOME_FAVORITOS = 'Favoritos';
+  const CAMINHO_FAVORITOS = ':favoritos';
 
   const comparar = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const ultimoNome = (caminho) => caminho.slice(caminho.lastIndexOf('/') + 1);
@@ -52,9 +56,10 @@
 
   /**
    * @param {object[]} snippets
-   * @returns {object[]} nós do primeiro nível: pastas, depois arquivos da raiz, e a pasta "Pessoal" por último
+   * @param {string[]} [idsFavoritos]  ids dos favoritos, na ordem em que foram favoritados
+   * @returns {object[]} nós do primeiro nível: "Favoritos" (se houver), pastas, arquivos da raiz e "Pessoal" por último
    */
-  function montarArvore(snippets) {
+  function montarArvore(snippets, idsFavoritos = []) {
     const topo = { filhos: [] };
     const pastas = new Map(); // caminho da pasta -> nó
     const arquivos = new Map(); // categoria -> nó
@@ -91,6 +96,13 @@
       ordenarEContar(pessoal);
       nos.push(pessoal);
     }
+    // Favoritos: na ordem em que foram favoritados (sem reordenar), escondida quando vazia.
+    const porId = new Map((snippets || []).map((s) => [s.id, s]));
+    const favoritos = (idsFavoritos || []).filter((id) => porId.has(id))
+      .map((id) => ({ ...folha(porId.get(id)), caminho: `${CAMINHO_FAVORITOS}/${id}`, favorito: true }));
+    if (favoritos.length > 0) {
+      nos.unshift({ tipo: 'pasta', nome: NOME_FAVORITOS, caminho: CAMINHO_FAVORITOS, favoritos: true, filhos: favoritos, total: favoritos.length });
+    }
     return nos;
   }
 
@@ -115,12 +127,16 @@
     return linhas;
   }
 
-  /** Chaves das pastas e arquivos que contêm o snippet (para abri-los ao mostrar o snippet escolhido). */
+  /**
+   * Chaves das pastas e arquivos que contêm o snippet (para abri-los ao mostrar o snippet escolhido). Sempre a pasta de
+   * ORIGEM: a pasta "Favoritos" não entra (o snippet também está lá, mas o lugar dele é a pasta de origem).
+   */
   function chavesDosAncestrais(nos, idDoSnippet) {
     let achado = null;
     (function procurar(lista, caminho) {
       for (const no of lista) {
         if (achado) return;
+        if (no.favoritos) continue;
         if (no.tipo === 'snippet') {
           if (no.caminho === idDoSnippet) achado = caminho;
         } else {
@@ -131,5 +147,5 @@
     return achado || [];
   }
 
-  return { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, caminhoDoSnippet, NOME_PESSOAL, SEPARADOR };
+  return { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, caminhoDoSnippet, NOME_PESSOAL, NOME_FAVORITOS, SEPARADOR };
 });

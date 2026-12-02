@@ -98,9 +98,6 @@ code { padding: 1px 4px; background: var(--fundo); border-radius: 3px; font-fami
 .menu-rodape { margin-top: auto; display: grid; gap: 8px; }
 .menu-rodape button { width: 100%; background: transparent; border-color: rgba(255, 255, 255, 0.5); color: #fff; }
 .menu-rodape button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
-.status-menu { margin: 0; padding: 0 4px; font-size: 12px; line-height: 1.35; color: #d6e4f0; overflow-wrap: anywhere; }
-.status-menu.erro-na-fonte { color: #ffc9c9; }
-.status-menu.offline { color: #ffe3a3; }
 
 .conteudo { flex: 1; min-width: 0; height: 100%; }
 .secao { height: 100%; display: flex; flex-direction: column; min-height: 0; }
@@ -141,6 +138,7 @@ code { padding: 1px 4px; background: var(--fundo); border-radius: 3px; font-fami
 #lista li:hover { background: var(--fundo); }
 #lista li[aria-selected="true"] { background: var(--azul-claro); box-shadow: inset 3px 0 0 var(--azul); }
 .item-trigger { display: block; font-family: var(--mono); font-weight: 600; }
+.item-favorito { margin-left: 6px; color: #c58a00; font-family: inherit; }
 .item-nome { display: block; overflow-wrap: anywhere; }
 .item-categoria { display: block; color: var(--suave); font-size: 12px; }
 
@@ -240,8 +238,6 @@ pre.texto {
 
 .linha { display: flex; gap: 8px; align-items: center; }
 .linha input[type="text"] { flex: 1; min-width: 0; width: auto; }
-.campo-linha { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-.campo-linha input[type="number"] { width: 72px; }
 .opcao { display: block; margin: 4px 0; }
 
 .acoes-config { display: flex; gap: 8px; align-items: center; margin: 0 0 14px; }

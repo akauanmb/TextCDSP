@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { criarCaminhos } = require('../src/main/caminhos');
 const { PESSOAL_INICIAL } = require('../src/main/motor');
-const { carregarBiblioteca, prepararCopia, salvarPessoal, excluirPessoal } = require('../src/main/biblioteca');
+const { carregarBiblioteca, prepararCopia, salvarPessoal, excluirPessoal, corrigirSimbolosPessoais, alternarFavorito } = require('../src/main/biblioteca');
 const { lerPessoais } = require('../src/shared/pessoais');
 const { filtrarSnippets } = require('../src/shared/busca');
 
@@ -160,7 +160,7 @@ test('pessoal.yml com erro: a lista dos oficiais continua e o erro vem com a lin
   const r = await carregarBiblioteca(a.caminhos);
   assert.deepEqual(r.snippets.map((s) => s.trigger), ['/cont']);
   assert.equal(typeof r.erroPessoal.linha, 'number');
-  assert.match(r.erroPessoal.mensagem, /Seu arquivo de atalhos pessoais tem um erro na linha \d+/);
+  assert.match(r.erroPessoal.mensagem, /O seu arquivo de atalhos pessoais tem um erro perto da linha \d+ e, por isso, os seus atalhos pessoais não estão funcionando/);
 });
 
 // ---------------------------------------------------------------------------
@@ -201,7 +201,7 @@ test('Marco 9: "@ola" é recusado, sem virar "/@ola", e a mensagem cita os carac
   const a = ambiente(t);
   const r = await salvarPessoal(a.caminhos, entrada({ trigger: '@ola' }));
   assert.equal(r.ok, false);
-  assert.match(r.erros.trigger, /comece com um destes caracteres: \/ ; ! # = \+/);
+  assert.match(r.erros.trigger, /precisa começar com \/ ; ! # = \+/);
   assert.equal(a.lerPessoal(), PESSOAL_INICIAL); // nada foi gravado
 });
 
@@ -292,7 +292,7 @@ test('pessoal.yml com erro de sintaxe: não grava e devolve a linha', async (t) 
   const r = await salvarPessoal(a.caminhos, entrada());
   assert.equal(r.ok, false);
   assert.equal(typeof r.arquivoInvalido.linha, 'number');
-  assert.match(r.arquivoInvalido.mensagem, /Seu arquivo de atalhos pessoais tem um erro na linha \d+/);
+  assert.match(r.arquivoInvalido.mensagem, /O seu arquivo de atalhos pessoais tem um erro perto da linha \d+ e, por isso, os seus atalhos pessoais não estão funcionando/);
   assert.equal(a.lerPessoal(), quebrado);
   assert.equal(fs.existsSync(a.caminhos.pessoalBak), false);
   const excluir = await excluirPessoal(a.caminhos, { trigger: '/a1' });
@@ -641,4 +641,94 @@ test('Marco 16: html sem texto não grava nada', async (t) => {
   assert.equal(r.ok, false);
   assert.ok(r.erros.texto);
   assert.equal(a.lerPessoal(), PESSOAL_INICIAL);
+});
+
+// ---------------------------------------------------------------------------
+// Aspas e símbolos gravados como "&ldquo;" (relato de 01/12/2026): contar e "Corrigir"
+// ---------------------------------------------------------------------------
+
+test('carregarBiblioteca conta os atalhos pessoais com "&ldquo;" gravado como texto; "Corrigir" os conserta e guarda o .bak', async (t) => {
+  const pessoal = [
+    'matches:',
+    '  - trigger: "/tese"',
+    '    label: "Tese"',
+    '    html: "<p>o STJ fixou &amp;ldquo;precedente obrigatório&amp;rdquo;</p>"',
+    '  - trigger: "/simples"',
+    '    label: "Simples"',
+    '    replace: "&sect; 1&ordm; do art. 537"',
+    '  - trigger: "/certo"',
+    '    label: "Certo"',
+    '    html: "<p>“certo” e Fulano &amp; Cia</p>"',
+    '',
+  ].join('\n');
+  const a = ambiente(t, { pessoal });
+  assert.equal((await carregarBiblioteca(a.caminhos, { agora: hoje })).simbolosComDefeito, 2);
+
+  const r = await corrigirSimbolosPessoais(a.caminhos);
+  assert.deepEqual(r, { ok: true, corrigidos: 2 });
+  const lidos = lerPessoais(a.lerPessoal()).matches;
+  assert.equal(lidos.find((m) => m.trigger === '/tese').html, '<p>o STJ fixou “precedente obrigatório”</p>');
+  assert.equal(lidos.find((m) => m.trigger === '/simples').texto, '§ 1º do art. 537');
+  assert.equal(lidos.find((m) => m.trigger === '/certo').html, '<p>“certo” e Fulano &amp; Cia</p>', 'o que estava certo não muda');
+  assert.equal(fs.readFileSync(a.caminhos.pessoalBak, 'utf8'), pessoal, 'o arquivo anterior fica no .bak');
+  assert.equal((await carregarBiblioteca(a.caminhos, { agora: hoje })).simbolosComDefeito, 0);
+});
+
+test('"Corrigir" sem nada a corrigir não grava o arquivo', async (t) => {
+  const a = ambiente(t, { pessoal: yml(bloco('/ola', 'Saudação', 'Olá')) });
+  assert.deepEqual(await corrigirSimbolosPessoais(a.caminhos), { ok: true, corrigidos: 0 });
+  assert.equal(fs.existsSync(a.caminhos.pessoalBak), false);
+});
+
+// ---------------------------------------------------------------------------
+// Favoritos (Marco 19)
+// ---------------------------------------------------------------------------
+
+test('favoritar: o snippet fica marcado, aparece na ordem de favoritar, e os arquivos do Espanso NÃO mudam', async (t) => {
+  const a = ambiente(t, { oficiais: { 'Aline.yml': yml(bloco('/zeta'), bloco('/alfa')) }, pessoal: yml(bloco('/ola', 'Saudação', 'Olá')) });
+  const oficialAntes = fs.readFileSync(path.join(a.caminhos.oficial, 'Aline.yml'), 'utf8');
+  const pessoalAntes = a.lerPessoal();
+  const id = async (trigger) => (await carregarBiblioteca(a.caminhos, { agora: hoje })).snippets.find((s) => s.trigger === trigger).id;
+
+  assert.deepEqual(await alternarFavorito(a.caminhos, { id: await id('/zeta') }), { ok: true, favorito: true, trigger: '/zeta' });
+  await alternarFavorito(a.caminhos, { id: await id('/ola') });
+  const r = await carregarBiblioteca(a.caminhos, { agora: hoje });
+  assert.deepEqual(r.favoritos.map((i) => r.snippets.find((s) => s.id === i).trigger), ['/zeta', '/ola'], 'ordem de favoritar');
+  assert.deepEqual(r.snippets.filter((s) => s.favorito).map((s) => s.trigger).sort(), ['/ola', '/zeta']);
+  assert.equal(r.snippets.length, 3, 'nenhuma cópia: os mesmos 3 snippets');
+  assert.equal(fs.readFileSync(path.join(a.caminhos.oficial, 'Aline.yml'), 'utf8'), oficialAntes);
+  assert.equal(a.lerPessoal(), pessoalAntes);
+
+  // desfavoritar tira só dos favoritos
+  assert.equal((await alternarFavorito(a.caminhos, { id: await id('/zeta') })).favorito, false);
+  const depois = await carregarBiblioteca(a.caminhos, { agora: hoje });
+  assert.deepEqual(depois.favoritos.length, 1);
+  assert.ok(depois.snippets.some((s) => s.trigger === '/zeta'));
+});
+
+test('favoritos: renomear o atalho pessoal leva o favorito junto; excluir o pessoal tira o favorito', async (t) => {
+  const a = ambiente(t, { pessoal: yml(bloco('/ola', 'Saudação', 'Olá')) });
+  const lista = async () => carregarBiblioteca(a.caminhos, { agora: hoje });
+  await alternarFavorito(a.caminhos, { id: (await lista()).snippets[0].id });
+
+  const r = await salvarPessoal(a.caminhos, { operacao: 'editar', triggerOriginal: '/ola', trigger: '/oi', label: 'Saudação', texto: 'Olá' });
+  assert.equal(r.ok, true);
+  let l = await lista();
+  assert.equal(l.snippets.find((s) => s.trigger === '/oi').favorito, true);
+  assert.equal(l.favoritos.length, 1);
+
+  await excluirPessoal(a.caminhos, { trigger: '/oi' });
+  l = await lista();
+  assert.deepEqual(l.favoritos, []);
+  assert.deepEqual(JSON.parse(fs.readFileSync(a.caminhos.favoritos, 'utf8')).favoritos, []);
+});
+
+test('favoritos: arquivo de favoritos danificado não impede salvar um atalho e não é apagado', async (t) => {
+  const a = ambiente(t, { pessoal: yml(bloco('/ola', 'Saudação', 'Olá')) });
+  fs.writeFileSync(a.caminhos.favoritos, '{ quebrado');
+  const r = await alternarFavorito(a.caminhos, { id: (await carregarBiblioteca(a.caminhos, { agora: hoje })).snippets[0].id });
+  assert.equal(r.ok, false);
+  assert.match(r.mensagem, /danificado/);
+  assert.equal((await salvarPessoal(a.caminhos, { operacao: 'editar', triggerOriginal: '/ola', trigger: '/oi', label: 'S', texto: 'x' })).ok, true);
+  assert.equal(fs.readFileSync(a.caminhos.favoritos, 'utf8'), '{ quebrado');
 });

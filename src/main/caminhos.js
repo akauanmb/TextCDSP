@@ -39,13 +39,16 @@ function criarCaminhos({ empacotado, resourcesPath, appPath, userData }) {
     dados: userData,
     configJson: path.join(userData, 'config.json'),
     // Ajustes locais nos snippets oficiais (Marco 17): editados e removidos SÓ neste computador. Nunca sobem para o
-    // GitHub nem para a pasta compartilhada, e a sincronização e as atualizações nunca o apagam.
+    // GitHub nem para a pasta compartilhada, e a aplicação dos oficiais e as atualizações nunca o apagam.
     ajustesOficiais: path.join(userData, 'ajustes-oficiais.json'),
     ajustesOficiaisBak: path.join(userData, 'ajustes-oficiais.json.bak'),
+    // Favoritos (Marco 19): só neste computador; nunca vão para o Espanso nem para outras pessoas.
+    favoritos: path.join(userData, 'favoritos.json'),
+    favoritosBak: path.join(userData, 'favoritos.json.bak'),
     logs: path.join(userData, 'logs'),
     logApp: path.join(userData, 'logs', 'app.log'),
 
-    // Cache da sincronização. As pastas "novo/antigo" servem à troca atômica e ficam FORA de
+    // Cache da aplicação dos oficiais. As pastas "novo/antigo" servem à troca atômica e ficam FORA de
     // match\ (o Espanso carregaria qualquer .yml de subpastas de match\; ESPANSO-NOTAS, P6).
     cache,
     ultimaValida: path.join(cache, 'ultima-valida'),

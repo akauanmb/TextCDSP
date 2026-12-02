@@ -19,11 +19,13 @@ const {
 } = require('../shared/pessoais');
 const { montarTextoParaCopia } = require('../shared/textoCopia');
 const { podeInserir, MENSAGEM_NAO_INSERIVEL } = require('../shared/inserir');
-const { limparHtml, limparArvore, cortarArvore } = require('../shared/formatacao');
-const { formatarDataHora } = require('../shared/statusSync');
-const { lerFonte, lerEstado } = require('./sincronizacao');
+const { limparHtml, limparArvore, cortarArvore, temEntidadeLiteral, htmlTemEntidadeLiteral, repararEntidadesLiterais, repararHtml } = require('../shared/formatacao');
+const { formatarDataHora } = require('../shared/statusOficiais');
+const { lerFonte, lerEstado } = require('./aplicacaoOficiais');
 const { lerAjustes } = require('./ajustes');
 const { lerMatchesOficiais: lerMatchesDoArquivo } = require('../shared/oficiais');
+const { chaveDoSnippet, mesmaChave, alternarFavorito: alternarNaLista, renomearFavorito, removerFavorito, idsDosFavoritos } = require('../shared/favoritos');
+const { lerFavoritosDoArquivo, alterarFavoritos } = require('./favoritos');
 
 const ARQUIVO_PESSOAL = 'pessoal.yml';
 const CATEGORIA_PESSOAL = 'Pessoal';
@@ -67,8 +69,8 @@ async function montar(caminhos, agora) {
 
   // Ajustes locais (Marco 17): quais snippets oficiais visíveis são edições da pessoa, e o que dá para editar.
   const ajustes = lerAjustes(caminhos.ajustesOficiais || '').ajustes;
-  const estadoSync = lerEstado(caminhos.estado);
-  const situacao = estadoSync && Array.isArray(estadoSync.ajustes) ? estadoSync.ajustes : [];
+  const estadoAplicacao = lerEstado(caminhos.estado);
+  const situacao = estadoAplicacao && Array.isArray(estadoAplicacao.ajustes) ? estadoAplicacao.ajustes : [];
   const matchesPorArquivo = new Map(oficiais.map((f) => [f.nome, lerMatchesDoArquivo(f.conteudo)]));
   const ajusteVisivel = (arquivo, trigger) => {
     for (const aj of ajustes) {
@@ -130,7 +132,29 @@ async function montar(caminhos, agora) {
     };
   });
   itens.sort((a, b) => comparar(a.visivel.trigger, b.visivel.trigger) || comparar(a.visivel.id, b.visivel.id));
-  return { itens, pessoal, oficiais, textoPessoal };
+
+  // Favoritos (Marco 19): quais snippets estão marcados, e a ordem em que foram favoritados.
+  const listaFavoritos = caminhos.favoritos ? lerFavoritosDoArquivo(caminhos).favoritos : [];
+  for (const i of itens) i.visivel.favorito = listaFavoritos.some((f) => mesmaChave(f, chaveDoSnippet(i.visivel)));
+  const favoritos = idsDosFavoritos(listaFavoritos, itens.map((i) => i.visivel));
+  return { itens, pessoal, oficiais, textoPessoal, ajustes, favoritos };
+}
+
+// ---------------------------------------------------------------------------
+// Aspas e símbolos com defeito ("&ldquo;" gravado como texto ao colar, antes de 02/12/2026)
+// ---------------------------------------------------------------------------
+
+/** O texto (replace) ou o html de um atalho tem o nome de um caractere escrito como texto? */
+function textoComDefeito({ texto, html }) {
+  if (typeof html === 'string') return htmlTemEntidadeLiteral(html);
+  return typeof texto === 'string' && temEntidadeLiteral(texto);
+}
+
+/** Quantos atalhos pessoais e edições em oficiais têm o defeito (a Biblioteca oferece "Corrigir"). */
+function contarSimbolosComDefeito(pessoal, ajustes) {
+  const pessoais = pessoal.valido ? pessoal.matches.filter((m) => m.editavel && textoComDefeito(m)).length : 0;
+  const editados = ajustes.filter((a) => a.acao === 'editar' && a.novo && textoComDefeito({ texto: a.novo.replace, html: a.novo.html })).length;
+  return pessoais + editados;
 }
 
 /**
@@ -139,11 +163,14 @@ async function montar(caminhos, agora) {
  * @param {{aplicadoEm?: string|null, agora?: Date}} [opcoes] aplicadoEm = data da última versão oficial aplicada
  */
 async function carregarBiblioteca(caminhos, { aplicadoEm = null, agora = new Date() } = {}) {
-  const { itens, pessoal } = await montar(caminhos, agora);
+  const { itens, pessoal, ajustes, favoritos } = await montar(caminhos, agora);
   const snippets = itens.map((i) => i.visivel);
   return {
     snippets,
+    // ids dos favoritos, na ordem em que foram favoritados (a pasta "Favoritos" da árvore).
+    favoritos,
     erroPessoal: pessoal.valido ? null : pessoal.erro,
+    simbolosComDefeito: contarSimbolosComDefeito(pessoal, ajustes),
     atualizadoEmTexto: formatarDataHora(aplicadoEm),
     // Para a ajuda do formulário de atalho pessoal: a janela não importa o validador, então a lista (Marco 9) vem daqui.
     prefixosTrigger: [...PREFIXOS_TRIGGER],
@@ -161,7 +188,7 @@ async function carregarBiblioteca(caminhos, { aplicadoEm = null, agora = new Dat
  */
 async function prepararCopia(caminhos, pedido, agora = new Date()) {
   if (!pedido || typeof pedido.id !== 'string' || (pedido.modo !== 'atalho' && pedido.modo !== 'texto')) {
-    return { ok: false, mensagem: 'Pedido de cópia inválido.' };
+    return { ok: false, mensagem: 'Algo deu errado. Feche e abra a janela e tente de novo.' };
   }
   const { itens } = await montar(caminhos, agora);
   const item = itens.find((i) => i.visivel.id === pedido.id);
@@ -184,7 +211,7 @@ async function prepararCopia(caminhos, pedido, agora = new Date()) {
  * @returns {Promise<{ok: true, texto: string, html?: string, trigger: string} | {ok: false, mensagem: string}>}
  */
 async function prepararInsercao(caminhos, pedido, agora = new Date()) {
-  if (!pedido || typeof pedido.id !== 'string') return { ok: false, mensagem: 'Pedido de inserção inválido.' };
+  if (!pedido || typeof pedido.id !== 'string') return { ok: false, mensagem: 'Algo deu errado. Feche e abra a janela e tente de novo.' };
   const { itens } = await montar(caminhos, agora);
   const item = itens.find((i) => i.visivel.id === pedido.id);
   if (!item) return { ok: false, mensagem: 'Este snippet não existe mais. A lista foi atualizada.' };
@@ -249,10 +276,10 @@ function respostaDeErro(erro) {
 function salvarPessoal(caminhos, entrada) {
   return emFila(async () => {
     if (!entrada || (entrada.operacao !== 'criar' && entrada.operacao !== 'editar')) {
-      return { ok: false, erros: { geral: 'Pedido inválido.' } };
+      return { ok: false, erros: { geral: 'Algo deu errado. Feche e abra a janela e tente de novo.' } };
     }
     const editar = entrada.operacao === 'editar';
-    if (editar && typeof entrada.triggerOriginal !== 'string') return { ok: false, erros: { geral: 'Pedido inválido.' } };
+    if (editar && typeof entrada.triggerOriginal !== 'string') return { ok: false, erros: { geral: 'Algo deu errado. Feche e abra a janela e tente de novo.' } };
 
     const { valor, erros } = validarCamposPessoais(entrada);
     if (Object.keys(erros).length > 0) return { ok: false, erros };
@@ -278,14 +305,51 @@ function salvarPessoal(caminhos, entrada) {
     }
 
     await gravarPessoal(caminhos, novo, anterior);
+    // Atalho pessoal renomeado: o favorito vai junto (Marco 19).
+    if (editar && valor.trigger !== entrada.triggerOriginal) {
+      await acompanharFavoritos(caminhos, (lista) => renomearFavorito(lista, ARQUIVO_PESSOAL, entrada.triggerOriginal, valor.trigger));
+    }
     return { ok: true, trigger: valor.trigger };
   });
+}
+
+// Mantém os favoritos em dia depois de mexer num atalho pessoal. Um arquivo de favoritos danificado não impede a
+// gravação do atalho (que já aconteceu): só os favoritos ficam como estavam.
+async function acompanharFavoritos(caminhos, alterar) {
+  if (!caminhos.favoritos) return;
+  try {
+    await alterarFavoritos(caminhos, (lista) => {
+      const nova = alterar(lista);
+      return JSON.stringify(nova) === JSON.stringify(lista) ? lista : nova;
+    });
+  } catch {
+    // o atalho foi gravado; o favorito fica como estava
+  }
+}
+
+/**
+ * Favorita ou desfavorita um snippet (oficial ou pessoal), achado pelo id. Nada muda nos arquivos do Espanso.
+ * @returns {Promise<{ok: true, favorito: boolean, trigger: string} | {ok: false, mensagem: string}>}
+ */
+async function alternarFavorito(caminhos, pedido, agora = new Date()) {
+  if (!pedido || typeof pedido.id !== 'string') return { ok: false, mensagem: 'Algo deu errado. Feche e abra a janela e tente de novo.' };
+  const { itens } = await montar(caminhos, agora);
+  const item = itens.find((i) => i.visivel.id === pedido.id);
+  if (!item) return { ok: false, mensagem: 'Este snippet não existe mais. A lista foi atualizada.' };
+  let favorito = false;
+  const r = await alterarFavoritos(caminhos, (lista) => {
+    const alterado = alternarNaLista(lista, chaveDoSnippet(item.visivel));
+    favorito = alterado.favorito;
+    return alterado.favoritos;
+  });
+  if (!r.ok) return { ok: false, mensagem: `${r.mensagem} Avise o responsável pelo TextCDSP.` };
+  return { ok: true, favorito, trigger: item.visivel.trigger };
 }
 
 /** Exclui um atalho pessoal (simples ou formatado). */
 function excluirPessoal(caminhos, { trigger } = {}) {
   return emFila(async () => {
-    if (typeof trigger !== 'string') return { ok: false, erros: { geral: 'Pedido inválido.' } };
+    if (typeof trigger !== 'string') return { ok: false, erros: { geral: 'Algo deu errado. Feche e abra a janela e tente de novo.' } };
     const anterior = await lerPessoalTexto(caminhos);
     let novo;
     try {
@@ -294,7 +358,39 @@ function excluirPessoal(caminhos, { trigger } = {}) {
       return respostaDeErro(erro);
     }
     await gravarPessoal(caminhos, novo, anterior);
+    // Atalho excluído: sai dos favoritos (um pessoal não "volta", ao contrário de um oficial removido).
+    await acompanharFavoritos(caminhos, (lista) => removerFavorito(lista, { arquivo: ARQUIVO_PESSOAL, trigger }));
     return { ok: true, trigger };
+  });
+}
+
+/**
+ * Conserta as aspas e os símbolos com defeito dos atalhos pessoais ("&ldquo;" escrito como texto vira “). Só roda quando
+ * a pessoa clica em "Corrigir" na Biblioteca: o programa nunca altera o pessoal.yml por conta própria (CLAUDE.md).
+ * Só mexe nos atalhos feitos pela janela (os escritos à mão no arquivo ficam como estão). Guarda o .bak como sempre.
+ * @returns {Promise<{ok: true, corrigidos: number} | {ok: false, mensagem: string}>}
+ */
+function corrigirSimbolosPessoais(caminhos) {
+  return emFila(async () => {
+    const anterior = await lerPessoalTexto(caminhos);
+    if (anterior === null) return { ok: true, corrigidos: 0 };
+    const pessoal = lerPessoais(anterior);
+    if (!pessoal.valido) return { ok: false, mensagem: pessoal.erro.mensagem };
+    let novo = anterior;
+    let corrigidos = 0;
+    for (const m of pessoal.matches) {
+      if (!m.editavel || !textoComDefeito(m)) continue;
+      const conteudo = typeof m.html === 'string' ? { html: repararHtml(m.html) } : { texto: repararEntidadesLiterais(m.texto) };
+      try {
+        novo = aplicarAlteracaoPessoal(novo, { tipo: 'editar', triggerOriginal: m.trigger, trigger: m.trigger, label: m.label, ...conteudo });
+        corrigidos += 1;
+      } catch (erro) {
+        if (!(erro instanceof ErroPessoal)) throw erro;
+        // Um atalho que não pôde ser alterado fica como está; os outros seguem.
+      }
+    }
+    if (corrigidos > 0) await gravarPessoal(caminhos, novo, anterior);
+    return { ok: true, corrigidos };
   });
 }
 
@@ -307,4 +403,7 @@ module.exports = {
   prepararInsercao,
   salvarPessoal,
   excluirPessoal,
+  corrigirSimbolosPessoais,
+  textoComDefeito,
+  alternarFavorito,
 };
