@@ -13,7 +13,6 @@
     <button id="menu-biblioteca" type="button" class="item-menu" data-secao="biblioteca">Biblioteca</button>
     <button id="menu-configuracoes" type="button" class="item-menu" data-secao="configuracoes">Configurações</button>
     <div class="menu-rodape">
-      <p id="status-sync" class="status-menu" role="status" aria-live="polite"></p>
       <button id="minimizar" type="button">Minimizar para ícone</button>
     </div>
   </nav>
@@ -24,6 +23,10 @@
       <div id="faixa-arquivo" class="faixa" role="alert" hidden>
         <span id="faixa-arquivo-texto"></span>
         <button id="faixa-arquivo-abrir" type="button">Abrir arquivo</button>
+      </div>
+      <div id="faixa-simbolos" class="faixa" role="status" hidden>
+        <span id="faixa-simbolos-texto"></span>
+        <button id="faixa-simbolos-corrigir" type="button">Corrigir</button>
       </div>
 
       <div class="app">
@@ -63,11 +66,6 @@
 
         <section class="cartao" aria-labelledby="titulo-opcoes">
           <h2 id="titulo-opcoes">Opções</h2>
-          <div class="campo-linha">
-            <label for="intervalo">Verificar a pasta a cada</label>
-            <input id="intervalo" type="number" min="5" max="120" step="1" inputmode="numeric">
-            <span>minutos (de 5 a 120)</span>
-          </div>
           <label class="opcao"><input id="iniciar-windows" type="checkbox"> Iniciar com o Windows</label>
           <label class="opcao"><input id="minimizar-icone" type="checkbox"> Ao minimizar, transformar a janela num ícone flutuante</label>
         </section>
@@ -97,30 +95,10 @@
           <span id="config-mensagem" role="status" aria-live="polite"></span>
         </div>
 
-        <section class="cartao" aria-labelledby="titulo-situacao">
-          <h2 id="titulo-situacao">Situação</h2>
-          <p id="status-texto" class="status"></p>
-          <dl>
-            <dt>Última atualização</dt><dd id="ultima-atualizacao">-</dd>
-            <dt>Última verificação</dt><dd id="ultima-verificacao">-</dd>
-            <dt>Snippets oficiais</dt><dd id="total-snippets">-</dd>
-          </dl>
-          <p id="status-mensagem" class="ajuda" hidden></p>
-          <div class="linha">
-            <button id="sincronizar" type="button">Sincronizar agora</button>
-          </div>
-          <div id="problemas" hidden>
-            <h3 id="titulo-erros" hidden></h3>
-            <ul id="lista-erros" class="problemas erros"></ul>
-            <h3 id="titulo-avisos" hidden></h3>
-            <ul id="lista-avisos" class="problemas avisos"></ul>
-          </div>
-        </section>
-
         <section class="cartao" aria-labelledby="titulo-atualizacoes">
           <h2 id="titulo-atualizacoes">Atualizações</h2>
           <p>Versão instalada: <strong id="versao-instalada">-</strong></p>
-          <p class="ajuda">O programa só procura uma versão nova quando você clica em Analisar. Nada é instalado sem a sua confirmação.</p>
+          <p class="ajuda">O programa procura uma versão nova sozinho, duas vezes por dia, e pergunta antes de instalar: nada é instalado sem a sua confirmação. Para procurar agora, clique em Analisar.</p>
           <div class="linha">
             <button id="analisar" type="button">Analisar</button>
             <button id="instalar-versao" type="button" class="principal" hidden>Instalar</button>

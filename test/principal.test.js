@@ -91,9 +91,12 @@ test('ids: tudo que os scripts buscam com $("id") existe no HTML ou é criado po
 });
 
 test('ids: as duas seções, o menu e o botão de minimizar estão no HTML', () => {
-  for (const id of ['secao-biblioteca', 'secao-configuracoes', 'menu-biblioteca', 'menu-configuracoes', 'status-sync', 'minimizar', 'config-salvar', 'config-mensagem', 'minimizar-icone']) {
+  for (const id of ['secao-biblioteca', 'secao-configuracoes', 'menu-biblioteca', 'menu-configuracoes', 'minimizar', 'config-salvar', 'config-mensagem', 'minimizar-icone']) {
     assert.ok(idsDoHtml.includes(id), id);
   }
+  // Sobras da antiga sincronização periódica (hoje "aplicação dos oficiais"): os oficiais vêm no instalador, então não há intervalo, "Sincronizar agora" nem
+  // o texto de sincronização no rodapé do menu.
+  for (const id of ['status-sync', 'intervalo', 'sincronizar', 'ultima-verificacao']) assert.ok(!idsDoHtml.includes(id), id);
   // A seção Configurações começa escondida; a Biblioteca, à vista.
   assert.match(htmlPrincipal, /id="secao-configuracoes" class="secao" hidden/);
   assert.doesNotMatch(htmlPrincipal, /id="secao-biblioteca"[^>]*hidden/);
@@ -109,9 +112,9 @@ test('janelaPrincipal.js: só os canais da Biblioteca, das Configurações e da 
   const codigo = ler('src', 'main', 'janelaPrincipal.js');
   assert.deepEqual(canaisDe(codigo, /ipcMain\.handle\('([^']+)'/g), [
     'atualizacao:analisar', 'atualizacao:instalar',
-    'biblioteca:copiar', 'biblioteca:inserir', 'biblioteca:listar', 'config:ler', 'config:salvar', 'fonte:escolher', 'fonte:testar',
+    'biblioteca:copiar', 'biblioteca:corrigir-simbolos', 'biblioteca:inserir', 'biblioteca:listar', 'config:ler', 'config:salvar', 'favoritos:alternar', 'fonte:escolher', 'fonte:testar',
     'janela:minimizar-para-icone', 'oficial:ajustes', 'oficial:ler', 'oficial:remover', 'oficial:restaurar', 'oficial:salvar',
-    'pessoal:abrir-arquivo', 'pessoal:excluir', 'pessoal:salvar', 'sync:agora', 'sync:estado',
+    'pessoal:abrir-arquivo', 'pessoal:excluir', 'pessoal:salvar',
   ]);
   assert.equal(canaisDe(codigo, /ipcMain\.on\('([^']+)'/g).length, 0);
   // Os avisos do processo principal para a página.
@@ -232,7 +235,7 @@ test('pasta compartilhada: a opção NÃO aparece na interface (nenhum dos eleme
   }
   assert.doesNotMatch(htmlPrincipal, /Pasta de snippets oficiais|Escolher\.\.\.|Testar/);
   // O resto das Configurações continua: opções, salvar e situação.
-  for (const id of ['intervalo', 'iniciar-windows', 'minimizar-icone', 'config-salvar', 'sincronizar', 'status-texto']) {
+  for (const id of ['iniciar-windows', 'minimizar-icone', 'config-salvar', 'versao-instalada', 'analisar']) {
     assert.ok(idsDoHtml.includes(id), id);
   }
 });
@@ -263,16 +266,17 @@ test('pasta compartilhada: salvar as Configurações não manda mais a pasta, e 
   const ativo = semComentariosJs(jsConfiguracoes);
   const salvar = ativo.slice(ativo.indexOf('api.salvarConfig({'), ativo.indexOf('});', ativo.indexOf('api.salvarConfig({')));
   assert.ok(!salvar.includes('fonteSnippets'));
-  for (const chave of ['intervaloSyncMin', 'iniciarComWindows', 'minimizarParaIcone']) assert.ok(salvar.includes(chave), chave);
+  for (const chave of ['iniciarComWindows', 'minimizarParaIcone']) assert.ok(salvar.includes(chave), chave);
+  assert.ok(!salvar.includes('intervaloSyncMin'), 'o intervalo da antiga sincronização saiu da tela');
   assert.ok(!salvar.includes('modoAdmin'), 'o modo administrador saiu da tela (Marco 17)');
 });
 
-test('pasta compartilhada: a lógica de fundo continua ativa (canais IPC, preload, sincronização e config)', () => {
+test('pasta compartilhada: a lógica de fundo continua ativa (canais IPC, preload, aplicação dos oficiais e config)', () => {
   assert.match(ler('src', 'main', 'janelaPrincipal.js'), /ipcMain\.handle\('fonte:escolher'/);
   assert.match(ler('src', 'main', 'janelaPrincipal.js'), /ipcMain\.handle\('fonte:testar'/);
   assert.match(ler('src', 'preload', 'principal.js'), /escolherFonte: \(\) => ipcRenderer\.invoke\('fonte:escolher'\)/);
   assert.match(ler('src', 'preload', 'principal.js'), /testarFonte: \(pasta\) => ipcRenderer\.invoke\('fonte:testar', pasta\)/);
-  assert.match(ler('src', 'main', 'sincronizacao.js'), /const configurada = String\(obterConfig\(\)\.fonteSnippets/);
+  assert.match(ler('src', 'main', 'aplicacaoOficiais.js'), /const configurada = String\(obterConfig\(\)\.fonteSnippets/);
   assert.match(ler('src', 'main', 'config.js'), /fonteSnippets: ''/);
 });
 
@@ -282,8 +286,8 @@ test('pasta compartilhada: a primeira execução não abre mais as Configuraçõ
   const ativo = semComentariosJs(index);
   assert.doesNotMatch(ativo, /if \(!configuracao\.fonteSnippets\)/);
   assert.match(index, /\/\/ if \(!configuracao\.fonteSnippets\) janelaPrincipal\.abrir\('configuracoes'\);/);
-  // A notificação de erro na fonte ainda leva às Configurações (a Situação mostra os erros).
-  assert.match(ativo, /notificacao\.on\('click', \(\) => janelaPrincipal\.abrir\('configuracoes'\)\)/);
+  // A notificação de erro nos oficiais não leva mais às Configurações: o cartão "Situação" saiu e o detalhe fica no log.
+  assert.doesNotMatch(ativo, /janelaPrincipal\.abrir\('configuracoes'\)\)/);
 });
 
 // ---------------------------------------------------------------------------
@@ -434,7 +438,7 @@ test('Marco 17: os canais oficial:* são só da janela (somenteDaJanela) e o pro
   const preload = ler('src', 'preload', 'principal.js');
   for (const metodo of ['lerOficial', 'salvarOficial', 'removerOficial', 'restaurarOficial', 'listarAjustes']) assert.match(preload, new RegExp(metodo), metodo);
   // Depois de cada alteração, a lista é reaplicada sem consultar a fonte.
-  assert.match(codigo, /const reaplicar = \(\) => sincronizador\.reaplicarAjustes\(\)/);
+  assert.match(codigo, /const reaplicar = \(\) => aplicador\.reaplicarAjustes\(\)/);
 });
 
 test('Marco 17: os ajustes locais nunca vão para a rede nem para a pasta compartilhada (os módulos não importam rede)', () => {
@@ -445,4 +449,14 @@ test('Marco 17: os ajustes locais nunca vão para a rede nem para a pasta compar
   // Só o oficial.js e o ajustes.js escrevem, e só em userData (caminhos.ajustesOficiais).
   assert.doesNotMatch(semComentariosJs(ler('src', 'main', 'oficiais.js')), /writeFile|rename\(|copyFile/);
   assert.match(semComentariosJs(ler('src', 'main', 'ajustes.js')), /caminhos\.ajustesOficiais/);
+});
+
+test('Configurações: o cartão "Situação" saiu por completo (HTML, JS da janela, consulta periódica e canal sync:estado)', () => {
+  for (const id of ['titulo-situacao', 'status-texto', 'ultima-atualizacao', 'total-snippets', 'status-mensagem', 'problemas', 'lista-erros', 'lista-avisos']) {
+    assert.ok(!idsDoHtml.includes(id), id);
+  }
+  assert.doesNotMatch(htmlPrincipal, />Situação</);
+  assert.doesNotMatch(semComentariosJs(jsConfiguracoes), /mostrarEstado|aoEstado/);
+  assert.doesNotMatch(ler('src', 'renderer', 'principal', 'principal.js'), /estadoAplicacao|setInterval/);
+  assert.doesNotMatch(ler('src', 'preload', 'principal.js'), /sync:estado/);
 });

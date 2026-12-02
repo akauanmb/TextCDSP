@@ -1,14 +1,13 @@
 'use strict';
 
 // Peças compartilhadas pelas seções da janela principal (carregado antes de biblioteca.js, configuracoes.js e
-// principal.js): a ponte com o processo principal, ajudantes de DOM, a seção ativa e o estado da sincronização.
+// principal.js): a ponte com o processo principal, ajudantes de DOM e a seção ativa.
 // Todo texto vindo de fora entra na página por textContent (nunca como HTML).
 
 (function () {
   const SECOES = ['biblioteca', 'configuracoes'];
   let ativa = 'biblioteca';
   const ouvintesDeSecao = [];
-  const ouvintesDeEstado = [];
 
   const $ = (id) => document.getElementById(id);
 
@@ -51,8 +50,5 @@
     irParaSecao,
     secaoAtiva: () => ativa,
     aoMudarSecao: (ouvinte) => ouvintesDeSecao.push(ouvinte),
-    // O estado da sincronização chega de tempos em tempos (principal.js); as seções que o mostram se registram aqui.
-    aoEstado: (ouvinte) => ouvintesDeEstado.push(ouvinte),
-    publicarEstado: (estado) => ouvintesDeEstado.forEach((ouvinte) => ouvinte(estado)),
   };
 })();

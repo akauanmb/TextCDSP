@@ -8,15 +8,14 @@
 // continua aqui, comentado, para o caso de a escolha ser revogada. Para reativar: procure por [PASTA-COMPARTILHADA-DESATIVADA]
 // neste arquivo, em index.html (o cartão "Pasta de snippets oficiais") e em src/main/index.js (a abertura das
 // Configurações na primeira execução), e descomente. Os canais fonte:escolher e fonte:testar e a lógica da pasta
-// em src/main/sincronizacao.js continuam ativos.
+// em src/main/aplicacaoOficiais.js continuam ativos.
 
 (function () {
-  const { api, $, aoEstado, aoMudarSecao } = window.CDSPComum;
+  const { api, $, aoMudarSecao } = window.CDSPComum;
 
   const campos = {
     // [PASTA-COMPARTILHADA-DESATIVADA]
     // fonte: $('fonte'),
-    intervalo: $('intervalo'),
     iniciarWindows: $('iniciar-windows'),
     minimizarIcone: $('minimizar-icone'),
   };
@@ -26,42 +25,15 @@
     // testar: $('testar'),
     salvar: $('config-salvar'),
     fechar: $('fechar'),
-    sincronizar: $('sincronizar'),
     analisar: $('analisar'),
     instalar: $('instalar-versao'),
   };
   let ocupado = false;
 
-  function dataHora(iso) {
-    if (!iso) return '-';
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '-';
-    const dois = (n) => String(n).padStart(2, '0');
-    return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()} ${dois(d.getHours())}:${dois(d.getMinutes())}`;
-  }
-
   function definirMensagem(texto, tipo) {
     const caixa = $('config-mensagem');
     caixa.textContent = texto || '';
     caixa.className = tipo || '';
-  }
-
-  function onde(problema) {
-    return `${problema.arquivo || ''}${problema.linha ? `:${problema.linha}` : ''}`;
-  }
-
-  function preencherLista(lista, titulo, problemas, rotulo) {
-    lista.replaceChildren();
-    titulo.hidden = problemas.length === 0;
-    titulo.textContent = problemas.length === 0 ? '' : `${rotulo} (${problemas.length})`;
-    for (const p of problemas) {
-      const li = document.createElement('li');
-      const local = document.createElement('span');
-      local.className = 'onde';
-      local.textContent = `${onde(p)} [${p.regra}]`;
-      li.append(local, document.createTextNode(p.mensagem));
-      lista.append(li);
-    }
   }
 
   // Alterna entre desabilitado e habilitado enquanto uma operação está em andamento.
@@ -80,26 +52,11 @@
     }
   }
 
-  function mostrarEstado(estado) {
-    const status = $('status-texto');
-    status.textContent = estado.texto;
-    status.className = `status ${estado.status}`;
-    $('ultima-atualizacao').textContent = dataHora(estado.aplicadoEm);
-    $('ultima-verificacao').textContent = estado.sincronizando ? 'verificando agora...' : dataHora(estado.verificadoEm);
-    $('total-snippets').textContent = estado.aplicadoEm || estado.totalSnippets ? String(estado.totalSnippets) : '-';
-
-    const mensagem = $('status-mensagem');
-    mensagem.hidden = !estado.mensagem;
-    mensagem.textContent = estado.mensagem || '';
-
-    const erros = estado.erros || [];
-    const avisos = estado.avisos || [];
-    $('problemas').hidden = erros.length === 0 && avisos.length === 0;
-    preencherLista($('lista-erros'), $('titulo-erros'), erros, 'Erros (a versão anterior foi mantida)');
-    preencherLista($('lista-avisos'), $('titulo-avisos'), avisos, 'Avisos');
-  }
-
   /* [PASTA-COMPARTILHADA-DESATIVADA] Resultado do botão "Testar" (mostrava quantos snippets, erros e avisos a pasta tinha).
+
+  function onde(problema) {
+    return `${problema.arquivo || ''}${problema.linha ? `:${problema.linha}` : ''}`;
+  }
 
   function mostrarTeste(resultado) {
     const caixa = $('resultado-teste');
@@ -165,7 +122,6 @@
     if (config.versaoApp) $('versao-instalada').textContent = config.versaoApp;
     // [PASTA-COMPARTILHADA-DESATIVADA]
     // campos.fonte.value = config.fonteSnippets || '';
-    campos.intervalo.value = config.intervaloSyncMin;
     campos.iniciarWindows.checked = Boolean(config.iniciarComWindows);
     campos.minimizarIcone.checked = config.minimizarParaIcone !== false;
   }
@@ -196,7 +152,6 @@
       const resposta = await api.salvarConfig({
         // [PASTA-COMPARTILHADA-DESATIVADA]
         // fonteSnippets: campos.fonte.value,
-        intervaloSyncMin: campos.intervalo.value,
         iniciarComWindows: campos.iniciarWindows.checked,
         minimizarParaIcone: campos.minimizarIcone.checked,
       });
@@ -205,14 +160,7 @@
         return;
       }
       preencherCampos(resposta.config);
-      mostrarEstado(resposta.estado);
       definirMensagem('Configurações salvas.', 'ok');
-    }),
-  );
-
-  botoes.sincronizar.addEventListener('click', () =>
-    comOcupado(botoes.sincronizar, 'Sincronizando...', async () => {
-      mostrarEstado(await api.sincronizarAgora());
     }),
   );
 
@@ -221,7 +169,7 @@
       try {
         mostrarAtualizacao(await api.analisarAtualizacao());
       } catch {
-        mostrarAtualizacao({ situacao: 'erro', mensagem: 'Não foi possível verificar a nova versão.' });
+        mostrarAtualizacao({ situacao: 'erro', mensagem: 'Não foi possível procurar atualizações agora. Tente de novo mais tarde.' });
       }
     }),
   );
@@ -241,7 +189,7 @@
     aplicado: { editar: 'Editado por você', remover: 'Removido por você' },
     orfao: 'Este snippet não existe mais no oficial. O ajuste fica guardado, sem efeito.',
     recusado: 'Não foi possível aplicar este ajuste, e o snippet oficial continua como está.',
-    pendente: 'Aguardando a próxima sincronização.',
+    pendente: 'Ainda não aplicado. O programa tenta de novo sozinho em alguns minutos.',
   };
 
   // Pasta do oficial a partir do nome do arquivo: "Medicamentos/Recursos.yml" -> "Medicamentos / Recursos".
@@ -315,7 +263,7 @@
     $('ajustes-resumo').textContent = lista.length === 0 ? 'Nenhum ajuste: todos os snippets oficiais estão como no original.' : `${editados} editado(s) e ${removidos} removido(s) por você.`;
     const aviso = $('ajustes-aviso');
     aviso.hidden = !r.invalido;
-    aviso.textContent = r.invalido ? `${r.mensagem} O arquivo não foi alterado nem apagado; enquanto ele estiver com erro, os ajustes não valem e nenhum novo é guardado.` : '';
+    aviso.textContent = r.invalido ? `${r.mensagem} O arquivo não foi apagado, e nenhuma edição nova é guardada enquanto ele estiver assim. Avise o responsável pelo TextCDSP.` : '';
     $('ajustes-lista').replaceChildren(...lista.map(itemDeAjuste));
     $('restaurar-todos').hidden = lista.length === 0;
     if (lista.length === 0) $('ajustes-confirmar').hidden = true;
@@ -342,12 +290,6 @@
   api.aoMudar(() => carregarAjustes());
   aoMudarSecao((secao) => {
     if (secao === 'configuracoes') carregarAjustes();
-  });
-
-  // Mantém a "Situação" em dia: principal.js consulta o estado de tempos em tempos e avisa as seções.
-  // Durante uma operação desta seção (testar, salvar, sincronizar), a própria operação mostra o resultado.
-  aoEstado((estado) => {
-    if (!ocupado) mostrarEstado(estado);
   });
 
   api.lerConfig().then(preencherCampos).catch(() => {});

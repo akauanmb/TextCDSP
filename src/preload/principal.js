@@ -2,9 +2,10 @@
 
 // Ponte entre a janela principal (Biblioteca + Configurações) e o processo principal.
 // Expõe só as funções abaixo, uma por canal IPC; nada além disso chega à página.
-//   biblioteca:listar, biblioteca:copiar, biblioteca:inserir, pessoal:salvar, pessoal:excluir, pessoal:abrir-arquivo
+//   biblioteca:listar, biblioteca:copiar, biblioteca:inserir, pessoal:salvar, pessoal:excluir, pessoal:abrir-arquivo,
+//   biblioteca:corrigir-simbolos, favoritos:alternar
 //   oficial:ler, oficial:salvar, oficial:remover, oficial:restaurar, oficial:ajustes
-//   config:ler, config:salvar, fonte:escolher, fonte:testar, sync:estado, sync:agora
+//   config:ler, config:salvar, fonte:escolher, fonte:testar
 //   atualizacao:analisar, atualizacao:instalar
 //   janela:minimizar-para-icone (da página para o processo principal)
 // e dois avisos do processo principal para a página: biblioteca:mudou e janela:secao.
@@ -19,13 +20,15 @@ contextBridge.exposeInMainWorld('textcdsp', {
   salvarPessoal: (entrada) => ipcRenderer.invoke('pessoal:salvar', entrada),
   excluirPessoal: (pedido) => ipcRenderer.invoke('pessoal:excluir', pedido),
   abrirArquivoPessoal: () => ipcRenderer.invoke('pessoal:abrir-arquivo'),
+  corrigirSimbolos: () => ipcRenderer.invoke('biblioteca:corrigir-simbolos'),
+  alternarFavorito: (pedido) => ipcRenderer.invoke('favoritos:alternar', pedido),
   // Ajustes locais nos snippets oficiais (só neste computador)
   lerOficial: (pedido) => ipcRenderer.invoke('oficial:ler', pedido),
   salvarOficial: (entrada) => ipcRenderer.invoke('oficial:salvar', entrada),
   removerOficial: (pedido) => ipcRenderer.invoke('oficial:remover', pedido),
   restaurarOficial: (pedido) => ipcRenderer.invoke('oficial:restaurar', pedido),
   listarAjustes: () => ipcRenderer.invoke('oficial:ajustes'),
-  // A lista mudou (sincronização aplicou uma versão nova ou um atalho pessoal foi gravado).
+  // A lista mudou (uma versão nova dos oficiais foi aplicada, ou um atalho foi gravado).
   aoMudar: (chamar) => {
     ipcRenderer.on('biblioteca:mudou', () => chamar());
   },
@@ -35,8 +38,6 @@ contextBridge.exposeInMainWorld('textcdsp', {
   salvarConfig: (configuracao) => ipcRenderer.invoke('config:salvar', configuracao),
   escolherFonte: () => ipcRenderer.invoke('fonte:escolher'),
   testarFonte: (pasta) => ipcRenderer.invoke('fonte:testar', pasta),
-  estadoSync: () => ipcRenderer.invoke('sync:estado'),
-  sincronizarAgora: () => ipcRenderer.invoke('sync:agora'),
   analisarAtualizacao: () => ipcRenderer.invoke('atualizacao:analisar'),
   instalarAtualizacao: () => ipcRenderer.invoke('atualizacao:instalar'),
 

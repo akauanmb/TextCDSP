@@ -5,8 +5,10 @@
 //
 // Canais IPC (só da própria janela; nada além disso existe):
 //   biblioteca:listar, biblioteca:copiar, biblioteca:inserir, pessoal:salvar, pessoal:excluir, pessoal:abrir-arquivo
+//   biblioteca:corrigir-simbolos   ("Corrigir" das aspas gravadas como "&ldquo;")
+//   favoritos:alternar             (favoritar e desfavoritar, Marco 19)
 //   oficial:ler, oficial:salvar, oficial:remover, oficial:restaurar, oficial:ajustes   (ajustes locais, Marco 17)
-//   config:ler, config:salvar, fonte:escolher, fonte:testar, sync:estado, sync:agora
+//   config:ler, config:salvar, fonte:escolher, fonte:testar
 //   atualizacao:analisar, atualizacao:instalar
 //   janela:minimizar-para-icone   (da página para o processo principal)
 //   janela:secao                  (do processo principal para a página: abre numa seção)
@@ -15,9 +17,8 @@
 
 const { BrowserWindow, ipcMain, shell, dialog } = require('electron');
 const areaTransferencia = require('./areaTransferencia');
-const { carregarBiblioteca, prepararCopia, prepararInsercao, salvarPessoal, excluirPessoal } = require('./biblioteca');
-const { lerOficial, salvarOficial, removerOficial, restaurarOficial, listarAjustes } = require('./oficiais');
-const { textoStatusSync } = require('../shared/statusSync');
+const { carregarBiblioteca, prepararCopia, prepararInsercao, salvarPessoal, excluirPessoal, corrigirSimbolosPessoais, alternarFavorito } = require('./biblioteca');
+const { lerOficial, salvarOficial, removerOficial, restaurarOficial, listarAjustes, corrigirSimbolosAjustes } = require('./oficiais');
 
 const LIMITE_PROBLEMAS = 200;
 const SECOES = Object.freeze(['biblioteca', 'configuracoes']);
@@ -28,7 +29,7 @@ const SECOES = Object.freeze(['biblioteca', 'configuracoes']);
  * @param {object} p.log
  * @param {() => object} p.obterConfig                 configuração atual (usa `minimizarParaIcone`)
  * @param {(entrada: object) => Promise<object>} p.salvarConfig
- * @param {object} p.sincronizador
+ * @param {object} p.aplicador
  * @param {() => string|null} p.obterAplicadoEm
  * @param {(pedido: {texto: string, trigger: string, html?: string|null}) => Promise<object>} p.inserirTexto  o Inserir (src/main/inserir.js)
  * @param {string} [p.versaoApp]  versão instalada (app.getVersion()), mostrada em Configurações → Atualizações
@@ -38,23 +39,12 @@ const SECOES = Object.freeze(['biblioteca', 'configuracoes']);
  * @param {() => void} [p.aoEsconderParaIcone]  a janela foi escondida por "minimizar para ícone" (o ícone deve aparecer)
  * @param {() => void} [p.aoFechar]             a janela foi fechada (X)
  */
-function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, sincronizador, obterAplicadoEm, inserirTexto = async () => ({ ok: false }), versaoApp = '', analisarAtualizacao = async () => ({ situacao: 'erro', mensagem: 'Indisponível.' }), instalarAtualizacao = async () => {}, aoMostrar = () => {}, aoEsconderParaIcone = () => {}, aoFechar = () => {} }) {
+function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplicador, obterAplicadoEm, inserirTexto = async () => ({ ok: false }), versaoApp = '', analisarAtualizacao = async () => ({ situacao: 'erro', mensagem: 'Indisponível.' }), instalarAtualizacao = async () => {}, aoMostrar = () => {}, aoEsconderParaIcone = () => {}, aoFechar = () => {} }) {
   let janela = null;
   let paginaPronta = false;
   let ultimaSecao = 'biblioteca'; // a seção pedida por último; é onde uma janela nova abre
 
   const existe = () => janela && !janela.isDestroyed();
-
-  // Estado da sincronização como a página precisa: com o texto pronto e sem listas gigantes.
-  function estadoParaPagina() {
-    const estado = sincronizador.estadoAtual();
-    return {
-      ...estado,
-      texto: textoStatusSync(estado),
-      erros: estado.erros.slice(0, LIMITE_PROBLEMAS),
-      avisos: estado.avisos.slice(0, LIMITE_PROBLEMAS),
-    };
-  }
 
   // Só aceita chamadas vindas da nossa janela.
   const somenteDaJanela = (tratador) => async (evento, ...argumentos) => {
@@ -110,9 +100,9 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, sincro
   }));
 
   // ---- Ajustes locais nos snippets oficiais (Marco 17): só neste computador ----
-  // O snippet é achado pelo id, nunca por um caminho vindo da página. Depois de cada alteração, o sincronizador refaz
+  // O snippet é achado pelo id, nunca por um caminho vindo da página. Depois de cada alteração, o aplicador refaz
   // match\oficial\ com os ajustes (sem consultar a fonte) e a página relê a lista.
-  const reaplicar = () => sincronizador.reaplicarAjustes();
+  const reaplicar = () => aplicador.reaplicarAjustes();
 
   ipcMain.handle('oficial:ler', somenteDaJanela((pedido) => lerOficial(caminhos, pedido)));
 
@@ -147,6 +137,28 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, sincro
 
   ipcMain.handle('oficial:ajustes', somenteDaJanela(() => listarAjustes(caminhos)));
 
+  // Favoritos (Marco 19): o snippet é achado pelo id; nada muda nos arquivos do Espanso.
+  ipcMain.handle('favoritos:alternar', somenteDaJanela(async (pedido) => {
+    const resposta = await alternarFavorito(caminhos, pedido);
+    if (resposta.ok) {
+      log.info(`${resposta.favorito ? 'Favoritado' : 'Tirado dos favoritos'}: ${resposta.trigger}`);
+      notificarMudanca();
+    }
+    return resposta;
+  }));
+
+  // "Corrigir" da Biblioteca: aspas e símbolos gravados como "&ldquo;" nos atalhos pessoais e nas edições dos oficiais.
+  // Só roda com o clique da pessoa (o programa nunca altera o pessoal.yml sozinho).
+  ipcMain.handle('biblioteca:corrigir-simbolos', somenteDaJanela(async () => {
+    const pessoais = await corrigirSimbolosPessoais(caminhos);
+    const ajustes = await corrigirSimbolosAjustes(caminhos, { reaplicar });
+    const corrigidos = (pessoais.ok ? pessoais.corrigidos : 0) + (ajustes.ok ? ajustes.corrigidos : 0);
+    log.info(`Aspas e símbolos corrigidos em ${corrigidos} atalho(s)`);
+    if (corrigidos > 0) notificarMudanca();
+    const falha = [pessoais, ajustes].find((r) => !r.ok);
+    return falha ? { ok: false, corrigidos, mensagem: falha.mensagem } : { ok: true, corrigidos };
+  }));
+
   ipcMain.handle('pessoal:abrir-arquivo', somenteDaJanela(async () => {
     const erro = await shell.openPath(caminhos.pessoalYml);
     if (erro) log.erro(`Não foi possível abrir o arquivo de atalhos pessoais: ${erro}`);
@@ -159,7 +171,7 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, sincro
 
   ipcMain.handle('config:salvar', somenteDaJanela(async (entrada) => {
     const resposta = await salvarConfig(entrada);
-    return resposta.ok ? { ok: true, config: resposta.config, estado: estadoParaPagina() } : resposta;
+    return resposta.ok ? { ok: true, config: resposta.config } : resposta;
   }));
 
   ipcMain.handle('fonte:escolher', somenteDaJanela(async () => {
@@ -168,15 +180,8 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, sincro
   }));
 
   ipcMain.handle('fonte:testar', somenteDaJanela(async (pasta) => {
-    const resultado = await sincronizador.testar(typeof pasta === 'string' ? pasta : '');
+    const resultado = await aplicador.testar(typeof pasta === 'string' ? pasta : '');
     return { ...resultado, erros: resultado.erros.slice(0, LIMITE_PROBLEMAS), avisos: resultado.avisos.slice(0, LIMITE_PROBLEMAS) };
-  }));
-
-  ipcMain.handle('sync:estado', somenteDaJanela(() => estadoParaPagina()));
-
-  ipcMain.handle('sync:agora', somenteDaJanela(async () => {
-    await sincronizador.sincronizar();
-    return estadoParaPagina();
   }));
 
   // ---- Atualizações (Marco 13): só por clique da pessoa ----
