@@ -85,6 +85,22 @@ erro (o `SendWait` ainda sai com código 0), então o app **não consegue detect
 transferência é restaurada ~600 ms depois, o texto some sem ter entrado, e a pessoa não consegue colar à mão. Por isso
 a documentação manda usar **Copiar texto** com programas abertos como administrador. O app não trava nem fecha.
 
+## W7. Painel rápido (Marco 20): inserir sem fechar o painel
+
+**NÃO VERIFICADO** (precisa de uma pessoa digitando no Windows). O painel fica parado na tela e tem um campo de busca,
+então ele toma o foco quando a pessoa digita nele. Para inserir, o app (`src/main/painelRapido.js`,
+`esconderEAguardar`) usa a mesma ideia do W1: **minimiza** o painel (o Windows devolve o foco ao programa anterior),
+esconde, cola com Ctrl+V e depois mostra o painel de novo com `showInactive()`, **sem `restore()`**, porque o
+`restore()` ativaria o painel e tiraria o foco do programa da pessoa.
+
+O que conferir (Bloco de Notas, Google Docs e Word):
+1. cursor no meio de uma linha; clicar no ícone; buscar; Enter: o texto entra no lugar do cursor;
+2. o painel volta a aparecer e **o cursor continua no documento** (dá para seguir digitando sem clicar);
+3. minimizar a janela completa: o painel aparece e o cursor continua no programa em que a pessoa estava;
+4. Inserir pela janela completa (Ctrl+Enter): o texto entra e o painel aparece sem roubar o foco.
+
+Se o item 2 falhar (o foco fica no painel), registrar aqui e trocar a volta do painel por outra forma.
+
 ---
 
 ## Área de transferência no Electron 45 (VERIFICADO)

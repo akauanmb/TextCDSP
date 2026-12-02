@@ -113,7 +113,7 @@ test('janelaPrincipal.js: só os canais da Biblioteca, das Configurações e da 
   assert.deepEqual(canaisDe(codigo, /ipcMain\.handle\('([^']+)'/g), [
     'atualizacao:analisar', 'atualizacao:instalar',
     'biblioteca:copiar', 'biblioteca:corrigir-simbolos', 'biblioteca:inserir', 'biblioteca:listar', 'config:ler', 'config:salvar', 'favoritos:alternar', 'fonte:escolher', 'fonte:testar',
-    'janela:minimizar-para-icone', 'oficial:ajustes', 'oficial:ler', 'oficial:remover', 'oficial:restaurar', 'oficial:salvar',
+    'janela:minimizar-para-icone', 'janela:minimizar-para-painel', 'oficial:ajustes', 'oficial:ler', 'oficial:remover', 'oficial:restaurar', 'oficial:salvar',
     'pessoal:abrir-arquivo', 'pessoal:excluir', 'pessoal:salvar',
   ]);
   assert.equal(canaisDe(codigo, /ipcMain\.on\('([^']+)'/g).length, 0);
@@ -167,7 +167,7 @@ function arquivosJs(pasta) {
 
 test('toda BrowserWindow tem contextIsolation true, nodeIntegration false e sandbox true', () => {
   const comJanela = arquivosJs(path.join(raiz, 'src', 'main')).filter((f) => fs.readFileSync(f, 'utf8').includes('new BrowserWindow('));
-  assert.deepEqual(comJanela.map((f) => path.basename(f)).sort(), ['iconeFlutuante.js', 'janelaPrincipal.js']);
+  assert.deepEqual(comJanela.map((f) => path.basename(f)).sort(), ['iconeFlutuante.js', 'janelaPrincipal.js', 'painelRapido.js']);
   for (const arquivo of comJanela) {
     const codigo = fs.readFileSync(arquivo, 'utf8');
     const janelas = (codigo.match(/new BrowserWindow\(/g) || []).length;

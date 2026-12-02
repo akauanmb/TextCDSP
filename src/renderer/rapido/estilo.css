@@ -1,0 +1,148 @@
+/* Painel rápido (Marco 20). Pequeno, por cima de tudo, preso ao ícone. */
+
+:root {
+  --azul: #1f4e79;
+  --borda: #c8d3de;
+  --fundo: #ffffff;
+  --suave: #f3f6f9;
+  --texto: #1f2933;
+  --fraco: #5b6773;
+  --linha: 52px; /* altura de uma linha da lista: 3 linhas visíveis por vez (ITENS_VISIVEIS) */
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 13px;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  overflow: hidden;
+}
+
+/* Barra de cima: arrasta o painel. Os botões dentro dela continuam clicáveis. */
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 12px;
+  background: var(--azul);
+  color: #fff;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.topo button { -webkit-app-region: no-drag; }
+.marca { font-weight: 600; }
+
+#recolher {
+  width: 28px;
+  height: 24px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+#recolher:hover, #recolher:focus-visible { background: rgba(255, 255, 255, 0.2); outline: none; }
+
+.bloco { padding: 8px 10px 0; }
+.bloco.busca {
+  flex: 1 0 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.titulo-bloco {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+.titulo-bloco:hover { background: var(--suave); }
+.seta { width: 12px; color: var(--fraco); }
+.total { margin-left: auto; color: var(--fraco); font-weight: 400; }
+
+#busca {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+  font: inherit;
+}
+#busca:focus { outline: 2px solid var(--azul); outline-offset: -1px; }
+
+/* No máximo 3 linhas visíveis; o resto rola dentro da área. */
+.lista {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  max-height: calc(var(--linha) * 3);
+  overflow-y: auto;
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+}
+.lista:empty { border: 0; }
+.lista > li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--linha);
+  padding: 4px 6px 4px 8px;
+  border-bottom: 1px solid #edf1f5;
+  cursor: pointer;
+}
+.lista > li:last-child { border-bottom: 0; }
+.lista > li[aria-selected="true"] { background: #e3edf7; }
+.lista > li.vazio { color: var(--fraco); cursor: default; justify-content: center; }
+
+.item-texto { flex: 1; min-width: 0; }
+.item-topo { display: flex; gap: 6px; align-items: baseline; }
+.item-trigger { font-family: Consolas, "Courier New", monospace; font-weight: 600; white-space: nowrap; }
+.item-favorito { color: #c58a00; }
+.item-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-comeco { color: var(--fraco); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.item-acoes { display: flex; gap: 4px; }
+.item-acoes button {
+  padding: 3px 7px;
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.item-acoes button.principal { background: var(--azul); border-color: var(--azul); color: #fff; }
+.item-acoes button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.mensagem { min-height: 18px; margin: 6px 10px 0; color: var(--fraco); font-size: 12px; }
+.mensagem.erro { color: #a61b1b; }
+.mensagem.ok { color: #1d6b38; }
+
+.rodape { padding: 8px 10px 10px; }
+#abrir-completo {
+  width: 100%;
+  padding: 7px;
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+  background: var(--suave);
+  font: inherit;
+  cursor: pointer;
+}
+#abrir-completo:hover { background: #e7edf3; }

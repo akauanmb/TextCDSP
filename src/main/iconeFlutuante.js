@@ -6,8 +6,8 @@
 //
 // Canais IPC (só da janela do ícone; os números recebidos são validados):
 //   icone:mover  { x, y, fim }  posição de tela desejada para o canto do ícone; `fim` = soltou o botão
-//   icone:abrir                 clique (sem arrasto): abre a janela principal
-//   icone:menu                  botão direito: menu "Abrir TextCDSP" / "Esconder ícone"
+//   icone:abrir                 clique (sem arrasto): abre o painel rápido (Marco 20)
+//   icone:menu                  botão direito: menu "Busca rápida" / "Abrir TextCDSP" / "Esconder ícone"
 // A posição é gravada só ao soltar (aoPosicionar), e a lógica de posição (limites, monitor desconectado)
 // está em src/shared/posicaoIcone.js.
 
@@ -20,9 +20,10 @@ const { TAMANHO_ICONE, MARGEM_PADRAO, validarPosicaoRecebida, posicaoInicial, li
  * @param {object} p.log
  * @param {() => ({x: number, y: number}|null)} p.obterPosicaoSalva
  * @param {(posicao: {x: number, y: number}) => void} p.aoPosicionar  chamada ao soltar o ícone, para guardar a posição
- * @param {() => void} p.aoAbrir                                       pedido de abrir a janela principal
+ * @param {() => void} p.aoAbrir                                       clique no ícone: abrir o painel rápido (Marco 20)
+ * @param {() => void} [p.aoAbrirCompleto]                             "Abrir TextCDSP" do menu: a janela completa
  */
-function criarIconeFlutuante({ caminhos, log, obterPosicaoSalva, aoPosicionar, aoAbrir }) {
+function criarIconeFlutuante({ caminhos, log, obterPosicaoSalva, aoPosicionar, aoAbrir, aoAbrirCompleto = aoAbrir }) {
   let janela = null;
 
   const existe = () => janela && !janela.isDestroyed();
@@ -51,7 +52,8 @@ function criarIconeFlutuante({ caminhos, log, obterPosicaoSalva, aoPosicionar, a
   ipcMain.on('icone:menu', (evento) => {
     if (!doIcone(evento)) return;
     Menu.buildFromTemplate([
-      { label: 'Abrir TextCDSP', click: () => aoAbrir() },
+      { label: 'Busca rápida', click: () => aoAbrir() },
+      { label: 'Abrir TextCDSP', click: () => aoAbrirCompleto() },
       { label: 'Esconder ícone', click: () => esconder() },
     ]).popup({ window: janela });
   });

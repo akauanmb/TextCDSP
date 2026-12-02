@@ -1106,8 +1106,10 @@ Commit: "Marco 18: publicação pelo GitHub Releases"
 1. Um favorito é um atalho visual para o MESMO snippet, nunca uma cópia gravada: uma cópia criaria um segundo snippet com o mesmo atalho, e o validador recusaria o conjunto (trigger-duplicado). O snippet aparece nos Favoritos e na pasta de origem.
 2. Favoritos valem para oficiais e pessoais, só neste computador (como os ajustes do Marco 17), e ficam na ordem em que foram favoritados.
 3. Três estados: ícone ⇄ painel rápido ⇄ janela completa. O clique no ícone abre o painel rápido; a janela completa abre pelo botão do painel e pelo menu do botão direito do ícone.
-4. No painel, favoritos (recolhidos por padrão, expansíveis) ficam ACIMA do campo de busca. Favoritos e resultados mostram no máximo 5 itens por vez, com rolagem dentro da área: o painel nunca cresce além disso.
+4. No painel, favoritos (recolhidos por padrão, expansíveis) ficam ACIMA do campo de busca. Favoritos e resultados mostram no máximo 3 itens por vez, com rolagem dentro da área. O painel pode ser redimensionado pela pessoa.
 5. Atalho de teclado global para abrir o painel: fora destes marcos (docs/PENDENCIAS.md).
+6. (02/12/2026) A janela completa tem as DUAS saídas, em dois botões no fim do menu: "Minimizar para o painel" e "Minimizar para ícone". O botão de minimizar da barra de título e o Esc levam ao painel rápido. A opção "Ao minimizar, transformar a janela num ícone flutuante" continua valendo: desmarcada, a janela vai para a barra de tarefas, como hoje.
+7. (02/12/2026) Clicar fora do painel rápido NÃO o fecha: ele fica parado na tela, por cima, enquanto a pessoa trabalha em outro programa. O painel só vira ícone pelo botão "Recolher" (–); o Esc NÃO recolhe o painel (a pessoa pode usá-lo para outra coisa). Inserir um snippet não o fecha.
 
 ---
 
@@ -1148,11 +1150,13 @@ Leia o CLAUDE.md, o docs/PLANO.md ("Marcos 19 e 20: decisões já tomadas"), doc
 Objetivo: um clique no ícone abre um painel pequeno, preso ao ícone, com os favoritos (recolhidos, expansíveis) e uma busca, para inserir ou copiar um snippet sem abrir a janela completa.
 
 Entregas:
-1. Verificação primeiro (docs/WINDOWS-NOTAS.md, W6): um painel sem moldura que toma o foco para a busca precisa, ao inserir, devolver o foco ao programa anterior antes do Ctrl+V. Testar esconder e minimizar no Bloco de Notas e no Google Docs; usar o que funcionar.
-2. src/main/painelRapido.js: janela sem moldura (cerca de 360x440), fora da barra de tarefas, sempre por cima, com as regras de segurança das outras janelas; posicionada junto do ícone e dentro da área de trabalho (posicaoIcone.js).
+1. Verificação primeiro (docs/WINDOWS-NOTAS.md, W7): um painel sem moldura que toma o foco para a busca precisa, ao inserir, devolver o foco ao programa anterior antes do Ctrl+V. Testar esconder e minimizar no Bloco de Notas e no Google Docs; usar o que funcionar.
+2. src/main/painelRapido.js: janela sem moldura (inicialmente cerca de 360x440), redimensionável, fora da barra de tarefas, sempre por cima, com as regras de segurança das outras janelas; posicionada junto do ícone e dentro da área de trabalho (posicaoIcone.js).
 3. Canais e preload próprios: rapido:listar (lista enxuta: id, atalho, nome, começo do texto, favorito, podeInserir), rapido:inserir, rapido:copiar (o texto é montado no processo principal), rapido:abrir-completo, rapido:fechar e rapido:favoritos-expandido.
-4. Página src/renderer/rapido/: favoritos recolhidos por padrão, com seta para expandir (o estado fica em config.json, chave favoritosExpandidos); campo de busca com o cursor; resultados. Favoritos e resultados: no máximo 5 visíveis, com rolagem. Setas, Enter (insere se podeInserir, senão copia e avisa "Copiado: cole com Ctrl+V"), Esc fecha. Botões Inserir e Copiar em cada linha; "Abrir TextCDSP completo" no rodapé. Monta tudo elemento a elemento (nunca innerHTML).
+4. Página src/renderer/rapido/: favoritos recolhidos por padrão, com seta para expandir (o estado fica em config.json, chave favoritosExpandidos); campo de busca com o cursor; resultados. Favoritos e resultados: no máximo 3 visíveis, com rolagem. Setas e Enter (insere se podeInserir, senão copia e avisa "Copiado: cole com Ctrl+V"). O Esc não recolhe nem fecha o painel. Botões Inserir e Copiar em cada linha; "Abrir TextCDSP completo" no rodapé. Monta tudo elemento a elemento (nunca innerHTML).
 5. Ícone: clique abre o painel; menu do botão direito com "Busca rápida", "Abrir TextCDSP" e "Esconder ícone".
+   Janela completa: dois botões no fim do menu, "Minimizar para o painel" e "Minimizar para ícone"; o botão de minimizar da barra de título e o Esc levam ao painel (decisão 6).
+   Painel: clicar fora não o fecha (decisão 7); só o botão "Recolher" (–) o transforma no ícone, e o Esc não faz isso; inserir não o fecha. Como ele fica parado na tela, ao inserir ele precisa devolver o foco ao programa da pessoa e continuar visível (verificação W7).
 6. Documentos: docs/INSTALACAO.md e CLAUDE.md (a janela nova).
 
 Testes: lista enxuta; limite de 5 visíveis; Enter insere ou copia conforme podeInserir; canais do painel; posição junto do ícone com dois monitores e no canto da tela.
@@ -1161,6 +1165,9 @@ Critérios de aceite:
 - npm test passa.
 - Com o cursor no Google Docs: clicar no ícone, buscar, Enter: o texto entra no Docs, no lugar do cursor (o usuário confirma). O mesmo no Bloco de Notas e no Word.
 - Favoritos recolhidos ao abrir pela primeira vez; expandir, fechar e abrir: continuam expandidos.
+- Na janela completa, "Minimizar para o painel" (e o minimizar da barra de título, e o Esc) abre o painel; "Minimizar para ícone" leva direto ao ícone.
+- Clicar no Word com o painel aberto: o painel continua na tela. Só o botão "Recolher" leva ao ícone; o Esc não.
+- Inserir pelo painel com o cursor no Word: o texto entra no Word e o painel continua aberto.
 
 Commit: "Marco 20: painel rápido"
 ````

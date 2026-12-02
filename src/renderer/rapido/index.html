@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TextCDSP</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <span class="marca">TextCDSP</span>
+    <button id="recolher" type="button" title="Recolher para o ícone" aria-label="Recolher para o ícone">–</button>
+  </header>
+
+  <section class="bloco" aria-labelledby="titulo-favoritos">
+    <button id="alternar-favoritos" type="button" class="titulo-bloco" aria-expanded="false" aria-controls="favoritos">
+      <span id="seta-favoritos" class="seta" aria-hidden="true">▸</span>
+      <span id="titulo-favoritos">Favoritos</span>
+      <span id="total-favoritos" class="total"></span>
+    </button>
+    <ul id="favoritos" class="lista" role="listbox" aria-label="Favoritos" hidden></ul>
+  </section>
+
+  <section class="bloco busca">
+    <input id="busca" type="search" spellcheck="false" autocomplete="off" placeholder="Buscar atalho, nome ou texto" aria-label="Buscar snippets">
+    <ul id="resultados" class="lista" role="listbox" aria-label="Resultados da busca"></ul>
+  </section>
+
+  <p id="mensagem" class="mensagem" role="status" aria-live="polite"></p>
+
+  <footer class="rodape">
+    <button id="abrir-completo" type="button">Abrir TextCDSP completo</button>
+  </footer>
+
+  <script src="../../shared/busca.js"></script>
+  <script src="../../shared/inserir.js"></script>
+  <script src="../../shared/painelRapido.js"></script>
+  <script src="rapido.js"></script>
+</body>
+</html>

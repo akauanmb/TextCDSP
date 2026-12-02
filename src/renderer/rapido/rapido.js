@@ -1,0 +1,224 @@
+'use strict';
+
+// Página do painel rápido (Marco 20). Só fala com o processo principal pelo objeto window.textcdspRapido (preload).
+// Todo texto vindo de fora entra na página por textContent (nunca como HTML).
+//
+// Teclado: as setas andam pela lista (os resultados da busca; sem busca, os favoritos abertos), Enter insere no programa
+// em que a pessoa estava (ou copia, se o atalho tiver campos). O Esc não fecha nem recolhe o painel (docs/PLANO.md,
+// decisão 7): fica com o comportamento normal do campo de busca.
+
+(function () {
+  const api = window.textcdspRapido;
+  const { resultadosDaBusca } = window.CDSPPainelRapido;
+  const { MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
+  const $ = (id) => document.getElementById(id);
+
+  let itens = [];
+  let favoritos = [];
+  let favoritosExpandidos = false;
+  let selecionadoId = null;
+  let ocupado = false;
+
+  function el(tag, atributos, ...filhos) {
+    const e = document.createElement(tag);
+    for (const [chave, valor] of Object.entries(atributos || {})) {
+      if (valor === false || valor === null || valor === undefined) continue;
+      if (chave === 'classe') e.className = valor;
+      else if (chave === 'texto') e.textContent = valor;
+      else if (chave === 'aoClicar') e.addEventListener('click', valor);
+      else e.setAttribute(chave, valor === true ? '' : valor);
+    }
+    for (const filho of filhos.flat()) {
+      if (filho === null || filho === undefined || filho === false) continue;
+      e.append(typeof filho === 'object' ? filho : document.createTextNode(String(filho)));
+    }
+    return e;
+  }
+
+  function mensagem(texto, tipo) {
+    const m = $('mensagem');
+    m.textContent = texto || '';
+    m.className = `mensagem ${tipo || ''}`.trim();
+  }
+
+  const resultados = () => resultadosDaBusca(itens, $('busca').value);
+  // A lista que as setas percorrem: os resultados, ou, sem busca, os favoritos (se estiverem abertos).
+  const listaAtiva = () => ($('busca').value.trim() !== '' ? resultados() : favoritosExpandidos ? favoritos : []);
+
+  // ---------------------------------------------------------------------
+  // Desenho
+  // ---------------------------------------------------------------------
+
+  function linha(item) {
+    const li = el('li', {
+      role: 'option',
+      'aria-selected': item.id === selecionadoId ? 'true' : 'false',
+      'data-id': item.id,
+      title: item.label,
+      aoClicar: () => {
+        selecionadoId = item.id;
+        desenhar();
+      },
+    },
+    el('div', { classe: 'item-texto' },
+      el('div', { classe: 'item-topo' },
+        el('span', { classe: 'item-trigger', texto: item.trigger }),
+        item.favorito ? el('span', { classe: 'item-favorito', 'aria-label': 'Favorito', texto: '★' }) : null,
+        el('span', { classe: 'item-nome', texto: item.label })),
+      el('div', { classe: 'item-comeco', texto: item.comeco })),
+    el('div', { classe: 'item-acoes' },
+      el('button', {
+        type: 'button',
+        classe: 'principal',
+        disabled: !item.podeInserir,
+        title: item.podeInserir ? 'Inserir no programa em que você estava' : MENSAGEM_NAO_INSERIVEL,
+        aoClicar: (e) => {
+          e.stopPropagation();
+          inserir(item);
+        },
+      }, 'Inserir'),
+      el('button', {
+        type: 'button',
+        title: 'Copiar o texto',
+        aoClicar: (e) => {
+          e.stopPropagation();
+          copiar(item);
+        },
+      }, 'Copiar')));
+    return li;
+  }
+
+  function desenharLista(ul, lista, vazio) {
+    ul.replaceChildren(...(lista.length > 0 ? lista.map(linha) : vazio ? [el('li', { classe: 'vazio', role: 'presentation', texto: vazio })] : []));
+    const marcado = ul.querySelector('[aria-selected="true"]');
+    if (marcado) marcado.scrollIntoView({ block: 'nearest' });
+  }
+
+  function desenhar() {
+    $('alternar-favoritos').setAttribute('aria-expanded', favoritosExpandidos ? 'true' : 'false');
+    $('seta-favoritos').textContent = favoritosExpandidos ? '▾' : '▸';
+    $('total-favoritos').textContent = String(favoritos.length);
+    $('favoritos').hidden = !favoritosExpandidos;
+    desenharLista($('favoritos'), favoritos, 'Nenhum favorito. Na janela completa, abra um atalho e clique em Favoritar.');
+    const texto = $('busca').value.trim();
+    desenharLista($('resultados'), resultados(), texto ? 'Nenhum snippet encontrado.' : '');
+  }
+
+  // ---------------------------------------------------------------------
+  // Ações
+  // ---------------------------------------------------------------------
+
+  async function inserir(item) {
+    if (ocupado) return;
+    if (!item.podeInserir) {
+      await copiar(item);
+      return;
+    }
+    ocupado = true;
+    mensagem('');
+    try {
+      // O painel some durante a colagem (o Windows devolve o foco ao seu programa) e volta em seguida.
+      const r = await api.inserir({ id: item.id });
+      if (r && r.ok) mensagem(`${item.trigger} inserido.`, 'ok');
+      else mensagem((r && r.mensagem) || 'Não foi possível inserir. Use Copiar e cole com Ctrl+V.', 'erro');
+    } catch {
+      mensagem('Não foi possível inserir. Use Copiar e cole com Ctrl+V.', 'erro');
+    } finally {
+      ocupado = false;
+    }
+  }
+
+  async function copiar(item) {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      const r = await api.copiar({ id: item.id });
+      if (r && r.ok) mensagem(`Copiado: cole com Ctrl+V.${item.podeInserir ? '' : ' (Este atalho tem campos: preencha depois de colar.)'}`, 'ok');
+      else mensagem((r && r.mensagem) || 'Não foi possível copiar. Tente de novo.', 'erro');
+    } catch {
+      mensagem('Não foi possível copiar. Tente de novo.', 'erro');
+    } finally {
+      ocupado = false;
+    }
+  }
+
+  // Enter: insere o marcado (ou copia, se ele tiver campos).
+  function agirNoMarcado() {
+    const item = listaAtiva().find((i) => i.id === selecionadoId);
+    if (item) inserir(item);
+  }
+
+  function mover(passo) {
+    const lista = listaAtiva();
+    if (lista.length === 0) return;
+    const atual = lista.findIndex((i) => i.id === selecionadoId);
+    const novo = atual === -1 ? 0 : Math.min(Math.max(atual + passo, 0), lista.length - 1);
+    selecionadoId = lista[novo].id;
+    desenhar();
+  }
+
+  // ---------------------------------------------------------------------
+  // Dados
+  // ---------------------------------------------------------------------
+
+  async function carregar() {
+    try {
+      const dados = await api.listar();
+      itens = dados.itens || [];
+      favoritos = dados.favoritos || [];
+      favoritosExpandidos = dados.favoritosExpandidos === true;
+    } catch {
+      mensagem('Não foi possível carregar os snippets. Abra o TextCDSP completo.', 'erro');
+    }
+    const lista = listaAtiva();
+    if (!lista.some((i) => i.id === selecionadoId)) selecionadoId = lista.length > 0 ? lista[0].id : null;
+    desenhar();
+  }
+
+  // ---------------------------------------------------------------------
+  // Eventos
+  // ---------------------------------------------------------------------
+
+  $('busca').addEventListener('input', () => {
+    const lista = listaAtiva();
+    selecionadoId = lista.length > 0 ? lista[0].id : null;
+    mensagem('');
+    desenhar();
+  });
+
+  $('busca').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      mover(e.key === 'ArrowDown' ? 1 : -1);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      agirNoMarcado();
+    }
+  });
+
+  $('alternar-favoritos').addEventListener('click', () => {
+    favoritosExpandidos = !favoritosExpandidos;
+    api.definirFavoritosExpandidos(favoritosExpandidos).catch(() => {});
+    if ($('busca').value.trim() === '') {
+      const lista = listaAtiva();
+      selecionadoId = lista.length > 0 ? lista[0].id : null;
+    }
+    desenhar();
+  });
+
+  $('recolher').addEventListener('click', () => api.recolher().catch(() => {}));
+  $('abrir-completo').addEventListener('click', () => api.abrirCompleto().catch(() => {}));
+
+  // O painel apareceu: relê a lista (os favoritos podem ter mudado na janela completa) e, se foi pelo clique no ícone,
+  // põe o cursor na busca.
+  api.aoMostrar((focar) => {
+    carregar().then(() => {
+      if (focar) {
+        $('busca').focus();
+        $('busca').select();
+      }
+    });
+  });
+
+  carregar();
+})();

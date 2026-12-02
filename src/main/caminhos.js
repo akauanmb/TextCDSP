@@ -86,6 +86,9 @@ function criarCaminhos({ empacotado, resourcesPath, appPath, userData }) {
     // Ícone flutuante (Marco 11). A página mostra assets\icon128.png (o ícone do programa) em 48 px.
     paginaIcone: path.join(appPath, 'src', 'renderer', 'icone', 'index.html'),
     preloadIcone: path.join(appPath, 'src', 'preload', 'icone.js'),
+    // Painel rápido (Marco 20): entre o ícone e a janela completa
+    paginaRapido: path.join(appPath, 'src', 'renderer', 'rapido', 'index.html'),
+    preloadRapido: path.join(appPath, 'src', 'preload', 'rapido.js'),
   };
 }
 

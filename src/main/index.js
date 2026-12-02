@@ -17,6 +17,8 @@ const { criarOrigemGithub } = require('./origemGithub');
 const { criarBandeja } = require('./bandeja');
 const { criarJanelaPrincipal } = require('./janelaPrincipal');
 const { criarIconeFlutuante } = require('./iconeFlutuante');
+const { criarPainelRapido } = require('./painelRapido');
+const { carregarBiblioteca, prepararCopia, prepararInsercao } = require('./biblioteca');
 const { criarInseridor } = require('./inserir');
 const areaTransferencia = require('./areaTransferencia');
 const { textoStatusOficiais, falhaPassageira } = require('../shared/statusOficiais');
@@ -57,6 +59,7 @@ function iniciarAplicativo() {
   let bandeja = null;
   let janelaPrincipal = null;
   let iconeFlutuante = null;
+  let painelRapido = null;
   let ultimoAplicadoEm = null; // para avisar a Biblioteca só quando uma versão nova foi aplicada
   let estado = 'iniciando'; // "iniciando" | "ativo" | "pausado" | "erro"
   let bloqueadoPorOutroEspanso = false;
@@ -316,7 +319,58 @@ function iniciarAplicativo() {
     aoFalhar: notificarFalhaAoInserir,
   });
 
-  // Uma só janela, com menu lateral: Biblioteca e Configurações. Minimizada, vira o ícone flutuante.
+  // Painel rápido (Marco 20): o Inserir dele usa um inseridor próprio, que esconde o PAINEL (e não a janela completa)
+  // durante a colagem; terminada a colagem, o painel volta sem tirar o foco do programa da pessoa.
+  const inseridorDoPainel = criarInseridor({
+    log,
+    area: areaTransferencia,
+    esconderJanela: () => painelRapido.esconderEAguardar(),
+    aoFalhar: notificarFalhaAoInserir,
+  });
+
+  function guardarFavoritosExpandidos(expandido) {
+    configuracao = { ...configuracao, favoritosExpandidos: expandido };
+    try {
+      configuracao = configArquivo.gravar(caminhos.configJson, configuracao);
+    } catch (erro) {
+      log.aviso('Não foi possível gravar no config.json se os favoritos do painel ficam abertos', erro);
+    }
+  }
+
+  // Copiar e Inserir do painel montam o texto AQUI, pelo id, como os da janela completa (src/main/biblioteca.js).
+  async function copiarDoPainel(pedido) {
+    const preparo = await prepararCopia(caminhos, { id: pedido.id, modo: 'texto' });
+    if (!preparo.ok) return preparo;
+    if (preparo.html) await areaTransferencia.escreverFormatado({ texto: preparo.texto, html: preparo.html });
+    else await areaTransferencia.escreverTexto(preparo.texto);
+    return { ok: true };
+  }
+
+  async function inserirDoPainel(pedido) {
+    const preparo = await prepararInsercao(caminhos, pedido);
+    if (!preparo.ok) return preparo;
+    try {
+      return await inseridorDoPainel.inserir({ texto: preparo.texto, html: preparo.html, trigger: preparo.trigger });
+    } finally {
+      // Inserir não fecha o painel (docs/PLANO.md, decisão 7): ele volta, sem tirar o foco do programa da pessoa.
+      if (!encerrando) painelRapido.mostrar({ focar: false });
+    }
+  }
+
+  painelRapido = criarPainelRapido({
+    caminhos,
+    log,
+    obterPosicaoIcone: () => configuracao.posicaoIcone,
+    listar: () => carregarBiblioteca(caminhos, { aplicadoEm: aplicador.estadoAtual().aplicadoEm }),
+    inserir: inserirDoPainel,
+    copiar: copiarDoPainel,
+    obterFavoritosExpandidos: () => configuracao.favoritosExpandidos,
+    definirFavoritosExpandidos: guardarFavoritosExpandidos,
+    aoRecolher: () => iconeFlutuante.mostrar(),
+    aoAbrirCompleto: () => janelaPrincipal.abrir(),
+  });
+
+  // Uma só janela, com menu lateral: Biblioteca e Configurações. Minimizada, vira o painel rápido ou o ícone flutuante.
   janelaPrincipal = criarJanelaPrincipal({
     caminhos,
     log,
@@ -328,8 +382,22 @@ function iniciarAplicativo() {
     versaoApp: app.getVersion(),
     analisarAtualizacao: () => atualizador.verificar(),
     instalarAtualizacao: () => pedirInstalacao().catch((erro) => log.erro('Falha ao instalar a nova versão', erro)),
-    aoMostrar: () => iconeFlutuante.esconder(),
-    aoEsconderParaIcone: () => iconeFlutuante.mostrar(),
+    // A janela completa à vista: o ícone e o painel rápido somem.
+    aoMostrar: () => {
+      iconeFlutuante.esconder();
+      painelRapido.esconder();
+    },
+    // Minimizada: o painel rápido aparece SEM tirar o foco do programa da pessoa (o Inserir da janela depende disso),
+    // ou o ícone, se foi o botão "Minimizar para ícone".
+    aoEsconder: (destino) => {
+      if (destino === 'icone') {
+        painelRapido.esconder();
+        iconeFlutuante.mostrar();
+      } else {
+        iconeFlutuante.esconder();
+        painelRapido.mostrar({ focar: false });
+      }
+    },
     aoFechar: () => iconeFlutuante.esconder(), // fechar (X) não deixa o ícone: o app segue na bandeja
   });
 
@@ -338,7 +406,12 @@ function iniciarAplicativo() {
     log,
     obterPosicaoSalva: () => configuracao.posicaoIcone,
     aoPosicionar: guardarPosicaoDoIcone,
-    aoAbrir: () => janelaPrincipal.abrir(), // na seção em que a janela estava
+    // Clique no ícone: o painel rápido, com o cursor na busca (Marco 20).
+    aoAbrir: () => {
+      iconeFlutuante.esconder();
+      painelRapido.mostrar({ focar: true });
+    },
+    aoAbrirCompleto: () => janelaPrincipal.abrir(), // na seção em que a janela estava
   });
 
   // -----------------------------------------------------------------------
@@ -501,6 +574,7 @@ function iniciarAplicativo() {
       .catch((erro) => log.erro('Falha ao parar o motor na saída', erro))
       .finally(() => {
         if (iconeFlutuante) iconeFlutuante.destruir();
+        if (painelRapido) painelRapido.destruir();
         if (bandeja) bandeja.destruir();
         app.quit();
       });

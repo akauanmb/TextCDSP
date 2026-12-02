@@ -7,7 +7,7 @@
 //   oficial:ler, oficial:salvar, oficial:remover, oficial:restaurar, oficial:ajustes
 //   config:ler, config:salvar, fonte:escolher, fonte:testar
 //   atualizacao:analisar, atualizacao:instalar
-//   janela:minimizar-para-icone (da página para o processo principal)
+//   janela:minimizar-para-icone, janela:minimizar-para-painel (da página para o processo principal)
 // e dois avisos do processo principal para a página: biblioteca:mudou e janela:secao.
 
 const { contextBridge, ipcRenderer } = require('electron');
@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld('textcdsp', {
 
   // Janela
   minimizarParaIcone: () => ipcRenderer.invoke('janela:minimizar-para-icone'),
+  minimizarParaPainel: () => ipcRenderer.invoke('janela:minimizar-para-painel'),
   // O processo principal pede para abrir numa seção ("biblioteca" ou "configuracoes").
   aoAbrirSecao: (chamar) => {
     ipcRenderer.on('janela:secao', (_evento, secao) => chamar(secao));

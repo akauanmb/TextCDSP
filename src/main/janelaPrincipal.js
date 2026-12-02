@@ -10,7 +10,7 @@
 //   oficial:ler, oficial:salvar, oficial:remover, oficial:restaurar, oficial:ajustes   (ajustes locais, Marco 17)
 //   config:ler, config:salvar, fonte:escolher, fonte:testar
 //   atualizacao:analisar, atualizacao:instalar
-//   janela:minimizar-para-icone   (da página para o processo principal)
+//   janela:minimizar-para-icone, janela:minimizar-para-painel   (da página para o processo principal)
 //   janela:secao                  (do processo principal para a página: abre numa seção)
 //   biblioteca:mudou              (do processo principal para a página: a lista precisa ser relida)
 // Não carrega conteúdo remoto, não navega, não abre outras janelas e nega qualquer permissão.
@@ -36,10 +36,10 @@ const SECOES = Object.freeze(['biblioteca', 'configuracoes']);
  * @param {() => Promise<object>} [p.analisarAtualizacao]  consulta se há versão nova (o botão Analisar)
  * @param {() => Promise<void>} [p.instalarAtualizacao]    confirma e instala a versão nova (o botão Instalar)
  * @param {() => void} [p.aoMostrar]           a janela apareceu (o ícone flutuante deve sumir)
- * @param {() => void} [p.aoEsconderParaIcone]  a janela foi escondida por "minimizar para ícone" (o ícone deve aparecer)
+ * @param {(destino: "painel"|"icone") => void} [p.aoEsconder]  a janela foi escondida ao minimizar: o painel rápido ou o ícone deve aparecer
  * @param {() => void} [p.aoFechar]             a janela foi fechada (X)
  */
-function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplicador, obterAplicadoEm, inserirTexto = async () => ({ ok: false }), versaoApp = '', analisarAtualizacao = async () => ({ situacao: 'erro', mensagem: 'Indisponível.' }), instalarAtualizacao = async () => {}, aoMostrar = () => {}, aoEsconderParaIcone = () => {}, aoFechar = () => {} }) {
+function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplicador, obterAplicadoEm, inserirTexto = async () => ({ ok: false }), versaoApp = '', analisarAtualizacao = async () => ({ situacao: 'erro', mensagem: 'Indisponível.' }), instalarAtualizacao = async () => {}, aoMostrar = () => {}, aoEsconder = () => {}, aoFechar = () => {} }) {
   let janela = null;
   let paginaPronta = false;
   let ultimaSecao = 'biblioteca'; // a seção pedida por último; é onde uma janela nova abre
@@ -194,12 +194,17 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
 
   // ---- Janela ----
 
-  // Minimizar (botão da barra de título, botão do menu lateral, Esc ou o Inserir). A janela é SEMPRE minimizada de
+  // Minimizar (botão da barra de título, botões do menu lateral, Esc ou o Inserir). A janela é SEMPRE minimizada de
   // verdade primeiro: assim o Windows devolve o foco à janela em que a pessoa estava. O hide() sozinho não devolve
-  // (o foco fica na janela escondida por cerca de 4 s; docs/WINDOWS-NOTAS.md, W1). Com "minimizarParaIcone" ligado,
-  // depois de minimizada ela é escondida e o ícone flutuante aparece (tratador do evento "minimize", mais abaixo);
-  // desligado, fica minimizada na barra de tarefas.
-  function minimizar() {
+  // (o foco fica na janela escondida por cerca de 4 s; docs/WINDOWS-NOTAS.md, W1). Depois de minimizada, ela é
+  // escondida e aparece o PAINEL RÁPIDO (Marco 20) ou o ícone flutuante (tratador do evento "minimize", mais abaixo):
+  //   - os botões "Minimizar para o painel" e "Minimizar para ícone" pedem o destino e valem sempre;
+  //   - o minimizar da barra de título, o Esc e o Inserir vão para o painel, se "minimizarParaIcone" estiver ligado;
+  //     desligado, a janela fica minimizada na barra de tarefas, como antes.
+  let destinoPedido = null; // "painel" | "icone" quando um botão pediu; null = o padrão
+
+  function minimizar(destino = null) {
+    destinoPedido = destino === 'painel' || destino === 'icone' ? destino : null;
     if (existe()) janela.minimize();
   }
 
@@ -208,10 +213,13 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
   const ESPERA_ANTES_DE_ESCONDER_MS = 40;
 
   function esconderDepoisDeMinimizar() {
+    const destino = destinoPedido;
+    destinoPedido = null;
+    if (!destino && !obterConfig().minimizarParaIcone) return;
     setTimeout(() => {
-      if (!existe() || !janela.isMinimized() || !obterConfig().minimizarParaIcone) return;
+      if (!existe() || !janela.isMinimized()) return;
       janela.hide();
-      aoEsconderParaIcone();
+      aoEsconder(destino || 'painel');
     }, ESPERA_ANTES_DE_ESCONDER_MS);
   }
 
@@ -238,7 +246,13 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
   }
 
   ipcMain.handle('janela:minimizar-para-icone', somenteDaJanela(() => {
-    minimizar();
+    minimizar('icone');
+    return { ok: true };
+  }));
+
+  // Marco 20: o botão "Minimizar para o painel" e o Esc da janela.
+  ipcMain.handle('janela:minimizar-para-painel', somenteDaJanela(() => {
+    minimizar('painel');
     return { ok: true };
   }));
 
@@ -294,11 +308,9 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
     });
     propria.once('ready-to-show', () => !propria.isDestroyed() && propria.show());
     propria.on('show', () => aoMostrar());
-    // Qualquer minimização (barra de título, botão, Esc, Inserir): a janela minimiza de verdade, o foco volta para a
-    // janela anterior e, com a opção ligada, ela é escondida em seguida e o ícone flutuante aparece.
-    propria.on('minimize', () => {
-      if (obterConfig().minimizarParaIcone) esconderDepoisDeMinimizar();
-    });
+    // Qualquer minimização (barra de título, botões, Esc, Inserir): a janela minimiza de verdade, o foco volta para a
+    // janela anterior e ela é escondida em seguida, dando lugar ao painel rápido ou ao ícone (minimizar, acima).
+    propria.on('minimize', () => esconderDepoisDeMinimizar());
     propria.on('closed', () => {
       if (janela === propria) {
         janela = null;

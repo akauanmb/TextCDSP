@@ -26,6 +26,7 @@ test('os padrões são os definidos para o aplicativo', () => {
     versaoAvisada: '',
     ultimaVerificacaoAtualizacao: '',
     minimizarParaIcone: true,
+    favoritosExpandidos: false,
     posicaoIcone: null,
   });
 });

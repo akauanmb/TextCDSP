@@ -1,0 +1,199 @@
+'use strict';
+
+// Painel rápido (Marco 20): a tela entre o ícone flutuante e a janela completa. Favoritos (recolhidos, expansíveis) em
+// cima, busca embaixo; Inserir e Copiar sem abrir a janela completa.
+//
+// Comportamento (docs/PLANO.md, Marcos 19 e 20, decisões 3 a 7):
+//   - abre com o clique no ícone (com o cursor na busca) e ao minimizar a janela completa (sem tirar o foco do programa
+//     em que a pessoa estava);
+//   - clicar fora NÃO o fecha: ele fica parado na tela, por cima; o Esc também não o fecha;
+//   - só o botão "Recolher" o transforma no ícone; "Abrir TextCDSP completo" abre a janela completa;
+//   - inserir não o fecha: ele some só durante a colagem (para o Windows devolver o foco ao programa da pessoa) e volta
+//     sem tirar o foco de lá.
+//
+// Canais IPC (só da página do próprio painel):
+//   rapido:listar, rapido:inserir, rapido:copiar, rapido:recolher, rapido:abrir-completo, rapido:favoritos-expandido
+//   rapido:mostrado   (do processo principal para a página: o painel apareceu; `focar` = pôr o cursor na busca)
+// Não carrega conteúdo remoto, não navega, não abre outras janelas e nega qualquer permissão.
+
+const { BrowserWindow, ipcMain, screen } = require('electron');
+const { LARGURA_PAINEL, ALTURA_PAINEL, posicaoDoPainel, montarListaDoPainel } = require('../shared/painelRapido');
+const { TAMANHO_ICONE } = require('../shared/posicaoIcone');
+
+// O mesmo princípio da janela completa (docs/WINDOWS-NOTAS.md, W1): só minimizar devolve o foco ao programa anterior;
+// esconder sozinho não. Depois de minimizado, o painel é escondido e, terminada a colagem, volta com showInactive.
+const ESPERA_DEPOIS_DE_MINIMIZAR_MS = 60;
+
+/**
+ * @param {object} p
+ * @param {object} p.caminhos
+ * @param {object} p.log
+ * @param {() => ({x: number, y: number}|null)} p.obterPosicaoIcone
+ * @param {() => Promise<object>} p.listar           a lista da Biblioteca (carregarBiblioteca)
+ * @param {(pedido: {id: string}) => Promise<object>} p.inserir   monta o texto pelo id e insere (o painel some na colagem)
+ * @param {(pedido: {id: string}) => Promise<object>} p.copiar    monta o texto pelo id e copia
+ * @param {() => boolean} p.obterFavoritosExpandidos
+ * @param {(expandido: boolean) => void} p.definirFavoritosExpandidos
+ * @param {() => void} p.aoRecolher        botão "Recolher": o ícone deve aparecer
+ * @param {() => void} p.aoAbrirCompleto   "Abrir TextCDSP completo"
+ */
+function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, copiar, obterFavoritosExpandidos, definirFavoritosExpandidos, aoRecolher, aoAbrirCompleto }) {
+  let janela = null;
+  let paginaPronta = false;
+  let focarAoCarregar = false;
+
+  const existe = () => janela && !janela.isDestroyed();
+
+  // Só aceita chamadas vindas da página do próprio painel.
+  const somenteDoPainel = (tratador) => async (evento, ...argumentos) => {
+    if (!existe() || evento.sender !== janela.webContents) throw new Error('Chamada recusada: origem não autorizada.');
+    return tratador(...argumentos);
+  };
+  const idValido = (pedido) => pedido && typeof pedido.id === 'string';
+
+  ipcMain.handle('rapido:listar', somenteDoPainel(async () => {
+    const lista = montarListaDoPainel(await listar());
+    return { ...lista, favoritosExpandidos: Boolean(obterFavoritosExpandidos()) };
+  }));
+
+  ipcMain.handle('rapido:inserir', somenteDoPainel(async (pedido) => {
+    if (!idValido(pedido)) return { ok: false, mensagem: 'Algo deu errado. Tente de novo.' };
+    return inserir({ id: pedido.id });
+  }));
+
+  ipcMain.handle('rapido:copiar', somenteDoPainel(async (pedido) => {
+    if (!idValido(pedido)) return { ok: false, mensagem: 'Algo deu errado. Tente de novo.' };
+    return copiar({ id: pedido.id });
+  }));
+
+  ipcMain.handle('rapido:recolher', somenteDoPainel(() => {
+    esconder();
+    aoRecolher();
+    return { ok: true };
+  }));
+
+  ipcMain.handle('rapido:abrir-completo', somenteDoPainel(() => {
+    esconder();
+    aoAbrirCompleto();
+    return { ok: true };
+  }));
+
+  ipcMain.handle('rapido:favoritos-expandido', somenteDoPainel((expandido) => {
+    definirFavoritosExpandidos(expandido === true);
+    return { ok: true };
+  }));
+
+  function criar() {
+    paginaPronta = false;
+    janela = new BrowserWindow({
+      width: LARGURA_PAINEL,
+      height: ALTURA_PAINEL,
+      show: false,
+      frame: false,
+      // A pessoa pode ajustar o painel ao espaço de trabalho dela. A altura mínima comporta favoritos expandidos e mantém
+      // o campo de busca clicável, mesmo com as três linhas visíveis.
+      resizable: true,
+      minWidth: 280,
+      minHeight: 400,
+      maximizable: false,
+      minimizable: true, // necessário para devolver o foco ao inserir (minimizar é o que o Windows respeita)
+      fullscreenable: false,
+      skipTaskbar: true, // fora da barra de tarefas e do Alt+Tab
+      alwaysOnTop: true,
+      title: 'TextCDSP',
+      icon: caminhos.icone,
+      webPreferences: {
+        preload: caminhos.preloadRapido,
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+    const propria = janela;
+    propria.setAlwaysOnTop(true, 'screen-saver');
+    propria.removeMenu();
+    propria.webContents.on('will-navigate', (evento) => evento.preventDefault());
+    propria.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    propria.webContents.session.setPermissionRequestHandler((_conteudo, _permissao, responder) => responder(false));
+    propria.webContents.once('did-finish-load', () => {
+      paginaPronta = true;
+      if (!propria.isDestroyed()) propria.webContents.send('rapido:mostrado', { focar: focarAoCarregar });
+    });
+    propria.on('closed', () => {
+      if (janela === propria) {
+        janela = null;
+        paginaPronta = false;
+      }
+    });
+    propria.loadFile(caminhos.paginaRapido).catch((erro) => log.erro('Não foi possível abrir o painel rápido', erro));
+    return propria;
+  }
+
+  function posicionar() {
+    const areas = screen.getAllDisplays().map((d) => d.workArea);
+    // Depois de redimensionado, preserva o tamanho escolhido ao abrir o painel de novo.
+    const [largura, altura] = janela.getSize();
+    const { x, y } = posicaoDoPainel(obterPosicaoIcone(), areas, screen.getPrimaryDisplay().workArea, TAMANHO_ICONE, largura, altura);
+    janela.setBounds({ x, y, width: largura, height: altura });
+  }
+
+  /**
+   * Mostra o painel junto do ícone. `focar` = true (clique no ícone): pega o foco e põe o cursor na busca. false
+   * (minimizar a janela completa, ou a volta depois de inserir): aparece sem tirar o foco do programa da pessoa.
+   */
+  function mostrar({ focar = false } = {}) {
+    if (!existe()) criar();
+    posicionar();
+    if (focar) {
+      if (janela.isMinimized()) janela.restore();
+      janela.show();
+      janela.focus();
+    } else {
+      // Sem restore(): no Windows ele ATIVA a janela e tiraria o foco do programa da pessoa (logo depois de inserir,
+      // por exemplo). O showInactive mostra de novo, inclusive depois de minimizado, sem ativar (a confirmar no W6).
+      janela.showInactive();
+    }
+    focarAoCarregar = focar;
+    if (paginaPronta) janela.webContents.send('rapido:mostrado', { focar });
+  }
+
+  function esconder() {
+    if (existe() && janela.isVisible()) janela.hide();
+  }
+
+  /**
+   * Para inserir: minimiza (o Windows devolve o foco ao programa anterior), esconde e só então volta. Tempo máximo: 1 s.
+   * Depois da colagem, quem chamou mostra o painel de novo com mostrar({ focar: false }).
+   */
+  function esconderEAguardar() {
+    return new Promise((resolver) => {
+      if (!existe() || !janela.isVisible() || janela.isMinimized()) {
+        esconder();
+        resolver();
+        return;
+      }
+      const propria = janela;
+      const limite = setTimeout(() => {
+        if (!propria.isDestroyed()) propria.hide();
+        resolver();
+      }, 1000);
+      propria.once('minimize', () => {
+        setTimeout(() => {
+          clearTimeout(limite);
+          if (!propria.isDestroyed()) propria.hide();
+          resolver();
+        }, ESPERA_DEPOIS_DE_MINIMIZAR_MS);
+      });
+      propria.minimize();
+    });
+  }
+
+  function destruir() {
+    if (existe()) janela.destroy();
+    janela = null;
+  }
+
+  return { mostrar, esconder, esconderEAguardar, destruir, estaVisivel: () => Boolean(existe() && janela.isVisible()) };
+}
+
+module.exports = { criarPainelRapido };

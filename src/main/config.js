@@ -19,6 +19,9 @@ const PADROES = Object.freeze({
   ultimaVerificacaoAtualizacao: '',
   // Ao minimizar a janela principal, ela vira um ícone flutuante (Marco 11). Desligado: minimiza para a barra de tarefas.
   minimizarParaIcone: true,
+  // Painel rápido (Marco 20): os favoritos aparecem abertos? Começa recolhido; o painel lembra a escolha.
+  // Só o app grava (canal do painel); a janela de configurações não altera.
+  favoritosExpandidos: false,
   // Última posição do ícone flutuante, { x, y } em pixels de tela, ou null (usa o canto do monitor principal).
   // Só o app grava, ao soltar o ícone; a janela de configurações não altera.
   posicaoIcone: null,
@@ -36,6 +39,7 @@ function normalizar(configuracao) {
   return {
     ...configuracao,
     minimizarParaIcone: typeof configuracao.minimizarParaIcone === 'boolean' ? configuracao.minimizarParaIcone : PADROES.minimizarParaIcone,
+    favoritosExpandidos: configuracao.favoritosExpandidos === true,
     posicaoIcone: normalizarPosicao(configuracao.posicaoIcone),
   };
 }
