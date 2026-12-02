@@ -104,7 +104,7 @@ Cole estes endereços na barra do Explorador de Arquivos para abrir:
 |---|---|
 | Log do TextCDSP (**o principal**) | `%APPDATA%\TextCDSP\logs\app.log` (ou menu do ícone: **Abrir pasta de logs**) |
 | Log do motor de expansão | `%APPDATA%\TextCDSP\engine\espanso-portable\.espanso-runtime\espanso.log` |
-| Estado da última sincronização | `%APPDATA%\TextCDSP\cache\estado.json` |
+| Estado da última aplicação dos oficiais | `%APPDATA%\TextCDSP\cache\estado.json` |
 | Configurações | `%APPDATA%\TextCDSP\config.json` |
 
 **Envie para quem conduz o piloto:**
@@ -117,7 +117,7 @@ Cole estes endereços na barra do Explorador de Arquivos para abrir:
 
 **Não envie** o `pessoal.yml`, a menos que o problema seja dele: ele pode ter textos pessoais.
 
-Os logs registram o que o programa fez (sincronizações, erros, versões), mas **não** o que a pessoa digitou.
+Os logs registram o que o programa fez (aplicação dos oficiais, erros, versões), mas **não** o que a pessoa digitou.
 
 ## 9. Registro do piloto
 

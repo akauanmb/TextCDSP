@@ -12,21 +12,21 @@ Leia este arquivo inteiro antes de qualquer tarefa. Se a tarefa contradisser alg
   - Use só o que estiver lá. Não invente comandos nem chaves do Espanso.
 - **Aplicativo:** Electron + Node.js (JavaScript, CommonJS, sem TypeScript, sem framework de interface).
   - Ícone na bandeja do Windows.
-  - Controla o motor, sincroniza snippets e abre as janelas.
+  - Controla o motor, aplica os snippets oficiais e abre as janelas.
 - **Instalador:** electron-builder, alvo NSIS, por usuário e sem administrador.
 - **Snippets:** arquivos YAML no formato do Espanso.
-  - Os snippets oficiais vêm **embutidos no programa**: a pasta `snippets-oficiais/` (um arquivo YAML por pasta antiga do Text Blaze, gerada por `scripts/converter-textblaze.js`) vai no instalador e é aplicada pela sincronização. Essa pasta **fica fora do git** (tem nomes da equipe e textos internos).
+  - Os snippets oficiais vêm **embutidos no programa**: a pasta `snippets-oficiais/` (um arquivo YAML por pasta antiga do Text Blaze, gerada por `scripts/converter-textblaze.js`) vai no instalador e é aplicada pela **aplicação dos oficiais** (`src/main/aplicacaoOficiais.js`; antes chamada "sincronização"). Essa pasta **fica fora do git** (tem nomes da equipe e textos internos).
   - A pasta-fonte compartilhada (com subpastas de até 3 níveis; pastas e arquivos iniciados por `_` e pastas iniciadas por `.` são ignorados) está **desativada na interface**: o código continua, comentado e marcado com `[PASTA-COMPARTILHADA-DESATIVADA]`, para o caso de a escolha ser revogada. Se um dia ela for configurada, tem precedência sobre a embutida.
   - Atalhos começam por um destes caracteres: `/ ; ! # = + - \` (lista única `PREFIXOS_TRIGGER`, em `src/shared/validador.js`).
   - Textos formatados usam `html:` e **só com o que `src/shared/formatacao.js` permite**: as tags `p br b i u s span ol ul li`; o atributo `style`, só no `span` e no `p`; no `span`, os estilos `color` e `background-color` (`#rrggbb`), `font-family` (Arial, Times New Roman, Calibri, Verdana, Courier New) e `font-size` (10, 11, 12, 14, 16 e 18 pt); no `p`, `text-align` (`left`, `center`, `right`, `justify`). O validador recusa o resto (regra `html-nao-permitido`), inclusive no valor das opções (`choice`) de um `html:`, que entra sem escape. Linha em branco é `<p>&nbsp;</p>` (docs/ESPANSO-NOTAS.md, P14). A janela nunca usa `innerHTML` com texto de snippet: monta os elementos um a um e aplica os estilos por `elemento.style`.
-  - Os pessoais ficam em `pessoal.yml`. Só o próprio usuário altera esse arquivo, à mão ou pela seção Biblioteca da janela principal (texto simples ou formatado, com a lista de `src/shared/formatacao.js`: sem formatação o atalho é gravado como `replace:`, com formatação como `html:`). A sincronização e as atualizações do app nunca o sobrescrevem.
-  - **Ajustes locais nos oficiais (Marco 17):** qualquer pessoa edita e remove snippets oficiais pela Biblioteca, **só no próprio computador**. Os ajustes ficam em `ajustes-oficiais.json` (userData) e **nunca vão para o GitHub, para a pasta compartilhada nem para outras pessoas; a sincronização e as atualizações nunca os apagam**. O oficial continua puro (`snippets-oficiais/`, o instalador e `cache\ultima-valida\`): a sincronização valida o oficial puro e **depois** aplica os ajustes (`src/shared/oficiais.js`) só no que vai para `match\oficial\`. Um ajuste que não cabe (o oficial mudou, o atalho sumiu, o conjunto ficaria inválido) é ignorado e guardado; ele nunca bloqueia uma atualização oficial. Não existe "modo administrador".
+  - Os pessoais ficam em `pessoal.yml`. Só o próprio usuário altera esse arquivo, à mão ou pela seção Biblioteca da janela principal (texto simples ou formatado, com a lista de `src/shared/formatacao.js`: sem formatação o atalho é gravado como `replace:`, com formatação como `html:`). A aplicação dos oficiais e as atualizações do app nunca o sobrescrevem.
+  - **Ajustes locais nos oficiais (Marco 17):** qualquer pessoa edita e remove snippets oficiais pela Biblioteca, **só no próprio computador**. Os ajustes ficam em `ajustes-oficiais.json` (userData) e **nunca vão para o GitHub, para a pasta compartilhada nem para outras pessoas; a aplicação dos oficiais e as atualizações nunca os apagam**. O oficial continua puro (`snippets-oficiais/`, o instalador e `cache\ultima-valida\`): a aplicação dos oficiais valida o oficial puro e **depois** aplica os ajustes (`src/shared/oficiais.js`) só no que vai para `match\oficial\`. Um ajuste que não cabe (o oficial mudou, o atalho sumiu, o conjunto ficaria inválido) é ignorado e guardado; ele nunca bloqueia uma atualização oficial. Não existe "modo administrador".
 
 ## Estrutura de pastas
 
 ```
 CLAUDE.md, package.json, espanso.lock.json, .gitignore
-docs/            PLANO.md, ESPANSO-NOTAS.md, WINDOWS-NOTAS.md, INSTALACAO.md, PILOTO.md
+docs/            PLANO.md, ESPANSO-NOTAS.md, WINDOWS-NOTAS.md, INSTALACAO.md, PILOTO.md, PENDENCIAS.md (o que falta fora dos marcos)
 scripts/         scripts de desenvolvimento (baixar-espanso.js, validar.js, publicar.js)
 snippets/        exemplos de teste (YAML do Espanso)
 snippets-oficiais/  (gitignored) snippets oficiais embutidos no programa, gerados do Text Blaze
@@ -45,6 +45,7 @@ dist/            (gitignored) saída do build
 - Dados: `%APPDATA%\TextCDSP\` (`app.getPath('userData')`).
   - `config.json`: configurações.
   - `ajustes-oficiais.json` (e `.bak`): as edições e remoções que a pessoa fez nos snippets oficiais, só neste computador (Marco 17).
+  - `favoritos.json` (e `.bak`): os snippets que a pessoa favoritou, na ordem em que favoritou, só neste computador (Marco 19). Um favorito é um atalho visual para o mesmo snippet: nunca uma cópia nos arquivos do Espanso.
   - `engine\`: cópia do Espanso portable em uso.
   - `cache\ultima-valida\`: última versão válida dos snippets oficiais.
   - `cache\instalador\`: cópia temporária do instalador novo, apagada a cada inicialização.
@@ -60,7 +61,10 @@ dist/            (gitignored) saída do build
   - Toda comunicação passa por `contextBridge` no preload.
   - Nenhum conteúdo remoto carregado em janelas.
 - Nenhuma telemetria. Nenhum acesso à rede, exceto o que o marco pedir.
-  - **Única exceção (Marco 13):** o botão **Analisar** (Configurações → Atualizações) consulta `api.github.com` e baixa os arquivos do Release do repositório `akauanmb/TextCDSP` (`src/shared/releaseGithub.js`). Só acontece quando a pessoa clica em Analisar ou em Instalar, nunca em segundo plano. O download usa o `net.fetch` do Electron (sem dependência nova), não envia dado algum da máquina ou da pessoa e só vale se o sha256 do `versao.json` conferir.
+  - **Única exceção (Marco 13, ampliada em 02/12/2026):** o programa consulta `api.github.com` e baixa os arquivos do Release do repositório `akauanmb/TextCDSP` (`src/shared/releaseGithub.js`).
+    - **A consulta** (há versão nova?) acontece sozinha, **duas vezes por dia** (a cada 12 h, hora guardada em `config.json`, `src/shared/agendaAtualizacao.js`; só no programa instalado), e quando a pessoa clica em **Analisar** (Configurações → Atualizações). Falha na consulta automática só vai para o log.
+    - **O download do instalador** só acontece depois de a pessoa confirmar ("Existe uma nova versão... Deseja instalar agora?", ou o botão Instalar). Nada é instalado sem confirmação.
+    - Usa o `net.fetch` do Electron (sem dependência nova), não envia dado algum da máquina ou da pessoa e só vale se o sha256 do `versao.json` conferir.
 - Dependências: o mínimo possível. Antes de adicionar uma nova, justifique na resposta. Já aprovadas: `electron`, `electron-builder`, `yaml`.
 - `src/shared/` não importa `fs`, `electron` nem nada com efeito colateral, para poder ser testado com dados em memória.
 - Testes com `node:test` (`npm test`). Todo módulo em `src/shared/` tem teste.
@@ -80,7 +84,7 @@ dist/            (gitignored) saída do build
   2. `npm run dist`;
   3. `npm run publicar -- dist\release`;
   4. criar o Release `v<versao>` no GitHub (repositório `akauanmb/TextCDSP` → Releases → Draft a new release) e anexar os **dois** arquivos de `dist\release\_instalador\` (o `.exe` e o `versao.json`);
-  5. os apps encontram a versão quando a pessoa clica em **Analisar** (Configurações → Atualizações). Não há aviso automático nem consulta em segundo plano.
+  5. os apps encontram a versão sozinhos em até 12 horas (e perguntam se a pessoa quer instalar), ou na hora, quando a pessoa clica em **Analisar** (Configurações → Atualizações).
 - `npm start`: abre o app em modo desenvolvimento.
 - `npm run dist`: gera o instalador em `dist/`.
 

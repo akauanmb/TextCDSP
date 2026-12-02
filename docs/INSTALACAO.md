@@ -24,9 +24,9 @@ Passe o mouse sobre o ícone: deve aparecer **TextCDSP - ativo**.
 
 ## 2. Os snippets já vêm no programa
 
-Não há nada para configurar. Os atalhos oficiais da CDSP (nomes da equipe, triagem, ofícios, medicamentos, fora do SUS e os demais) **vêm dentro do programa** e são aplicados sozinhos assim que ele abre. Em poucos segundos o menu do ícone mostra **Snippets atualizados** e a Biblioteca lista tudo, em pastas.
+Não há nada para configurar. Os atalhos oficiais da CDSP (nomes da equipe, triagem, ofícios, medicamentos, fora do SUS e os demais) **vêm dentro do programa** e são aplicados sozinhos assim que ele abre. Em poucos segundos a Biblioteca lista tudo, em pastas.
 
-Para ver quantos snippets estão em uso, abra **Configurações** e olhe a seção **Situação**. Os atalhos oficiais mudam quando o programa é atualizado (ver "Atualizar o programa"): você não precisa escolher pasta nenhuma.
+Para ver quantos snippets estão em uso, olhe o rodapé da **Biblioteca**. Os atalhos oficiais mudam quando o programa é atualizado (ver "Atualizar o TextCDSP"): você não precisa escolher pasta nenhuma.
 
 ## 3. Usar
 
@@ -72,6 +72,15 @@ Ao **minimizar** a janela (o botão da barra de título, o botão **Minimizar pa
 - O botão **X** da janela só a fecha: o programa continua na bandeja e o ícone flutuante não aparece.
 - Abrir o TextCDSP de novo pelo menu Iniciar, com ele já rodando, traz a janela para a frente.
 
+### Favoritos
+
+Para ter à mão os atalhos que você mais usa, abra um deles na Biblioteca e clique em **☆ Favoritar** (ou aperte **Ctrl+D**). Ele aparece na pasta **Favoritos**, no topo da lista, e **continua também na pasta de origem**: é o mesmo atalho nos dois lugares, não uma cópia. Editar, copiar ou inserir por qualquer um dos dois dá no mesmo.
+
+- Os favoritos ficam na ordem em que você os marcou, e uma ★ aparece ao lado de cada um, na lista e na busca.
+- Para tirar um, abra-o e clique em **★ Remover dos favoritos** (ou **Ctrl+D** de novo). Ele sai só dos Favoritos.
+- Valem para os snippets oficiais e para os seus atalhos pessoais. Se você mudar o atalho de um deles, ele continua favorito. Um oficial que você remover sai dos Favoritos e volta se você o restaurar.
+- Os favoritos são só deste computador: não chegam às outras pessoas, e as atualizações não os apagam.
+
 ## 4. Criar um atalho pessoal
 
 1. Abra a seção **Biblioteca** e clique em **Novo atalho pessoal**.
@@ -116,13 +125,21 @@ Os ajustes ficam no arquivo `ajustes-oficiais.json`, na pasta `%APPDATA%\TextCDS
 
 ## 5. Atualizar o TextCDSP
 
-O TextCDSP **nunca se atualiza sozinho** e não procura versão nova em segundo plano. Quando você quiser saber se há uma versão nova:
+O TextCDSP **procura sozinho** uma versão nova **duas vezes por dia** (a primeira, uns 2 minutos depois de abrir, e depois a cada 12 horas). Quando há uma versão nova, a janela do TextCDSP se abre em **Configurações → Atualizações** com a pergunta **"Existe uma nova versão do TextCDSP (X.Y.Z). Deseja instalar agora?"**:
+
+- **Instalar agora:** o programa baixa o instalador, confere o arquivo, fecha, instala e abre de novo (veja o passo 3 abaixo).
+- **Depois:** nada muda. A pergunta volta na próxima procura, e você pode instalar a qualquer hora pelo menu do ícone da bandeja (**Instalar versão X.Y.Z**) ou pelas Configurações.
+
+O programa **nunca instala sem a sua confirmação**. Se a procura automática falhar (sem internet, por exemplo), nada aparece na tela: ela tenta de novo na vez seguinte.
+
+Para procurar na hora, sem esperar:
 
 1. Abra a seção **Configurações** e role até **Atualizações**. Ali aparece a **Versão instalada**.
-2. Clique em **Analisar**. O programa consulta o GitHub (só nesse momento) e mostra uma destas respostas:
+2. Clique em **Analisar**. O programa consulta o GitHub e mostra uma destas respostas:
    - **"Você já está na versão mais recente (X.Y.Z)."** Nada a fazer.
    - **"Versão X.Y.Z disponível."**, com as notas da versão, se houver. Aparece o botão **Instalar**.
-   - **"Ainda não há nenhuma versão publicada."** ou um aviso de erro (por exemplo, sem internet): tente de novo mais tarde.
+   - **"Não foi possível encontrar as atualizações do TextCDSP."** O endereço das atualizações sumiu (o repositório foi renomeado, ficou privado ou o Release foi apagado): avise quem mantém o programa.
+   - **"Não foi possível se conectar ao servidor de atualizações."** O computador não conseguiu chegar ao GitHub (sem internet, ou a rede bloqueia o endereço `api.github.com`). O motivo técnico fica no log (`%APPDATA%\TextCDSP\logs\app.log`, linha "Falha de rede ao consultar o GitHub"). Se a internet funciona normalmente, mostre essa linha à TI.
 3. Para atualizar, clique em **Instalar versão X.Y.Z** e confirme em **Instalar agora**. O programa baixa o instalador, **confere se o arquivo é o mesmo que foi publicado** (se não for, recusa e não executa nada), fecha, instala e abre de novo. Durante esse intervalo os atalhos ficam parados.
 
 Seus atalhos pessoais, as suas edições nos snippets oficiais e as configurações são mantidos.
@@ -142,7 +159,7 @@ Seus atalhos pessoais ficam guardados no computador, na pasta `%APPDATA%\TextCDS
 
 Esta seção é para **quem mantém o TextCDSP** (quem gera o instalador). Quem só usa o programa não precisa dela: para atualizar, veja "Atualizar o TextCDSP".
 
-A versão nova chega às pessoas por um **Release no GitHub**, no repositório público `akauanmb/TextCDSP`. O Release é uma página com dois arquivos anexados: o instalador (`.exe`) e o `versao.json`, que diz a versão, o nome do instalador e uma "impressão digital" (sha256) dele. O programa usa essa impressão para ter certeza de que o arquivo baixado é o mesmo que foi publicado. **Os snippets oficiais vão dentro do instalador e ficam públicos junto com ele.** O programa só procura o Release quando alguém clica em **Analisar**.
+A versão nova chega às pessoas por um **Release no GitHub**, no repositório público `akauanmb/TextCDSP`. O Release é uma página com dois arquivos anexados: o instalador (`.exe`) e o `versao.json`, que diz a versão, o nome do instalador e uma "impressão digital" (sha256) dele. O programa usa essa impressão para ter certeza de que o arquivo baixado é o mesmo que foi publicado. **Os snippets oficiais vão dentro do instalador e ficam públicos junto com ele.** Os programas instalados procuram o Release sozinhos duas vezes por dia, e na hora quando alguém clica em **Analisar**: em até 12 horas depois de publicar, todo mundo recebe a pergunta "Deseja instalar agora?".
 
 **Antes de começar:** confira que `npm test` passa e que o instalador de teste anterior (se houver) já foi testado.
 
@@ -159,9 +176,9 @@ A versão nova chega às pessoas por um **Release no GitHub**, no repositório p
 5. **Confira.** Num computador com o TextCDSP instalado, abra Configurações → Atualizações → **Analisar**. Deve aparecer **"Versão <versão> disponível."**. No computador de quem acabou de instalar a versão nova, deve aparecer "Você já está na versão mais recente".
 
 **Se algo der errado:**
-- **"Ainda não há nenhuma versão publicada."** O Release está como rascunho ou pré-lançamento, ou ainda não foi publicado.
-- **"O último Release não tem o arquivo versao.json."** O `versao.json` não foi anexado: edite o Release e anexe.
-- **"O instalador não confere com o que foi publicado…"** O `.exe` anexado não é o mesmo que gerou o `versao.json` (por exemplo, você rodou `npm run dist` de novo depois do `npm run publicar`). Rode `npm run publicar -- dist\release` outra vez e troque os **dois** anexos do Release. **Nada é executado** nesse caso: o programa recusa antes.
+- **"Não foi possível encontrar as atualizações do TextCDSP."** Não há Release publicado (está como rascunho ou pré-lançamento), ou o repositório foi renomeado ou ficou privado. O `app.log` registra "O endereço das atualizações não foi encontrado (404)".
+- **"A versão nova foi publicada com um problema e não pode ser instalada."** Falta um dos dois anexos ou o `versao.json` está errado. O motivo exato fica no `app.log` (por exemplo, "O último Release não tem o arquivo versao.json"): edite o Release e corrija os anexos.
+- **"O arquivo da atualização chegou diferente do original e, por segurança, não foi instalado."** (O `app.log` diz "não confere com o sha256 publicado".) O `.exe` anexado não é o mesmo que gerou o `versao.json` (por exemplo, você rodou `npm run dist` de novo depois do `npm run publicar`). Rode `npm run publicar -- dist\release` outra vez e troque os **dois** anexos do Release. **Nada é executado** nesse caso: o programa recusa antes.
 - **O comando recusa porque "a pasta já anuncia uma versão maior":** a pasta `dist\release` guarda a última versão preparada. Se você quer mesmo preparar uma versão menor (por exemplo, para refazer um teste), apague a pasta `dist\release` e rode de novo.
 - **Publicou errado?** Em Releases, abra o Release e use **Delete** (ou edite os anexos). Quem já instalou a versão não é afetado.
 
@@ -184,7 +201,7 @@ Pasta de snippets\
 - **Até 3 níveis de subpastas.** `Medicamentos\Recursos\Agravos\interno.yml` está dentro do limite. Um arquivo em 4 níveis ou mais é um erro (`caminho-profundo`): a pasta inteira deixa de ser aplicada e os computadores continuam com a versão anterior, até você mover o arquivo.
 - **O que é ignorado:** arquivos que começam com `_`, pastas que começam com `_` ou `.` (por exemplo `_historico` e `_instalador`) e tudo que não termina em `.yml`.
 - **Os atalhos valem para a pasta toda.** Dois atalhos iguais, ou um que seja o começo de outro (`/cont` e `/contestacao`), são erro mesmo estando em pastas diferentes. A mensagem diz os dois caminhos.
-- **Mover um arquivo de pasta** não tem efeito além da organização: na sincronização seguinte ele sai do lugar antigo e aparece no novo.
+- **Mover um arquivo de pasta** não tem efeito além da organização: na aplicação seguinte ele sai do lugar antigo e aparece no novo. (Se a pasta for reativada, a sincronização periódica e o item "Atualizar snippets" da bandeja, retirados em 02/12/2026, precisam voltar.)
 - Antes de publicar, confira com `npm run validar -- <pasta>`: ele lê as subpastas do mesmo jeito que o programa.
 - Os atalhos pessoais não têm pastas: ficam todos na pasta **Pessoal**, no fim da lista.
 
