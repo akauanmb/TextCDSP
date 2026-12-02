@@ -7,7 +7,7 @@
 //   - criarOrigemGithub (src/main/origemGithub.js): o último Release do GitHub. É a origem em uso.
 //   - criarOrigemPasta (abaixo): a pasta compartilhada, <fonte>\_instalador\versao.json + <arquivo>.exe, que o
 //     scripts/publicar.js também sabe gravar. [PASTA-COMPARTILHADA-DESATIVADA] Não é mais usada, mas continua aqui
-//     para o caso de a escolha ser revogada. A subpasta _instalador nunca entra na sincronização de snippets:
+//     para o caso de a escolha ser revogada. A subpasta _instalador nunca entra na aplicação dos snippets oficiais:
 //     lerFonte ignora pastas iniciadas por "_".
 //
 // Contrato de uma origem:
@@ -27,14 +27,16 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { ehVersaoMaior } = require('../shared/semver');
 const { lerVersaoJson } = require('../shared/versaoInstalador');
-const { comTempoMaximo, descreverErroDeArquivo } = require('./sincronizacao');
+const { comTempoMaximo, descreverErroDeArquivo } = require('./aplicacaoOficiais');
 
 const PASTA_INSTALADOR = '_instalador';
 const ARQUIVO_VERSAO = 'versao.json';
 const TEMPO_LEITURA_MS = 20000;
 const TEMPO_COPIA_MS = 5 * 60 * 1000;
 
-const MENSAGEM_SEM_SHA256 = 'A versão publicada não tem sha256; peça a quem publicou para publicar de novo.';
+const MENSAGEM_SEM_SHA256 = 'A versão nova foi publicada com um problema e não pode ser instalada. Avise o responsável pelo TextCDSP.';
+// Para a tela: o versao.json publicado tem um problema (o detalhe vai para o log).
+const MENSAGEM_PUBLICACAO_COM_PROBLEMA = MENSAGEM_SEM_SHA256;
 
 function hashDoArquivo(arquivo) {
   return new Promise((resolver, rejeitar) => {
@@ -80,7 +82,7 @@ function criarOrigemPasta(obterFonte) {
         texto = await comTempoMaximo(fsp.readFile(path.join(pastaInstalador, ARQUIVO_VERSAO), 'utf8'), TEMPO_LEITURA_MS);
       } catch (erro) {
         // Sem versao.json com a pasta acessível = nada publicado. Pasta inacessível: o erro sobe, e quem chama
-        // mantém o que já sabia (a sincronização dos snippets já mostra que a pasta está offline).
+        // mantém o que já sabia (a aplicação dos oficiais já mostra que a pasta está offline).
         if (erro.code === 'ENOENT' && (await ehPasta(fonte))) return null;
         throw erro;
       }
@@ -157,7 +159,7 @@ function criarAtualizador({ caminhos, log, origem, versaoAtual, obterVersaoAvisa
     const lido = lerVersaoJson(leitura.texto);
     if (!lido.ok) {
       avisarUmaVez(`${ARQUIVO_VERSAO} ignorado: ${lido.mensagem}`);
-      return resultado('erro', { mensagem: `O ${ARQUIVO_VERSAO} publicado é inválido: ${lido.mensagem}.` });
+      return resultado('erro', { mensagem: MENSAGEM_PUBLICACAO_COM_PROBLEMA });
     }
     const { info } = lido;
     if (!ehVersaoMaior(info.versao, versaoAtual)) {
@@ -166,7 +168,7 @@ function criarAtualizador({ caminhos, log, origem, versaoAtual, obterVersaoAvisa
     }
 
     if (origem.exigeSha256 && !info.sha256) {
-      avisarUmaVez(`A versão ${info.versao} não foi oferecida: ${MENSAGEM_SEM_SHA256}`);
+      avisarUmaVez(`A versão ${info.versao} não foi oferecida: o ${ARQUIVO_VERSAO} publicado não tem sha256 (publique de novo com npm run publicar)`);
       definir(null);
       return resultado('erro', { versao: info.versao, mensagem: MENSAGEM_SEM_SHA256 });
     }
@@ -198,7 +200,7 @@ function criarAtualizador({ caminhos, log, origem, versaoAtual, obterVersaoAvisa
     emVerificacao = executar()
       .catch((erro) => {
         log.aviso(`Não foi possível verificar a nova versão: ${mensagemDoErro(erro)}`);
-        return resultado('erro', { mensagem: `Não foi possível verificar a nova versão: ${mensagemDoErro(erro)}.` });
+        return resultado('erro', { mensagem: (erro && erro.mensagemUsuario) || 'Não foi possível procurar atualizações agora. Tente de novo mais tarde.' });
       })
       .finally(() => {
         emVerificacao = null;
@@ -214,7 +216,7 @@ function criarAtualizador({ caminhos, log, origem, versaoAtual, obterVersaoAvisa
   async function prepararInstalacao() {
     const verificacao = await verificar();
     if (!disponivel) {
-      return { ok: false, mensagem: verificacao.situacao === 'erro' && verificacao.mensagem ? verificacao.mensagem : 'Não há nova versão disponível.' };
+      return { ok: false, mensagem: verificacao.situacao === 'erro' && verificacao.mensagem ? verificacao.mensagem : 'Você já está na versão mais recente.' };
     }
     const alvo = { ...disponivel };
     const destino = path.join(caminhos.instalador, alvo.arquivo);
@@ -228,7 +230,7 @@ function criarAtualizador({ caminhos, log, origem, versaoAtual, obterVersaoAvisa
         if (real !== alvo.sha256) {
           log.erro(`O instalador ${alvo.arquivo} não confere com o sha256 publicado (esperado ${alvo.sha256}, obtido ${real}); não será executado`);
           await fsp.rm(caminhos.instalador, { recursive: true, force: true });
-          return { ok: false, mensagem: 'O instalador não confere com o que foi publicado (arquivo incompleto ou alterado). Peça a quem publicou para publicar de novo.' };
+          return { ok: false, mensagem: 'O arquivo da atualização chegou diferente do original e, por segurança, não foi instalado. Tente de novo mais tarde. Se continuar, avise o responsável pelo TextCDSP.' };
         }
       } else if (origem.exigeSha256) {
         // Já barrado em verificar(); aqui é só a segunda trava.

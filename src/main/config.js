@@ -8,11 +8,15 @@ const path = require('node:path');
 
 const PADROES = Object.freeze({
   fonteSnippets: '',
-  intervaloSyncMin: 15,
+  // O intervaloSyncMin (da antiga sincronização periódica) saiu: os oficiais vêm no instalador e só mudam numa atualização.
+  // Num config.json antigo a chave continua no arquivo, sem efeito.
   iniciarComWindows: true,
   modoAdmin: false,
   // Última versão nova da qual o usuário já foi avisado (Marco 7). Só o app grava; a janela não altera.
   versaoAvisada: '',
+  // Hora (ISO) da última procura automática por versão nova (duas por dia, src/shared/agendaAtualizacao.js).
+  // Só o app grava; a janela não altera.
+  ultimaVerificacaoAtualizacao: '',
   // Ao minimizar a janela principal, ela vira um ícone flutuante (Marco 11). Desligado: minimiza para a barra de tarefas.
   minimizarParaIcone: true,
   // Última posição do ícone flutuante, { x, y } em pixels de tela, ou null (usa o canto do monitor principal).
@@ -84,34 +88,28 @@ function gravar(arquivo, configuracao) {
   return completa;
 }
 
-const INTERVALO_MINIMO_MIN = 5;
-const INTERVALO_MAXIMO_MIN = 120;
+const MENSAGEM_NAO_SALVOU = 'Não foi possível salvar as configurações. Feche e abra a janela e tente de novo.';
 
 // Confere o que veio da janela de configurações. Devolve { valor, erros }: `valor` só tem as chaves
-// válidas que vieram em `entrada`, já normalizadas (texto sem espaços nas pontas, número inteiro).
+// válidas que vieram em `entrada`, já normalizadas (texto sem espaços nas pontas).
 function validarEntrada(entrada) {
   if (entrada === null || typeof entrada !== 'object' || Array.isArray(entrada)) {
-    return { valor: {}, erros: ['Configuração inválida.'] };
+    return { valor: {}, erros: [MENSAGEM_NAO_SALVOU] };
   }
   const valor = {};
   const erros = [];
 
   if ('fonteSnippets' in entrada) {
     if (typeof entrada.fonteSnippets === 'string') valor.fonteSnippets = entrada.fonteSnippets.trim();
-    else erros.push('A pasta de snippets precisa ser um texto.');
-  }
-  if ('intervaloSyncMin' in entrada) {
-    const n = typeof entrada.intervaloSyncMin === 'string' && entrada.intervaloSyncMin.trim() !== '' ? Number(entrada.intervaloSyncMin) : entrada.intervaloSyncMin;
-    if (Number.isInteger(n) && n >= INTERVALO_MINIMO_MIN && n <= INTERVALO_MAXIMO_MIN) valor.intervaloSyncMin = n;
-    else erros.push(`O intervalo de sincronização deve ser um número inteiro de ${INTERVALO_MINIMO_MIN} a ${INTERVALO_MAXIMO_MIN} minutos.`);
+    else erros.push(MENSAGEM_NAO_SALVOU);
   }
   for (const chave of ['iniciarComWindows', 'modoAdmin', 'minimizarParaIcone']) {
     if (chave in entrada) {
       if (typeof entrada[chave] === 'boolean') valor[chave] = entrada[chave];
-      else erros.push(`A opção "${chave}" precisa ser verdadeira ou falsa.`);
+      else erros.push(MENSAGEM_NAO_SALVOU);
     }
   }
   return { valor, erros };
 }
 
-module.exports = { PADROES, INTERVALO_MINIMO_MIN, INTERVALO_MAXIMO_MIN, ler, gravar, validarEntrada, normalizarPosicao };
+module.exports = { PADROES, ler, gravar, validarEntrada, normalizarPosicao };

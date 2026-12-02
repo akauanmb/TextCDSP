@@ -21,10 +21,10 @@ const logFalso = () => {
 test('os padrões são os definidos para o aplicativo', () => {
   assert.deepEqual({ ...PADROES }, {
     fonteSnippets: '',
-    intervaloSyncMin: 15,
     iniciarComWindows: true,
     modoAdmin: false,
     versaoAvisada: '',
+    ultimaVerificacaoAtualizacao: '',
     minimizarParaIcone: true,
     posicaoIcone: null,
   });
@@ -86,6 +86,22 @@ test('guardar a posição do ícone não apaga as outras configurações, e salv
   assert.equal(ler(arquivo).fonteSnippets, 'G:\\CDSP');
   gravar(arquivo, { ...ler(arquivo), intervaloSyncMin: 60 });
   assert.deepEqual(ler(arquivo).posicaoIcone, { x: 5, y: 6 });
+});
+
+test('ultimaVerificacaoAtualizacao: só o aplicativo grava, e ela sobrevive a salvar as configurações', (t) => {
+  assert.deepEqual(validarEntrada({ ultimaVerificacaoAtualizacao: '2026-12-02T12:00:00.000Z' }), { valor: {}, erros: [] });
+  const arquivo = path.join(pastaTemporaria(t), 'config.json');
+  gravar(arquivo, { ultimaVerificacaoAtualizacao: '2026-12-02T12:00:00.000Z' });
+  gravar(arquivo, { ...ler(arquivo), ...validarEntrada({ iniciarComWindows: false }).valor });
+  assert.equal(ler(arquivo).ultimaVerificacaoAtualizacao, '2026-12-02T12:00:00.000Z');
+});
+
+test('intervaloSyncMin saiu: a janela não o grava mais, e num config.json antigo a chave fica sem efeito', (t) => {
+  assert.equal('intervaloSyncMin' in PADROES, false);
+  assert.deepEqual(validarEntrada({ intervaloSyncMin: 30 }), { valor: {}, erros: [] });
+  const arquivo = path.join(pastaTemporaria(t), 'config.json');
+  fs.writeFileSync(arquivo, JSON.stringify({ intervaloSyncMin: 30, iniciarComWindows: false }));
+  assert.equal(ler(arquivo).iniciarComWindows, false);
 });
 
 test('versaoAvisada só o aplicativo grava: a janela de configurações não consegue alterá-la', (t) => {
@@ -155,9 +171,9 @@ test('ler: JSON que não é um objeto (lista, número, null) devolve os padrões
 
 test('ler: devolve uma cópia; alterá-la não muda os padrões', (t) => {
   const cfg = ler(path.join(pastaTemporaria(t), 'config.json'));
-  cfg.intervaloSyncMin = 99;
-  assert.equal(PADROES.intervaloSyncMin, 15);
-  assert.equal(ler(path.join(pastaTemporaria(t), 'outro.json')).intervaloSyncMin, 15);
+  cfg.iniciarComWindows = false;
+  assert.equal(PADROES.iniciarComWindows, true);
+  assert.equal(ler(path.join(pastaTemporaria(t), 'outro.json')).iniciarComWindows, true);
 });
 
 test('gravar: cria o arquivo (e a pasta) e o conteúdo volta igual ao ler', (t) => {
@@ -211,20 +227,9 @@ test('gravar: se a gravação falhar, o arquivo anterior continua intacto', (t) 
 // ---------------------------------------------------------------------------
 
 test('validarEntrada: aceita valores válidos e normaliza', () => {
-  const { valor, erros } = validarEntrada({ fonteSnippets: '  G:\CDSP\snippets  ', intervaloSyncMin: '30', iniciarComWindows: false, modoAdmin: true });
+  const { valor, erros } = validarEntrada({ fonteSnippets: '  G:\CDSP\snippets  ', iniciarComWindows: false, modoAdmin: true });
   assert.deepEqual(erros, []);
-  assert.deepEqual(valor, { fonteSnippets: 'G:\CDSP\snippets', intervaloSyncMin: 30, iniciarComWindows: false, modoAdmin: true });
-});
-
-test('validarEntrada: intervalo só de 5 a 120 minutos, inteiro', () => {
-  for (const bom of [5, 15, 120, '5', '120']) {
-    assert.deepEqual(validarEntrada({ intervaloSyncMin: bom }).erros, [], String(bom));
-  }
-  for (const ruim of [4, 121, 0, -5, 7.5, 'abc', '', null, NaN, '4']) {
-    const { erros } = validarEntrada({ intervaloSyncMin: ruim });
-    assert.equal(erros.length, 1, String(ruim));
-    assert.match(erros[0], /5 a 120/);
-  }
+  assert.deepEqual(valor, { fonteSnippets: 'G:\CDSP\snippets', iniciarComWindows: false, modoAdmin: true });
 });
 
 test('validarEntrada: tipos errados nas outras chaves', () => {
@@ -234,9 +239,9 @@ test('validarEntrada: tipos errados nas outras chaves', () => {
 });
 
 test('validarEntrada: só devolve as chaves que vieram e ignora as desconhecidas', () => {
-  const { valor, erros } = validarEntrada({ intervaloSyncMin: 10, chaveEstranha: 'x' });
+  const { valor, erros } = validarEntrada({ iniciarComWindows: true, chaveEstranha: 'x' });
   assert.deepEqual(erros, []);
-  assert.deepEqual(valor, { intervaloSyncMin: 10 });
+  assert.deepEqual(valor, { iniciarComWindows: true });
 });
 
 test('validarEntrada: entrada que não é um objeto', () => {

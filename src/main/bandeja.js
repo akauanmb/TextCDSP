@@ -5,23 +5,22 @@
 const { Tray, Menu, nativeImage } = require('electron');
 const { rotuloInstalar } = require('../shared/versaoInstalador');
 
-function criarBandeja({ icone, aoAlternar, aoAtualizarSnippets, aoAbrirBiblioteca, aoAbrirConfiguracoes, aoAbrirPessoais, aoAbrirLogs, aoAbrirSobre, aoInstalarVersao, aoSair, log }) {
+// Sem "Atualizar snippets" nem linha de aplicação dos oficiais: os oficiais vêm no instalador e só mudam numa atualização do
+// programa, aplicada sozinha ao abrir (src/main/index.js).
+function criarBandeja({ icone, aoAlternar, aoAbrirBiblioteca, aoAbrirConfiguracoes, aoAbrirPessoais, aoAbrirLogs, aoAbrirSobre, aoInstalarVersao, aoSair, log }) {
   const imagem = nativeImage.createFromPath(icone);
   if (imagem.isEmpty()) log.aviso(`Não foi possível carregar o ícone da bandeja em ${icone}`);
   const tray = new Tray(imagem);
 
   let estadoMotor = 'iniciando'; // "iniciando" | "ativo" | "pausado" | "erro"
-  let textoSync = 'Sincronizando snippets...';
-  let versaoDisponivel = null; // versão nova na pasta compartilhada (Marco 7), ou null
+  let versaoDisponivel = null; // versão nova no GitHub, ou null
 
   function montarMenu() {
     return Menu.buildFromTemplate([
       { label: `Status: ${estadoMotor}`, enabled: false },
-      { label: textoSync, enabled: false },
       ...(versaoDisponivel ? [{ label: rotuloInstalar(versaoDisponivel), click: aoInstalarVersao }] : []),
       { type: 'separator' },
       { label: estadoMotor === 'ativo' ? 'Pausar' : 'Retomar', enabled: estadoMotor !== 'iniciando', click: aoAlternar },
-      { label: 'Atualizar snippets', click: aoAtualizarSnippets },
       { label: 'Abrir biblioteca', click: aoAbrirBiblioteca },
       { label: 'Configurações...', click: aoAbrirConfiguracoes },
       { label: 'Abrir meus snippets pessoais', click: aoAbrirPessoais },
@@ -44,10 +43,6 @@ function criarBandeja({ icone, aoAlternar, aoAtualizarSnippets, aoAbrirBibliotec
   return {
     atualizar(estado) {
       estadoMotor = estado;
-      reconstruir();
-    },
-    atualizarSync(texto) {
-      textoSync = texto;
       reconstruir();
     },
     // `versao` = "0.2.0" quando há instalador novo; null quando não há (o item some do menu).

@@ -10,7 +10,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { criarCaminhos } = require('../src/main/caminhos');
 const { criarAtualizador, criarOrigemPasta, PASTA_INSTALADOR } = require('../src/main/atualizacao');
-const { lerFonte, calcularHash } = require('../src/main/sincronizacao');
+const { lerFonte, calcularHash } = require('../src/main/aplicacaoOficiais');
 const { montarVersaoJson } = require('../src/shared/versaoInstalador');
 
 const raiz = path.resolve(__dirname, '..');
@@ -82,7 +82,7 @@ test('versão maior publicada: fica disponível e avisa UMA vez', async (t) => {
   assert.deepEqual(a.mudancas, ['0.1.1']);
   assert.deepEqual(a.novas, ['0.1.1']);
 
-  // Cada sincronização verifica de novo: o aviso não se repete, nem a mudança do menu.
+  // Cada aplicação dos oficiais verifica de novo: o aviso não se repete, nem a mudança do menu.
   await a.atualizador.verificar();
   await a.atualizador.verificar();
   assert.deepEqual(a.novas, ['0.1.1']);
@@ -202,7 +202,7 @@ test('verificações ao mesmo tempo viram uma só', async (t) => {
   assert.deepEqual(a.novas, ['0.1.1']);
 });
 
-test('a subpasta _instalador não entra na sincronização de snippets nem muda o hash', async (t) => {
+test('a subpasta _instalador não entra na aplicação dos snippets oficiais nem muda o hash', async (t) => {
   const a = ambiente(t);
   fs.writeFileSync(path.join(a.fonte, 'a.yml'), 'matches: []\n');
   const antes = calcularHash(await lerFonte(a.fonte));
@@ -248,7 +248,7 @@ test('prepararInstalacao: instalador que não confere com o sha256 publicado NÃ
   fs.writeFileSync(path.join(a.pastaInstalador, 'TextCDSP-Setup-0.1.1.exe'), 'adulterado');
   const r = await a.atualizador.prepararInstalacao();
   assert.equal(r.ok, false);
-  assert.match(r.mensagem, /não confere/);
+  assert.match(r.mensagem, /chegou diferente do original e, por segurança, não foi instalado/);
   assert.equal(fs.existsSync(a.caminhos.instalador), false, 'nada fica no cache para ser executado');
   assert.match(a.registro.erro.join('\n'), /sha256/);
 });
@@ -266,7 +266,7 @@ test('prepararInstalacao: sem versão nova, recusa', async (t) => {
   const a = ambiente(t);
   const r = await a.atualizador.prepararInstalacao();
   assert.equal(r.ok, false);
-  assert.match(r.mensagem, /Não há nova versão/);
+  assert.match(r.mensagem, /Você já está na versão mais recente/);
 });
 
 test('prepararInstalacao: pasta some entre o aviso e o clique — mensagem clara, sem sobras', async (t) => {
@@ -321,7 +321,7 @@ test('verificar devolve a situação: atualizado, disponivel e erro', async (t) 
   fs.writeFileSync(path.join(a.pastaInstalador, 'versao.json'), '{ quebrado');
   const e = await a.atualizador.verificar();
   assert.equal(e.situacao, 'erro');
-  assert.match(e.mensagem, /inválido/);
+  assert.match(e.mensagem, /publicada com um problema e não pode ser instalada/);
 });
 
 test('verificar: falha da origem vira situação "erro" com a mensagem pronta, sem lançar', async (t) => {
@@ -359,14 +359,15 @@ function atualizadorComOrigemExigente(t, { sha256, conteudo = 'instalador novo',
 }
 
 test('origem que exige sha256: versao.json sem sha256 dá erro e a versão não é oferecida', async (t) => {
-  const { atualizador } = atualizadorComOrigemExigente(t, { sha256: '' });
+  const { atualizador, registro } = atualizadorComOrigemExigente(t, { sha256: '' });
   const r = await atualizador.verificar();
   assert.equal(r.situacao, 'erro');
-  assert.equal(r.mensagem, 'A versão publicada não tem sha256; peça a quem publicou para publicar de novo.');
+  assert.equal(r.mensagem, 'A versão nova foi publicada com um problema e não pode ser instalada. Avise o responsável pelo TextCDSP.');
   assert.equal(atualizador.disponivel(), null);
   const preparo = await atualizador.prepararInstalacao();
   assert.equal(preparo.ok, false);
-  assert.match(preparo.mensagem, /sha256/);
+  assert.match(preparo.mensagem, /publicada com um problema/);
+  assert.ok(registro.aviso.some((m) => /não tem sha256/.test(m)), 'o motivo técnico vai para o log');
 });
 
 test('origem que exige sha256: com sha256 correto a versão fica disponível e a instalação é preparada', async (t) => {
@@ -383,7 +384,7 @@ test('origem que exige sha256: arquivo baixado que não confere é recusado e o 
   await atualizador.verificar();
   const preparo = await atualizador.prepararInstalacao();
   assert.equal(preparo.ok, false);
-  assert.match(preparo.mensagem, /não confere/);
+  assert.match(preparo.mensagem, /chegou diferente do original e, por segurança, não foi instalado/);
   assert.equal(fs.existsSync(a.caminhos.instalador), false, 'nada fica no cache para ser executado');
   assert.match(registro.erro.join('\n'), /sha256/);
 });

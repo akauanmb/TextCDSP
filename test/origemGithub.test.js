@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { criarOrigemGithub, MENSAGEM_SEM_CONEXAO, LIMITE_INSTALADOR_BYTES } = require('../src/main/origemGithub');
+const { criarOrigemGithub, MENSAGEM_SEM_CONEXAO, MENSAGEM_PUBLICACAO_COM_PROBLEMA, MENSAGEM_SEM_RELEASE, LIMITE_INSTALADOR_BYTES } = require('../src/main/origemGithub');
 const { REPOSITORIO, URL_ULTIMO_RELEASE } = require('../src/shared/releaseGithub');
 const { montarVersaoJson } = require('../src/shared/versaoInstalador');
 
@@ -75,50 +75,64 @@ test('lerVersao: os cabeçalhos são só o Accept e o User-Agent com a versão d
   for (const c of chamadas) assert.deepEqual(Object.keys(c.opcoes.headers).sort(), ['Accept', 'User-Agent']);
 });
 
-test('lerVersao: confirmar acha o instalador anunciado, ou recusa se não estiver anexado', async () => {
-  const { o } = origem({ [URL_ULTIMO_RELEASE]: () => resposta(jsonDoRelease(777)), [URL_VERSAO]: () => resposta('{}') });
+// A tela recebe um texto sem jargão (nada de GitHub, HTTP, Release, versao.json ou bytes); o detalhe técnico vai para o log.
+const SEM_JARGAO = /GitHub|HTTP|Release|versao\.json|sha256|bytes/;
+
+test('lerVersao: confirmar acha o instalador anunciado, ou recusa se não estiver anexado (detalhe no log)', async () => {
+  const { o, registro } = origem({ [URL_ULTIMO_RELEASE]: () => resposta(jsonDoRelease(777)), [URL_VERSAO]: () => resposta('{}') });
   const leitura = await o.lerVersao();
   const bom = await leitura.confirmar({ arquivo: 'TextCDSP-Setup-0.2.0.exe' });
   assert.deepEqual(bom, { ok: true, extra: { urlInstalador: URL_EXE, tamanho: 777 } });
   const ruim = await leitura.confirmar({ arquivo: 'TextCDSP-Setup-9.9.9.exe' });
   assert.equal(ruim.ok, false);
-  assert.match(ruim.mensagem, /não está anexado/);
+  assert.equal(ruim.mensagem, MENSAGEM_PUBLICACAO_COM_PROBLEMA);
+  assert.ok(registro.aviso.some((m) => /não está anexado/.test(m)));
 });
 
-test('lerVersao: 404 do Release = ainda não há versão publicada', async () => {
-  const { o } = origem({ [URL_ULTIMO_RELEASE]: () => resposta({ message: 'Not Found' }, 404) });
-  assert.equal(await mensagemDoErro(o.lerVersao()), 'Ainda não há nenhuma versão publicada.');
+test('lerVersao: 404 do Release é erro (repositório renomeado, privado ou sem Release), nunca "está em dia"', async () => {
+  const { o, registro } = origem({ [URL_ULTIMO_RELEASE]: () => resposta({ message: 'Not Found' }, 404) });
+  assert.equal(await mensagemDoErro(o.lerVersao()), MENSAGEM_SEM_RELEASE);
+  assert.equal(MENSAGEM_SEM_RELEASE, 'Não foi possível encontrar as atualizações do TextCDSP. Avise o responsável pelo TextCDSP.');
+  assert.ok(registro.aviso.some((m) => /não foi encontrado \(404\)/.test(m)), 'o motivo vai para o log');
 });
 
-test('lerVersao: 403 e 429 = o GitHub limitou as consultas', async () => {
+test('lerVersao: 403 e 429 = muitas buscas em pouco tempo', async () => {
   for (const status of [403, 429]) {
     const { o } = origem({ [URL_ULTIMO_RELEASE]: () => resposta({}, status) });
-    assert.equal(await mensagemDoErro(o.lerVersao()), 'O GitHub limitou as consultas deste computador. Tente de novo daqui a uma hora.', String(status));
+    assert.equal(await mensagemDoErro(o.lerVersao()), 'Muitas buscas por atualização em pouco tempo. Tente de novo daqui a uma hora.', String(status));
   }
 });
 
-test('lerVersao: outro status cita o código HTTP', async () => {
-  const { o } = origem({ [URL_ULTIMO_RELEASE]: () => resposta({}, 502) });
-  assert.match(await mensagemDoErro(o.lerVersao()), /HTTP 502/);
+test('lerVersao: outro status = servidor não respondeu como esperado; o código vai para o log', async () => {
+  const { o, registro } = origem({ [URL_ULTIMO_RELEASE]: () => resposta({}, 502) });
+  const mensagem = await mensagemDoErro(o.lerVersao());
+  assert.equal(mensagem, 'O servidor de atualizações não respondeu como esperado. Tente de novo mais tarde.');
+  assert.ok(registro.aviso.some((m) => /502/.test(m)));
 });
 
-test('lerVersao: sem rede (o fetch lança) = mensagem de falta de conexão', async () => {
+test('lerVersao: sem rede (o fetch lança) = mensagem de falta de conexão, que fala da TI e diz que o programa segue funcionando', async () => {
   const { o, registro } = origem({ [URL_ULTIMO_RELEASE]: () => new TypeError('fetch failed') });
   assert.equal(await mensagemDoErro(o.lerVersao()), MENSAGEM_SEM_CONEXAO);
-  assert.equal(MENSAGEM_SEM_CONEXAO, 'Não foi possível falar com o GitHub. Confira a internet e tente de novo.');
+  assert.match(MENSAGEM_SEM_CONEXAO, /^Não foi possível se conectar ao servidor de atualizações\./);
+  assert.match(MENSAGEM_SEM_CONEXAO, /avise a TI/);
+  assert.match(MENSAGEM_SEM_CONEXAO, /continua funcionando normalmente/);
+  assert.doesNotMatch(MENSAGEM_SEM_CONEXAO, SEM_JARGAO);
   assert.equal(registro.aviso.length, 1);
+  assert.match(registro.aviso[0], /fetch failed/);
 });
 
 test('lerVersao: resposta que não é JSON, ou Release sem versao.json', async () => {
   const a = origem({ [URL_ULTIMO_RELEASE]: () => resposta('<html>oops</html>') });
-  assert.match(await mensagemDoErro(a.o.lerVersao()), /formato inesperado/);
+  assert.equal(await mensagemDoErro(a.o.lerVersao()), 'O servidor de atualizações não respondeu como esperado. Tente de novo mais tarde.');
   const b = origem({ [URL_ULTIMO_RELEASE]: () => resposta({ tag_name: 'v1', assets: [] }) });
-  assert.equal(await mensagemDoErro(b.o.lerVersao()), 'O último Release não tem o arquivo versao.json.');
+  assert.equal(await mensagemDoErro(b.o.lerVersao()), MENSAGEM_PUBLICACAO_COM_PROBLEMA);
+  assert.ok(b.registro.aviso.some((m) => /não tem o arquivo versao\.json/.test(m)));
 });
 
 test('lerVersao: versao.json grande demais é recusado', async () => {
-  const { o } = origem({ [URL_ULTIMO_RELEASE]: () => resposta(jsonDoRelease()), [URL_VERSAO]: () => resposta('x'.repeat(70 * 1024)) });
-  assert.match(await mensagemDoErro(o.lerVersao()), /grande demais/);
+  const { o, registro } = origem({ [URL_ULTIMO_RELEASE]: () => resposta(jsonDoRelease()), [URL_VERSAO]: () => resposta('x'.repeat(70 * 1024)) });
+  assert.equal(await mensagemDoErro(o.lerVersao()), 'O servidor de atualizações não respondeu como esperado. Tente de novo mais tarde.');
+  assert.ok(registro.aviso.some((m) => /limite/.test(m)));
 });
 
 test('obterInstalador: grava o arquivo baixado', async (t) => {
@@ -128,17 +142,19 @@ test('obterInstalador: grava o arquivo baixado', async (t) => {
   assert.equal(fs.readFileSync(destino, 'utf8'), '12345');
 });
 
-test('obterInstalador: tamanho diferente do anunciado é recusado', async (t) => {
-  const { o, pasta } = origem({ [URL_EXE]: () => resposta('123') }, t);
+test('obterInstalador: tamanho diferente do anunciado é recusado (os números vão para o log)', async (t) => {
+  const { o, pasta, registro } = origem({ [URL_EXE]: () => resposta('123') }, t);
   const mensagem = await mensagemDoErro(o.obterInstalador({ urlInstalador: URL_EXE, tamanho: 5 }, path.join(pasta, 'a.parcial')));
-  assert.match(mensagem, /3 bytes.*5/);
+  assert.equal(mensagem, 'O download da atualização falhou. Tente de novo mais tarde. Nada foi instalado.');
+  assert.ok(registro.aviso.some((m) => /3 bytes.*5/.test(m)));
 });
 
 test('obterInstalador: download maior que o limite é cancelado', async (t) => {
-  const { o, pasta } = origem({ [URL_EXE]: () => resposta('12345') }, t);
+  const { o, pasta, registro } = origem({ [URL_EXE]: () => resposta('12345') }, t);
   // O limite real é de 300 MB; aqui é o tamanho ANUNCIADO que já passa dele.
   const mensagem = await mensagemDoErro(o.obterInstalador({ urlInstalador: URL_EXE, tamanho: LIMITE_INSTALADOR_BYTES + 1 }, path.join(pasta, 'a.parcial')));
-  assert.match(mensagem, /grande demais/);
+  assert.equal(mensagem, MENSAGEM_PUBLICACAO_COM_PROBLEMA);
+  assert.ok(registro.aviso.some((m) => /limite/.test(m)));
 });
 
 test('obterInstalador: download que passa do limite no meio do caminho é cancelado', async (t) => {
@@ -152,21 +168,24 @@ test('obterInstalador: download que passa do limite no meio do caminho é cancel
       return controle.enqueue(bloco);
     },
   });
-  const { o, pasta } = origem({ [URL_EXE]: () => new Response(corpo, { status: 200 }) }, t);
+  const { o, pasta, registro } = origem({ [URL_EXE]: () => new Response(corpo, { status: 200 }) }, t);
   const mensagem = await mensagemDoErro(o.obterInstalador({ urlInstalador: URL_EXE, tamanho: 0 }, path.join(pasta, 'a.parcial')));
-  assert.match(mensagem, /tamanho máximo/);
+  assert.equal(mensagem, 'O download da atualização falhou. Tente de novo mais tarde. Nada foi instalado.');
+  assert.ok(registro.aviso.some((m) => /cancelado/.test(m)));
   assert.ok(enviados < 305, 'o download parou perto do limite');
 });
 
-test('obterInstalador: 404 e falta de rede têm mensagens próprias', async (t) => {
+test('obterInstalador: 404 e falta de rede têm mensagens próprias, sem jargão', async (t) => {
   const a = origem({}, t);
-  assert.equal(await mensagemDoErro(a.o.obterInstalador({ urlInstalador: URL_EXE, tamanho: 5 }, path.join(a.pasta, 'a.parcial'))), 'O instalador não foi encontrado no GitHub.');
+  const de404 = await mensagemDoErro(a.o.obterInstalador({ urlInstalador: URL_EXE, tamanho: 5 }, path.join(a.pasta, 'a.parcial')));
+  assert.equal(de404, MENSAGEM_PUBLICACAO_COM_PROBLEMA);
+  assert.doesNotMatch(de404, SEM_JARGAO);
   const b = origem({ [URL_EXE]: () => new TypeError('fetch failed') }, t);
   assert.equal(await mensagemDoErro(b.o.obterInstalador({ urlInstalador: URL_EXE, tamanho: 5 }, path.join(b.pasta, 'a.parcial'))), MENSAGEM_SEM_CONEXAO);
 });
 
-test('mensagemFalhaAoObter: usa o texto pronto do erro, ou a mensagem comum', () => {
+test('mensagemFalhaAoObter: usa o texto pronto do erro, ou a mensagem comum (nunca o texto técnico de um Error)', () => {
   const { o } = origem({});
-  assert.equal(o.mensagemFalhaAoObter({ mensagemUsuario: 'sem rede' }), 'Não foi possível baixar o instalador: sem rede');
-  assert.equal(o.mensagemFalhaAoObter(new Error('boom')), 'Não foi possível baixar o instalador: boom');
+  assert.equal(o.mensagemFalhaAoObter({ mensagemUsuario: 'sem rede' }), 'sem rede');
+  assert.equal(o.mensagemFalhaAoObter(new Error('EPERM: boom')), 'O download da atualização falhou. Tente de novo mais tarde. Nada foi instalado.');
 });
