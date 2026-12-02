@@ -92,6 +92,64 @@ test('alternarLista: vira lista numerada, e de novo volta a parágrafo; troca de
   assert.equal(html(M.alternarLista(lista, 0, 6, 'ul')), '<ul><li>um</li><li>dois</li></ul><p>três</p>');
 });
 
+test('alternarLista: a linha depois de uma quebra (<br>) dentro de um item vira o item seguinte', () => {
+  // o caso relatado: o item 1 tem linhas em branco e mais linhas dentro dele; "1." na última linha cria o "2."
+  const m = doHtml('<ol><li>Intimação <b>TESTE</b><br><br><br>DSA<br>DSD</li></ol>');
+  const pos = 23; // dentro de "DSD"
+  const r = M.alternarLista(m, pos, pos, 'ol');
+  assert.equal(html(r), '<ol><li>Intimação <b>TESTE</b><br><br><br>DSA</li><li>DSD</li></ol>');
+  assert.equal(M.total(r), M.total(m), 'as posições não mudam: a seleção continua valendo');
+});
+
+test('alternarLista: num parágrafo com quebras, só a linha do cursor vira item', () => {
+  const m = doHtml('<p>a<br>b<br>c</p>');
+  assert.equal(html(M.alternarLista(m, 2, 2, 'ol')), '<p>a</p><ol><li>b</li></ol><p>c</p>');
+  // a quebra mantém o formato que tinha
+  const negrito = doHtml('<p><b>a<br>b</b><br>c</p>');
+  assert.equal(html(M.alternarLista(negrito, 4, 4, 'ul')), '<p><b>a<br>b</b></p><ul><li>c</li></ul>');
+});
+
+test('alternarLista: a seleção de várias linhas vira um item por linha, e de novo volta a parágrafos', () => {
+  const m = doHtml('<p>a<br>b<br>c</p>');
+  const lista = M.alternarLista(m, 0, 5, 'ul');
+  assert.equal(html(lista), '<ul><li>a</li><li>b</li><li>c</li></ul>');
+  assert.equal(html(M.alternarLista(lista, 0, 5, 'ul')), '<p>a</p><p>b</p><p>c</p>');
+});
+
+test('alternarLista: na primeira linha de um item com quebras, o item inteiro sai da lista', () => {
+  const m = doHtml('<ol><li>a<br>b</li></ol>');
+  assert.equal(html(M.alternarLista(m, 0, 0, 'ol')), '<p>a<br>b</p>');
+});
+
+test('alternarLista: a linha que continua um item de sublista vira item no mesmo nível', () => {
+  const m = doHtml('<ul><li>a<ul><li>b<br>c</li></ul></li></ul>');
+  assert.equal(html(M.alternarLista(m, 4, 4, 'ul')), '<ul><li>a<ul><li>b</li><li>c</li></ul></li></ul>');
+});
+
+test('alternarLista: no meio de um item com quebras, as linhas de baixo continuam no item novo (não viram outro item)', () => {
+  // item "a / b / c" (Shift+Enter); cursor em "b"
+  const m = doHtml('<ul><li>a<br>b<br>c</li></ul>');
+  assert.equal(html(M.alternarLista(m, 2, 2, 'ul')), '<ul><li>a</li><li>b<br>c</li></ul>');
+  // trocando para a outra lista, "c" também não ganha marcador próprio
+  assert.equal(html(M.alternarLista(m, 2, 2, 'ol')), '<ul><li>a</li></ul><ol><li>b<br>c</li></ol>');
+  // num parágrafo, as linhas de baixo continuam parágrafo
+  assert.equal(html(M.alternarLista(doHtml('<p>a<br>b<br>c</p>'), 2, 2, 'ol')), '<p>a</p><ol><li>b</li></ol><p>c</p>');
+});
+
+test('nomes de caractere: colar html com &ldquo; &rdquo; &ndash; &sect; &ordm; dá os caracteres, e eles voltam iguais', () => {
+  const m = doHtml('<p>&ldquo;precedente obrigat&oacute;rio&rdquo; &ndash; art. 543-C, &sect; 1&ordm;</p>');
+  assert.equal(M.modeloParaTexto(m), '“precedente obrigatório” – art. 543-C, § 1º');
+  // salvar e reabrir: o html gravado tem os caracteres, nunca "&amp;ldquo;"
+  const gravado = html(m);
+  assert.doesNotMatch(gravado, /&amp;|&ldquo;/);
+  assert.equal(M.modeloParaTexto(doHtml(gravado)), '“precedente obrigatório” – art. 543-C, § 1º');
+});
+
+test('nomes de caractere gravados como texto (o defeito antigo, "&amp;ldquo;" no html) são consertados ao abrir', () => {
+  const m = doHtml('<p>o STJ fixou &amp;ldquo;precedente&amp;rdquo; e Fulano &amp; Cia</p>');
+  assert.equal(M.modeloParaTexto(m), 'o STJ fixou “precedente” e Fulano & Cia');
+});
+
 test('listas com sublista (nível 1) fazem a viagem html -> modelo -> html', () => {
   const h = '<ul><li>a<ul><li>b</li></ul></li><li>c</li></ul>';
   assert.equal(html(doHtml(h)), h);

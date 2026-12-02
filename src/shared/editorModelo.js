@@ -224,22 +224,93 @@
   // Listas
   // ---------------------------------------------------------------------------
 
+  // As linhas de um bloco (separadas pelas quebras "\n" dentro dele). sep: o formato da quebra que fecha a linha.
+  function linhasDoBloco(b) {
+    const linhas = [{ runs: [], sep: {} }];
+    for (const r of b.runs) {
+      r.t.split('\n').forEach((parte, j) => {
+        if (j > 0) {
+          linhas[linhas.length - 1].sep = { ...r.f };
+          linhas.push({ runs: [], sep: {} });
+        }
+        if (parte !== '') linhas[linhas.length - 1].runs.push({ t: parte, f: { ...r.f } });
+      });
+    }
+    return linhas;
+  }
+
+  // Junta as linhas [de, ate) de volta num só bloco, com as quebras "\n" entre elas.
+  function juntarLinhas(linhas, de, ate) {
+    const runs = [];
+    for (let j = de; j < ate; j += 1) {
+      if (j > de) runs.push({ t: '\n', f: { ...linhas[j - 1].sep } });
+      runs.push(...linhas[j].runs.map((r) => ({ t: r.t, f: { ...r.f } })));
+    }
+    return runs;
+  }
+
   /**
-   * Os blocos que o intervalo toca viram lista (ul ou ol). Se todos já são dessa lista, voltam a ser parágrafos.
+   * Lista (ul ou ol) por LINHA: cada linha que o intervalo toca vira um item próprio, mesmo que seja uma quebra de
+   * linha (Shift+Enter, ou <br> vindo do Text Blaze ou de uma colagem) dentro de um parágrafo ou de um item. As linhas
+   * de antes continuam juntas, como eram. As de depois também: num parágrafo, continuam um parágrafo; num item, passam a
+   * ser a continuação do último item novo (nunca um item à parte com número próprio). Se todas as linhas tocadas já são o começo de um item dessa
+   * lista, os itens tocados voltam a ser parágrafos (inteiros). As posições não mudam: uma quebra "\n" e o salto entre
+   * blocos contam 1 cada, então a seleção continua valendo.
    */
   function alternarLista(modelo, ini, fim, tag) {
     const comeco = inicios(modelo);
-    const tocados = [];
+    const a = Math.min(ini, fim);
+    const z = Math.max(ini, fim);
+    const tocados = new Map(); // índice do bloco -> { linhas, primeira, ultima }
     modelo.forEach((b, k) => {
-      if (comeco[k] <= Math.max(fim, ini) && comeco[k] + comprimento(b) >= ini) tocados.push(k);
+      if (!(comeco[k] <= z && comeco[k] + comprimento(b) >= a)) return;
+      const linhas = linhasDoBloco(b);
+      let n = comeco[k];
+      let primeira = -1;
+      let ultima = -1;
+      linhas.forEach((linha, j) => {
+        const tamanho = linha.runs.reduce((s, r) => s + r.t.length, 0);
+        if (n <= z && n + tamanho >= a) {
+          if (primeira < 0) primeira = j;
+          ultima = j;
+        }
+        n += tamanho + 1;
+      });
+      tocados.set(k, { linhas, primeira, ultima });
     });
-    if (tocados.length === 0) return modelo;
-    const todosJa = tocados.every((k) => modelo[k].tipo === 'li' && modelo[k].lista === tag);
-    return modelo.map((b, k) => {
-      if (!tocados.includes(k)) return b;
+    if (tocados.size === 0) return modelo;
+
+    // Uma linha que continua um item (depois de uma quebra) ainda não é um item: ela ganha o número dela.
+    const todosJa = [...tocados].every(([k, t]) => modelo[k].tipo === 'li' && modelo[k].lista === tag && t.primeira === 0 && t.ultima === 0);
+    if (todosJa) {
+      return modelo.map((b, k) => {
+        if (!tocados.has(k)) return b;
+        const { lista, nivel, alinhamento, ...resto } = b;
+        return { ...resto, tipo: 'p' };
+      });
+    }
+
+    const saida = [];
+    modelo.forEach((b, k) => {
+      const t = tocados.get(k);
+      if (!t) {
+        saida.push(clonarBloco(b));
+        return;
+      }
       const { lista, nivel, alinhamento, ...resto } = b;
-      return todosJa ? { ...resto, tipo: 'p' } : { ...resto, tipo: 'li', lista: tag, nivel: 0 };
+      // A linha que continua um item de sublista fica no mesmo nível dele.
+      const nivelDoItem = b.tipo === 'li' ? nivel || 0 : 0;
+      if (t.primeira > 0) saida.push({ ...clonarBloco(b), runs: juntarLinhas(t.linhas, 0, t.primeira) });
+      // Num item, as linhas de baixo continuam sendo a continuação (Shift+Enter) do último item novo, e não um item
+      // à parte com o próprio número. Num parágrafo, elas continuam um parágrafo.
+      const sobraNoItem = b.tipo === 'li' && t.ultima < t.linhas.length - 1;
+      for (let j = t.primeira; j <= t.ultima; j += 1) {
+        const ate = j === t.ultima && sobraNoItem ? t.linhas.length : j + 1;
+        saida.push({ ...resto, tipo: 'li', lista: tag, nivel: nivelDoItem, runs: juntarLinhas(t.linhas, j, ate) });
+      }
+      if (t.ultima < t.linhas.length - 1 && !sobraNoItem) saida.push({ ...clonarBloco(b), runs: juntarLinhas(t.linhas, t.ultima + 1, t.linhas.length) });
     });
+    return normalizar(saida);
   }
 
   // ---------------------------------------------------------------------------
@@ -372,7 +443,8 @@
     function visitar(lista, f, contextoDeLista) {
       for (const no of lista) {
         if (no.tipo === 'texto') {
-          texto(no.valor.split(NBSP).join(' '), f);
+          // "&ldquo;" escrito como texto (gravado assim antes da tabela completa de nomes) volta a ser “ ao abrir.
+          texto(F.repararEntidadesLiterais(no.valor).split(NBSP).join(' '), f);
           continue;
         }
         if (no.tipo !== 'elemento') continue;

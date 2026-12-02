@@ -373,3 +373,34 @@ test('a quebra que nós pomos entre blocos não vale no fim; o <br> que veio no 
   const idempotente = limpo('<div>a</div><div>b</div><h1>c</h1>');
   assert.equal(limpo(idempotente), idempotente);
 });
+
+// ---------------------------------------------------------------------------
+// Nomes de caractere (&ldquo; &sect; ...): relato de 01/12/2026, aspas viravam "&ldquo;" no texto
+// ---------------------------------------------------------------------------
+
+test('decodificarEntidades: os nomes do HTML 4 viram o caractere, diferenciando maiúsculas', () => {
+  assert.equal(F.decodificarEntidades('&ldquo;a&rdquo; &lsquo;b&rsquo; &ndash; &mdash; &hellip;'), '“a” ‘b’ – — …');
+  assert.equal(F.decodificarEntidades('&sect; 1&ordm; 2&ordf; 30&deg; &euro; &laquo;x&raquo; &bull;'), '§ 1º 2ª 30° € «x» •');
+  assert.equal(F.decodificarEntidades('&Eacute; &eacute; &Ccedil; &ccedil; &atilde; &otilde;'), 'É é Ç ç ã õ');
+  assert.equal(F.decodificarEntidades('&AMP; &NBSP;'), `& ${String.fromCharCode(160)}`);
+  // nome que não existe fica como está
+  assert.equal(F.decodificarEntidades('&xyz; &Ldquo;'), '&xyz; &Ldquo;');
+});
+
+test('htmlParaTexto (prévia e "Copiar texto"): decodifica nomes e códigos, não só os básicos', () => {
+  assert.equal(F.htmlParaTexto('<p>&ldquo;tese&rdquo; &#8212; &sect; 2&ordm;</p>'), '“tese” — § 2º\n');
+  assert.equal(F.htmlParaTexto('<p>a &amp;ldquo; b</p>'), 'a &ldquo; b\n'); // o texto tem mesmo "&ldquo;" escrito
+});
+
+test('limparHtml: o caractere colado sai como caractere, nunca como "&amp;ldquo;"', () => {
+  assert.equal(F.limparHtml('<p>&ldquo;precedente&rdquo;</p>').html, '<p>“precedente”</p>');
+});
+
+test('repararEntidadesLiterais e repararHtml: consertam o que foi gravado com o defeito, sem mexer num & de verdade', () => {
+  assert.equal(F.repararEntidadesLiterais('&ldquo;tese&rdquo; e Fulano & Cia &xyz;'), '“tese” e Fulano & Cia &xyz;');
+  assert.equal(F.temEntidadeLiteral('&ldquo;tese&rdquo;'), true);
+  assert.equal(F.temEntidadeLiteral('Fulano & Cia; R$ 15.000,00'), false);
+  assert.equal(F.htmlTemEntidadeLiteral('<p>&amp;ldquo;tese&amp;rdquo;</p>'), true);
+  assert.equal(F.htmlTemEntidadeLiteral('<p>&ldquo;tese&rdquo; Fulano &amp; Cia</p>'), false);
+  assert.equal(F.repararHtml('<p><b>&amp;ldquo;tese&amp;rdquo;</b> {{campo}}</p>'), '<p><b>“tese”</b> {{campo}}</p>');
+});

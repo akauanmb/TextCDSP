@@ -43,15 +43,77 @@
     cyan: '#00ffff', orange: '#ffa500',
   });
 
-  const ENTIDADES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: String.fromCharCode(160) };
+  // Os 252 nomes de caractere do HTML 4 (mais o &apos;), com o código de cada um. Páginas de tribunais, o Word e
+  // outros programas mandam aspas, travessões e símbolos assim (&ldquo; &rdquo; &ndash; &sect; &ordm;...): sem esta
+  // tabela, eles ficavam no texto como "&ldquo;" (relato de 01/12/2026). Os nomes diferenciam maiúsculas (&Eacute; é É,
+  // &eacute; é é).
+  const ENTIDADES = (function () {
+    const tabela = { quot: 34, amp: 38, apos: 39, lt: 60, gt: 62 };
+    // Latin-1: códigos 160 a 255, em ordem.
+    const latin1 = ('nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 '
+      + 'acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring '
+      + 'AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times '
+      + 'Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute '
+      + 'ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml '
+      + 'yacute thorn yuml').split(' ');
+    latin1.forEach((nome, k) => { tabela[nome] = 160 + k; });
+    const outros = 'OElig:338 oelig:339 Scaron:352 scaron:353 Yuml:376 fnof:402 circ:710 tilde:732 '
+      + 'Alpha:913 Beta:914 Gamma:915 Delta:916 Epsilon:917 Zeta:918 Eta:919 Theta:920 Iota:921 Kappa:922 Lambda:923 '
+      + 'Mu:924 Nu:925 Xi:926 Omicron:927 Pi:928 Rho:929 Sigma:931 Tau:932 Upsilon:933 Phi:934 Chi:935 Psi:936 Omega:937 '
+      + 'alpha:945 beta:946 gamma:947 delta:948 epsilon:949 zeta:950 eta:951 theta:952 iota:953 kappa:954 lambda:955 '
+      + 'mu:956 nu:957 xi:958 omicron:959 pi:960 rho:961 sigmaf:962 sigma:963 tau:964 upsilon:965 phi:966 chi:967 psi:968 '
+      + 'omega:969 thetasym:977 upsih:978 piv:982 '
+      + 'ensp:8194 emsp:8195 thinsp:8201 zwnj:8204 zwj:8205 lrm:8206 rlm:8207 ndash:8211 mdash:8212 lsquo:8216 rsquo:8217 '
+      + 'sbquo:8218 ldquo:8220 rdquo:8221 bdquo:8222 dagger:8224 Dagger:8225 bull:8226 hellip:8230 permil:8240 prime:8242 '
+      + 'Prime:8243 lsaquo:8249 rsaquo:8250 oline:8254 frasl:8260 euro:8364 image:8465 weierp:8472 real:8476 trade:8482 '
+      + 'alefsym:8501 larr:8592 uarr:8593 rarr:8594 darr:8595 harr:8596 crarr:8629 lArr:8656 uArr:8657 rArr:8658 '
+      + 'dArr:8659 hArr:8660 forall:8704 part:8706 exist:8707 empty:8709 nabla:8711 isin:8712 notin:8713 ni:8715 '
+      + 'prod:8719 sum:8721 minus:8722 lowast:8727 radic:8730 prop:8733 infin:8734 ang:8736 and:8743 or:8744 cap:8745 '
+      + 'cup:8746 int:8747 there4:8756 sim:8764 cong:8773 asymp:8776 ne:8800 equiv:8801 le:8804 ge:8805 sub:8834 '
+      + 'sup:8835 nsub:8836 sube:8838 supe:8839 oplus:8853 otimes:8855 perp:8869 sdot:8901 lceil:8968 rceil:8969 '
+      + 'lfloor:8970 rfloor:8971 lang:9001 rang:9002 loz:9674 spades:9824 clubs:9827 hearts:9829 diams:9830';
+    for (const par of outros.split(' ')) {
+      const [nome, codigo] = par.split(':');
+      tabela[nome] = Number(codigo);
+    }
+    const resultado = Object.create(null);
+    for (const [nome, codigo] of Object.entries(tabela)) resultado[nome] = String.fromCodePoint(codigo);
+    return Object.freeze(resultado);
+  })();
+
+  // O caractere de um nome (&ldquo; -> “). Nome exato primeiro; depois em minúsculas, para os básicos escritos em
+  // maiúsculas (&AMP;, &NBSP;), sem confundir &Eacute; com &eacute;. undefined se o nome não existe.
+  function caractereDaEntidade(nome) {
+    if (ENTIDADES[nome] !== undefined) return ENTIDADES[nome];
+    const minusculo = nome.toLowerCase();
+    return ['amp', 'lt', 'gt', 'quot', 'apos', 'nbsp'].includes(minusculo) ? ENTIDADES[minusculo] : undefined;
+  }
 
   // ---------------------------------------------------------------------------
   // Entidades e texto
   // ---------------------------------------------------------------------------
 
+  /**
+   * Conserta um texto que ficou com o NOME de um caractere escrito como texto ("&ldquo;precedente&rdquo;"), como
+   * acontecia ao colar antes da tabela completa (o texto foi gravado assim). Um texto jurídico nunca tem "&ldquo;" de
+   * propósito, então a troca é segura. Só troca nomes que existem: "Fulano & Cia" e "&xyz;" ficam como estão.
+   */
+  function repararEntidadesLiterais(texto) {
+    return String(texto).replace(/&([a-zA-Z][a-zA-Z0-9]{1,8});/g, (todo, nome) => {
+      const c = caractereDaEntidade(nome);
+      return c === undefined ? todo : c;
+    });
+  }
+
+  /** true se o texto tem o nome de um caractere escrito como texto (ver repararEntidadesLiterais). */
+  const temEntidadeLiteral = (texto) => repararEntidadesLiterais(texto) !== String(texto);
+
   function decodificarEntidades(texto) {
-    return String(texto).replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z]+));/g, (todo, dec, hex, nome) => {
-      if (nome) return Object.prototype.hasOwnProperty.call(ENTIDADES, nome.toLowerCase()) ? ENTIDADES[nome.toLowerCase()] : todo;
+    return String(texto).replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z][a-zA-Z0-9]*));/g, (todo, dec, hex, nome) => {
+      if (nome) {
+        const c = caractereDaEntidade(nome);
+        return c === undefined ? todo : c;
+      }
       const codigo = dec !== undefined ? Number(dec) : parseInt(hex, 16);
       if (!Number.isInteger(codigo) || codigo < 1 || codigo > 0x10ffff || (codigo >= 0xd800 && codigo <= 0xdfff)) return todo;
       try {
@@ -84,10 +146,8 @@
       .replace(/([^\n])[ \t]*<\s*(ul|ol)[\s>]/gi, (todo, antes, tag) => `${antes}\n<${tag}>`)
       .replace(/<[^>]+>/g, '')
       .replace(/&nbsp;/gi, ' ')
-      .replace(/&lt;/gi, '<')
-      .replace(/&gt;/gi, '>')
-      .replace(/&quot;/gi, '"')
-      .replace(/&amp;/gi, '&');
+      // Todos os nomes e códigos (&ldquo;, &#8220;...), não só os básicos: a prévia e o "Copiar texto" usam isto.
+      .replace(/&(?:#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]*);/g, (todo) => decodificarEntidades(todo));
   }
 
   // ---------------------------------------------------------------------------
@@ -516,6 +576,18 @@
     return { html: serializarArvore(arvore), removidos };
   }
 
+  /** O html (já limpo pela lista) com os nomes de caractere escritos como texto trocados pelo caractere (“, §...). */
+  function repararHtml(html) {
+    const consertar = (nos) => nos.map((no) => {
+      if (no.tipo === 'texto') return { ...no, valor: repararEntidadesLiterais(no.valor) };
+      return no.filhos ? { ...no, filhos: consertar(no.filhos) } : no;
+    });
+    return serializarArvore(consertar(limparArvore(html).arvore));
+  }
+
+  /** true se o TEXTO de um html tem o nome de um caractere escrito como texto ("&amp;ldquo;" no html). */
+  const htmlTemEntidadeLiteral = (html) => temEntidadeLiteral(htmlParaTexto(html));
+
   /** Corta a árvore depois de `maximo` caracteres de texto (limite de segurança da prévia). */
   function cortarArvore(nos, maximo) {
     let restante = maximo;
@@ -552,33 +624,37 @@
       vistos.add(chave);
       problemas.push({ tipo, mensagem });
     };
-    const listaFontes = FONTES.join(', ');
-    const listaTamanhos = TAMANHOS_PT.map((t) => `${t}pt`).join(', ');
+    // "a, b, c ou d"
+    const ou = (lista) => (lista.length > 1 ? `${lista.slice(0, -1).join(', ')} ou ${lista[lista.length - 1]}` : lista.join(''));
+    const listaFontes = ou(FONTES);
+    const listaTamanhos = ou(TAMANHOS_PT.map(String));
 
     function percorrer(nos) {
       for (const no of nos) {
         if (no.tipo !== 'elemento') continue;
+        // Texto para quem usa (o validador o põe depois de "tem uma formatação que o TextCDSP não aceita: "). O código
+        // (<tag>, nome do estilo) vai entre parênteses no fim, para quem mantém os snippets achar o trecho.
         if (!TAGS_PERMITIDAS.includes(no.tag)) {
-          relatar('tag', `tag:${no.tag}`, `A tag <${no.tag}> não é permitida em html (permitido: ${TAGS_PERMITIDAS.map((t) => `<${t}>`).join(' ')})`);
+          relatar('tag', `tag:${no.tag}`, `um elemento que não é texto formatado, como tabela, imagem, link ou título (<${no.tag}>). Só valem negrito, itálico, sublinhado, tachado, cor, grifo, fonte, tamanho, listas e alinhamento`);
           if (REMOVER_COM_CONTEUDO.includes(no.tag)) continue;
         }
         for (const atributo of Object.keys(no.atributos)) {
           if (atributo === 'style' && (no.tag === 'span' || no.tag === 'p')) continue;
-          relatar('atributo', `atributo:${no.tag}:${atributo}`, `O atributo "${atributo}" de <${no.tag}> não é permitido (só "style", e só no <span> e no <p>)`);
+          relatar('atributo', `atributo:${no.tag}:${atributo}`, `uma marcação que o TextCDSP não usa ("${atributo}" em <${no.tag}>)`);
         }
         if (no.tag === 'span' || no.tag === 'p') {
           const permitidas = propriedadesDe(no.tag);
           for (const [nome, valor] of Object.entries(no.estilo)) {
             if (!permitidas.includes(nome)) {
-              relatar('estilo', `estilo:${no.tag}:${nome}`, `O estilo "${nome}" não é permitido em <${no.tag}> (permitido: ${permitidas.join(', ')})`);
+              relatar('estilo', `estilo:${no.tag}:${nome}`, `um estilo que o TextCDSP não usa ("${nome}"). Só valem cor, grifo, fonte, tamanho e alinhamento`);
             } else if (nome === 'text-align' && !ALINHAMENTOS.includes(valor)) {
-              relatar('estilo', `valor:${nome}:${valor}`, `O alinhamento "${valor}" não é permitido (permitido: ${ALINHAMENTOS.join(', ')})`);
+              relatar('estilo', `valor:${nome}:${valor}`, `um alinhamento que o TextCDSP não usa ("${valor}"). Use à esquerda, centralizado, à direita ou justificado`);
             } else if ((nome === 'color' || nome === 'background-color') && !/^#[0-9a-fA-F]{6}$/.test(valor)) {
-              relatar('estilo', `valor:${nome}:${valor}`, `A cor "${valor}" em ${nome} precisa estar no formato #rrggbb (ex.: #c00000)`);
+              relatar('estilo', `valor:${nome}:${valor}`, `uma ${nome === 'color' ? 'cor de texto' : 'cor de grifo'} que o TextCDSP não usa ("${valor}"). Escolha uma das cores da paleta`);
             } else if (nome === 'font-family' && !FONTES.some((f) => f.toLowerCase() === semAspas(valor).toLowerCase())) {
-              relatar('estilo', `valor:${nome}:${valor}`, `A fonte "${valor}" não é permitida (permitido: ${listaFontes})`);
+              relatar('estilo', `valor:${nome}:${valor}`, `a fonte ${semAspas(valor)}. Use ${listaFontes}`);
             } else if (nome === 'font-size' && !(/^\d+pt$/.test(valor) && TAMANHOS_PT.includes(parseInt(valor, 10)))) {
-              relatar('estilo', `valor:${nome}:${valor}`, `O tamanho "${valor}" não é permitido (permitido: ${listaTamanhos})`);
+              relatar('estilo', `valor:${nome}:${valor}`, `o tamanho de letra ${valor}. Use ${listaTamanhos}`);
             }
           }
         }
@@ -588,7 +664,7 @@
     try {
       percorrer(analisarHtml(html));
     } catch {
-      relatar('tag', 'invalido', 'O html não pôde ser lido');
+      relatar('tag', 'invalido', 'uma formatação que não pôde ser lida. Use o botão Limpar e formate de novo');
     }
     return problemas;
   }
@@ -608,6 +684,10 @@
     serializarArvore,
     htmlParaTexto,
     decodificarEntidades,
+    repararEntidadesLiterais,
+    temEntidadeLiteral,
+    repararHtml,
+    htmlTemEntidadeLiteral,
     normalizarCor,
     normalizarAlinhamento,
     normalizarFonte,

@@ -512,15 +512,14 @@
       } catch (erro) {
         // Nada de erro solto na janela: o texto entra sem formatação e o aviso traz o detalhe técnico para ser reportado.
         console.error('Falha ao colar com formatação:', erro);
-        const detalhe = erro && erro.message ? erro.message : String(erro);
         try {
           if (texto === '') throw erro;
           // O DOM pode estar a meio caminho de um redesenho: relê tudo do modelo antes de colar o texto.
           colarFragmento(M.textoParaModelo(texto));
-          avisar(`Não foi possível colar com a formatação (${detalhe}). O texto foi colado sem formatação.`);
+          avisar('O texto foi colado sem formatação, porque a formatação original não pôde ser lida.');
         } catch (erro2) {
           console.error('Falha ao colar como texto simples:', erro2);
-          avisar(`Não foi possível colar (${erro2 && erro2.message ? erro2.message : String(erro2)}).`);
+          avisar('Não foi possível colar este conteúdo. Tente copiar de novo.');
         }
       }
     });
