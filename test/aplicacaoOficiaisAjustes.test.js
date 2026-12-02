@@ -1,6 +1,6 @@
 'use strict';
 
-// Ajustes locais nos oficiais na sincronização (Marco 17): o oficial continua puro; os ajustes entram depois da
+// Ajustes locais nos oficiais na aplicação dos oficiais (Marco 17): o oficial continua puro; os ajustes entram depois da
 // validação, só em match\oficial\; nunca bloqueiam uma atualização oficial e nada sai de userData.
 
 const test = require('node:test');
@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { criarCaminhos } = require('../src/main/caminhos');
-const { criarSincronizador, lerFonte, lerEstado } = require('../src/main/sincronizacao');
+const { criarAplicadorDeOficiais, lerFonte, lerEstado } = require('../src/main/aplicacaoOficiais');
 const { gravarAjustes } = require('../src/main/ajustes');
 const { lerMatchesOficiais, impressaoDoMatch } = require('../src/shared/oficiais');
 
@@ -58,11 +58,11 @@ function ambiente(t, arquivosFonte = FONTE_INICIAL) {
   const registro = { info: [], aviso: [], erro: [] };
   const log = { info: (m) => registro.info.push(m), aviso: (m) => registro.aviso.push(m), erro: (m) => registro.erro.push(m) };
   const config = { fonteSnippets: fonte };
-  const sincronizador = criarSincronizador({ caminhos, log, obterConfig: () => config });
+  const aplicador = criarAplicadorDeOficiais({ caminhos, log, obterConfig: () => config });
   const lerOficial = (nome) => fs.readFileSync(path.join(caminhos.oficial, nome), 'utf8');
   const lerCache = (nome) => fs.readFileSync(path.join(caminhos.ultimaValida, nome), 'utf8');
   const triggersDe = (conteudo) => lerMatchesOficiais(conteudo).map((m) => m.trigger);
-  return { base, caminhos, fonte, config, registro, sincronizador, lerOficial, lerCache, triggersDe };
+  return { base, caminhos, fonte, config, registro, aplicador, lerOficial, lerCache, triggersDe };
 }
 
 const baseDe = (conteudo, trigger) => impressaoDoMatch(lerMatchesOficiais(conteudo).find((m) => m.trigger === trigger));
@@ -73,10 +73,10 @@ const remover = (arquivo, trigger) => ({ arquivo, trigger, acao: 'remover' });
 
 test('o ajuste vale em match\\oficial\\; o cache e a fonte continuam PUROS; nada sai de userData', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   const fonteAntes = impressaoDaPasta(a.fonte);
   await gravarAjustes(a.caminhos, [editar('Geral.yml', '/cont', { trigger: '/cont', label: 'Contestação (minha)', replace: 'meu texto' }, FONTE_INICIAL['Geral.yml'])]);
-  const r = await a.sincronizador.reaplicarAjustes();
+  const r = await a.aplicador.reaplicarAjustes();
   assert.equal(r.status, 'atualizado');
   assert.match(a.lerOficial('Geral.yml'), /meu texto/);
   assert.match(a.lerOficial('Geral.yml'), /Contestação \(minha\)/);
@@ -89,40 +89,40 @@ test('o ajuste vale em match\\oficial\\; o cache e a fonte continuam PUROS; nada
 
 test('remover: some de match\\oficial\\ (o Espanso deixa de ver), continua no cache; restaurar traz de volta', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   await gravarAjustes(a.caminhos, [remover('Geral.yml', '/hoje')]);
-  let r = await a.sincronizador.reaplicarAjustes();
+  let r = await a.aplicador.reaplicarAjustes();
   assert.deepEqual(a.triggersDe(a.lerOficial('Geral.yml')), ['/cont']);
   assert.deepEqual(a.triggersDe(a.lerCache('Geral.yml')), ['/cont', '/hoje']);
   assert.equal(r.totalSnippets, 2);
   await gravarAjustes(a.caminhos, []);
-  r = await a.sincronizador.reaplicarAjustes();
+  r = await a.aplicador.reaplicarAjustes();
   assert.equal(a.lerOficial('Geral.yml'), FONTE_INICIAL['Geral.yml']);
   assert.equal(r.totalSnippets, 3);
   assert.equal(r.ajustes.total, 0);
 });
 
-test('mudar só os ajustes (a fonte igual) regrava: o hash da sincronização inclui os ajustes', async (t) => {
+test('mudar só os ajustes (a fonte igual) regrava: o hash da aplicação dos oficiais inclui os ajustes', async (t) => {
   const a = ambiente(t);
-  const primeira = await a.sincronizador.sincronizar();
-  const sem = await a.sincronizador.sincronizar();
+  const primeira = await a.aplicador.aplicar();
+  const sem = await a.aplicador.aplicar();
   assert.equal(sem.aplicadoEm, primeira.aplicadoEm, 'nada mudou: não regravou');
   await gravarAjustes(a.caminhos, [remover('Geral.yml', '/hoje')]);
-  const com = await a.sincronizador.sincronizar();
+  const com = await a.aplicador.aplicar();
   assert.notEqual(com.aplicadoEm, primeira.aplicadoEm, 'o ajuste novo foi aplicado');
   assert.deepEqual(a.triggersDe(a.lerOficial('Geral.yml')), ['/cont']);
-  const igual = await a.sincronizador.sincronizar();
+  const igual = await a.aplicador.aplicar();
   assert.equal(igual.aplicadoEm, com.aplicadoEm, 'com os mesmos ajustes, de novo não regrava');
   assert.equal(lerEstado(a.caminhos.estado).ajustes.length, 1);
 });
 
 test('uma versão oficial nova mantém o ajuste e marca "desatualizado" se o texto oficial mudou', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   await gravarAjustes(a.caminhos, [editar('Geral.yml', '/cont', { trigger: '/cont', label: 'Contestação', replace: 'meu texto' }, FONTE_INICIAL['Geral.yml'])]);
-  await a.sincronizador.reaplicarAjustes();
+  await a.aplicador.reaplicarAjustes();
   escrever(a.fonte, { 'Geral.yml': yml(bloco('/cont', 'Contestação', 'texto NOVO do oficial'), bloco('/hoje', 'Hoje', 'hoje'), bloco('/novo', 'Novo oficial', 'n')) });
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.match(a.lerOficial('Geral.yml'), /meu texto/, 'o texto da pessoa continua');
   assert.deepEqual(a.triggersDe(a.lerOficial('Geral.yml')), ['/cont', '/hoje', '/novo'], 'o snippet novo do oficial chegou');
@@ -134,13 +134,13 @@ test('uma versão oficial nova mantém o ajuste e marca "desatualizado" se o tex
 
 test('um ajuste que não cabe mais NÃO bloqueia a atualização oficial: fica recusado, guardado, e o oficial novo vale', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   await gravarAjustes(a.caminhos, [editar('Geral.yml', '/hoje', { trigger: '/meuatalho', label: 'Hoje', replace: 'hoje' }, FONTE_INICIAL['Geral.yml'])]);
-  await a.sincronizador.reaplicarAjustes();
+  await a.aplicador.reaplicarAjustes();
   assert.deepEqual(a.triggersDe(a.lerOficial('Geral.yml')), ['/cont', '/meuatalho']);
   // O oficial novo traz um snippet com o mesmo atalho que a pessoa escolheu.
   escrever(a.fonte, { 'Geral.yml': yml(bloco('/cont'), bloco('/hoje', 'Hoje', 'hoje')), 'Novo.yml': yml(bloco('/meuatalho', 'Do oficial', 'oficial')) });
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado', 'a atualização oficial foi aplicada');
   assert.equal(r.totalSnippets, 4, '/cont, /hoje, /zz e o /meuatalho novo do oficial');
   assert.deepEqual(a.triggersDe(a.lerOficial('Geral.yml')), ['/cont', '/hoje'], 'o ajuste recusado não valeu');
@@ -151,17 +151,17 @@ test('um ajuste que não cabe mais NÃO bloqueia a atualização oficial: fica r
   // O ajuste continua guardado: se o conflito sumir, ele volta a valer.
   escrever(a.fonte, { 'Geral.yml': yml(bloco('/cont'), bloco('/hoje', 'Hoje', 'hoje')) });
   fs.rmSync(path.join(a.fonte, 'Novo.yml'));
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   assert.deepEqual(a.triggersDe(a.lerOficial('Geral.yml')), ['/cont', '/meuatalho']);
 });
 
-test('ajuste de um snippet que sumiu do oficial fica "orfao" e a sincronização segue normal', async (t) => {
+test('ajuste de um snippet que sumiu do oficial fica "orfao" e a aplicação dos oficiais segue normal', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   await gravarAjustes(a.caminhos, [remover('Geral.yml', '/hoje')]);
-  await a.sincronizador.reaplicarAjustes();
+  await a.aplicador.reaplicarAjustes();
   escrever(a.fonte, { 'Geral.yml': yml(bloco('/cont')), 'Pasta/Outro.yml': FONTE_INICIAL['Pasta/Outro.yml'] });
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.equal(r.ajustes.orfaos, 1);
   assert.equal(lerEstado(a.caminhos.estado).ajustes[0].estado, 'orfao');
@@ -169,21 +169,21 @@ test('ajuste de um snippet que sumiu do oficial fica "orfao" e a sincronização
 
 test('reaplicarAjustes() não consulta a fonte: funciona com a fonte indisponível, a partir do cache', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   fs.rmSync(a.fonte, { recursive: true, force: true });
   await gravarAjustes(a.caminhos, [remover('Geral.yml', '/hoje')]);
-  const r = await a.sincronizador.reaplicarAjustes();
+  const r = await a.aplicador.reaplicarAjustes();
   assert.equal(r.status, 'atualizado');
   assert.deepEqual(a.triggersDe(a.lerOficial('Geral.yml')), ['/cont']);
-  // E uma sincronização normal, com a fonte fora do ar, continua "offline" mantendo o que está em uso.
-  assert.equal((await a.sincronizador.sincronizar()).status, 'offline');
+  // E uma aplicação dos oficiais normal, com a fonte fora do ar, continua "offline" mantendo o que está em uso.
+  assert.equal((await a.aplicador.aplicar()).status, 'offline');
   assert.deepEqual(a.triggersDe(a.lerOficial('Geral.yml')), ['/cont']);
 });
 
-test('reaplicarAjustes() sem cache ainda faz uma sincronização completa', async (t) => {
+test('reaplicarAjustes() sem cache ainda faz uma aplicação dos oficiais completa', async (t) => {
   const a = ambiente(t);
   await gravarAjustes(a.caminhos, [remover('Geral.yml', '/hoje')]);
-  const r = await a.sincronizador.reaplicarAjustes();
+  const r = await a.aplicador.reaplicarAjustes();
   assert.equal(r.status, 'atualizado');
   assert.deepEqual(a.triggersDe(a.lerOficial('Geral.yml')), ['/cont']);
   assert.deepEqual(a.triggersDe(a.lerCache('Geral.yml')), ['/cont', '/hoje']);
@@ -192,15 +192,15 @@ test('reaplicarAjustes() sem cache ainda faz uma sincronização completa', asyn
 test('arquivo de ajustes inválido: o oficial segue puro, há um aviso no log e o arquivo NÃO é tocado', async (t) => {
   const a = ambiente(t);
   fs.writeFileSync(a.caminhos.ajustesOficiais, '{ isto não é json');
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.equal(a.lerOficial('Geral.yml'), FONTE_INICIAL['Geral.yml']);
-  assert.ok(a.registro.aviso.some((m) => /ajustes dos snippets oficiais está com erro/.test(m)));
+  assert.ok(a.registro.aviso.some((m) => /suas edições nos snippets oficiais está danificado/.test(m)));
   assert.equal(fs.readFileSync(a.caminhos.ajustesOficiais, 'utf8'), '{ isto não é json');
   assert.equal(fs.existsSync(a.caminhos.ajustesOficiaisBak), false);
 });
 
-test('a sincronização nunca escreve nem apaga o ajustes-oficiais.json (nem a pessoal.yml)', async (t) => {
+test('a aplicação dos oficiais nunca escreve nem apaga o ajustes-oficiais.json (nem a pessoal.yml)', async (t) => {
   const a = ambiente(t);
   fs.mkdirSync(path.dirname(a.caminhos.pessoalYml), { recursive: true });
   fs.writeFileSync(a.caminhos.pessoalYml, 'matches:\n  - trigger: "/meu"\n    label: "Meu"\n    replace: "meu"\n');
@@ -209,19 +209,19 @@ test('a sincronização nunca escreve nem apaga o ajustes-oficiais.json (nem a p
   const pessoalAntes = fs.readFileSync(a.caminhos.pessoalYml, 'utf8');
   for (let k = 0; k < 3; k += 1) {
     escrever(a.fonte, { 'Geral.yml': yml(bloco('/cont', 'C', `versão ${k}`), bloco('/hoje')) });
-    await a.sincronizador.sincronizar();
+    await a.aplicador.aplicar();
   }
-  await a.sincronizador.reaplicarAjustes();
+  await a.aplicador.reaplicarAjustes();
   assert.equal(fs.readFileSync(a.caminhos.ajustesOficiais, 'utf8'), ajustesAntes);
   assert.equal(fs.readFileSync(a.caminhos.pessoalYml, 'utf8'), pessoalAntes);
   assert.equal(fs.existsSync(a.caminhos.ajustesOficiaisBak), false);
 });
 
-test('sincronizar e reaplicar ao mesmo tempo: uma de cada vez, sem erro e com o resultado certo', async (t) => {
+test('aplicar e reaplicar ao mesmo tempo: uma de cada vez, sem erro e com o resultado certo', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   await gravarAjustes(a.caminhos, [remover('Geral.yml', '/hoje')]);
-  const resultados = await Promise.all([a.sincronizador.sincronizar(), a.sincronizador.reaplicarAjustes(), a.sincronizador.reaplicarAjustes()]);
+  const resultados = await Promise.all([a.aplicador.aplicar(), a.aplicador.reaplicarAjustes(), a.aplicador.reaplicarAjustes()]);
   for (const r of resultados) assert.equal(r.status, 'atualizado');
   assert.deepEqual(a.triggersDe(a.lerOficial('Geral.yml')), ['/cont']);
   assert.equal(a.registro.erro.length, 0);
@@ -231,11 +231,11 @@ test('sincronizar e reaplicar ao mesmo tempo: uma de cada vez, sem erro e com o 
 
 test('um oficial puro inválido continua barrando a atualização, mesmo com ajustes', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   await gravarAjustes(a.caminhos, [remover('Geral.yml', '/hoje')]);
-  await a.sincronizador.reaplicarAjustes();
+  await a.aplicador.reaplicarAjustes();
   escrever(a.fonte, { 'Geral.yml': 'matches:\n  - trigger: "sem-barra"\n    label: "x"\n    replace: "y"\n' });
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'erro-na-fonte');
   assert.deepEqual(a.triggersDe(a.lerOficial('Geral.yml')), ['/cont'], 'a versão anterior (com o ajuste) foi mantida');
 });

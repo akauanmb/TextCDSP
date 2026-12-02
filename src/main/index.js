@@ -1,8 +1,8 @@
 'use strict';
 
-// Processo principal do TextCDSP: ícone na bandeja controlando o motor (Espanso portable),
-// sincronizando os snippets oficiais da pasta compartilhada e abrindo a janela principal (Biblioteca e
-// Configurações), que minimizada vira um ícone flutuante.
+// Processo principal do TextCDSP: ícone na bandeja controlando o motor (Espanso portable), aplicando os snippets
+// oficiais que vêm no instalador (com os ajustes locais), procurando versão nova duas vezes por dia e abrindo a
+// janela principal (Biblioteca e Configurações), que minimizada vira um ícone flutuante.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,7 +11,7 @@ const { criarCaminhos } = require('./caminhos');
 const { criarLog } = require('./log');
 const configArquivo = require('./config');
 const { criarMotor } = require('./motor');
-const { criarSincronizador } = require('./sincronizacao');
+const { criarAplicadorDeOficiais } = require('./aplicacaoOficiais');
 const { criarAtualizador } = require('./atualizacao');
 const { criarOrigemGithub } = require('./origemGithub');
 const { criarBandeja } = require('./bandeja');
@@ -19,10 +19,16 @@ const { criarJanelaPrincipal } = require('./janelaPrincipal');
 const { criarIconeFlutuante } = require('./iconeFlutuante');
 const { criarInseridor } = require('./inserir');
 const areaTransferencia = require('./areaTransferencia');
-const { textoStatusSync } = require('../shared/statusSync');
-const { TITULO_NOTIFICACAO, corpoNotificacao } = require('../shared/versaoInstalador');
+const { textoStatusOficiais, falhaPassageira } = require('../shared/statusOficiais');
+const { deveVerificarAgora } = require('../shared/agendaAtualizacao');
 
 const INTERVALO_VIGIA_MS = 30 * 1000;
+// Procura automática por versão nova: a primeira um pouco depois de abrir (não atrasa a partida); depois o app confere
+// a cada 30 min se já passaram as 12 horas (um temporizador de 12 h atrasaria com o computador em suspensão).
+const ESPERA_PRIMEIRA_VERIFICACAO_MS = 2 * 60 * 1000;
+const INTERVALO_CONFERIR_VERIFICACAO_MS = 30 * 60 * 1000;
+// Se a aplicação dos snippets oficiais falhar, nova tentativa a cada 5 min (só enquanto estiver falhando).
+const INTERVALO_NOVA_TENTATIVA_APLICACAO_MS = 5 * 60 * 1000;
 const NOME_DA_ENTRADA_DE_INICIO = 'TextCDSP';
 
 // Os dados ficam em %APPDATA%\TextCDSP, também em desenvolvimento (sem isso viraria %APPDATA%\textcdsp).
@@ -58,24 +64,31 @@ function iniciarAplicativo() {
   let ocupado = false; // uma ação do motor por vez
   let encerrando = false;
   let vigia = null;
-  let agendaSync = null;
+  let agendaAtualizacao = null;
+  let novaTentativaAplicacao = null;
+  let ultimoTextoDosOficiais = ''; // a última situação dos oficiais registrada no log (para não repetir a linha)
+  let primeiraVerificacao = null;
   const notificacoesAbertas = new Set(); // evita que o Windows descarte a notificação antes do clique
 
   // -----------------------------------------------------------------------
-  // Sincronização
+  // Aplicação dos oficiais
   // -----------------------------------------------------------------------
 
-  function notificarErroNaFonte({ erros }) {
+  // Uma vez por problema (o aplicador só chama de novo se o problema mudar). É o único aviso na tela: o detalhe de
+  // cada erro fica no log. Só promete "tenta de novo" quando tentar de novo pode resolver (falhaPassageira).
+  function notificarErroNaFonte({ erros } = {}) {
     if (!Notification.isSupported()) {
-      log.aviso('Notificações não suportadas neste computador; o erro na pasta de snippets só aparece nas configurações');
+      log.aviso('Notificações não suportadas neste computador; o erro nos snippets oficiais fica só no log');
       return;
     }
+    const passageira = falhaPassageira({ status: 'erro-na-fonte', erros });
     const notificacao = new Notification({
-      title: 'TextCDSP: erro na pasta de snippets',
-      body: `A pasta tem ${erros.length} erro(s) e não foi aplicada. Os atalhos continuam na última versão válida. Clique para ver os detalhes.`,
+      title: 'TextCDSP: os snippets oficiais novos não foram aplicados',
+      body: passageira
+        ? 'Seus atalhos continuam funcionando com a versão anterior. O programa tenta de novo sozinho em alguns minutos.'
+        : 'Seus atalhos continuam funcionando com a versão anterior. Os snippets desta versão têm um problema: avise o responsável pelo TextCDSP.',
     });
     notificacoesAbertas.add(notificacao);
-    notificacao.on('click', () => janelaPrincipal.abrir('configuracoes'));
     notificacao.on('close', () => notificacoesAbertas.delete(notificacao));
     notificacao.on('failed', (_evento, erro) => {
       log.aviso(`O Windows não mostrou a notificação: ${erro}`);
@@ -85,35 +98,13 @@ function iniciarAplicativo() {
   }
 
   // -----------------------------------------------------------------------
-  // Nova versão do aplicativo (Marcos 7 e 13): a pessoa clica em "Analisar" (Configurações) e o programa consulta
-  // o último Release do GitHub. Só avisa e, se a pessoa pedir, baixa e executa o instalador. Nunca atualiza sozinho
-  // e nunca consulta a rede por conta própria.
+  // Nova versão do aplicativo (Marcos 7 e 13): o programa consulta o último Release do GitHub sozinho, duas vezes por
+  // dia, e também quando a pessoa clica em "Analisar" (Configurações). Havendo versão nova, PERGUNTA se a pessoa quer
+  // instalar; só então baixa, confere o sha256 e executa o instalador. Nunca instala sem a confirmação.
   // -----------------------------------------------------------------------
 
   let instalando = false; // uma instalação por vez
-
-  function notificarNovaVersao(info) {
-    // Lembra da versão ANTES de mostrar: se a gravação ou a notificação falharem, não repete a cada sincronização.
-    configuracao = { ...configuracao, versaoAvisada: info.versao };
-    try {
-      configuracao = configArquivo.gravar(caminhos.configJson, configuracao);
-    } catch (erro) {
-      log.erro('Não foi possível gravar a versão avisada no config.json', erro);
-    }
-    if (!Notification.isSupported()) {
-      log.aviso('Notificações não suportadas neste computador; a nova versão só aparece no menu do ícone');
-      return;
-    }
-    const notificacao = new Notification({ title: TITULO_NOTIFICACAO, body: corpoNotificacao(info) });
-    notificacoesAbertas.add(notificacao);
-    notificacao.on('click', () => pedirInstalacao().catch((erro) => log.erro('Falha ao instalar a nova versão', erro)));
-    notificacao.on('close', () => notificacoesAbertas.delete(notificacao));
-    notificacao.on('failed', (_evento, erro) => {
-      log.aviso(`O Windows não mostrou a notificação de nova versão: ${erro}`);
-      notificacoesAbertas.delete(notificacao);
-    });
-    notificacao.show();
-  }
+  let verificandoSozinho = false;
 
   const atualizador = criarAtualizador({
     caminhos,
@@ -122,33 +113,64 @@ function iniciarAplicativo() {
     // [PASTA-COMPARTILHADA-DESATIVADA] Origem antiga, pela pasta compartilhada (importe criarOrigemPasta de ./atualizacao):
     // origem: criarOrigemPasta(() => configuracao.fonteSnippets),
     versaoAtual: app.getVersion(),
-    obterVersaoAvisada: () => configuracao.versaoAvisada,
     aoMudar: (disponivel) => {
       if (bandeja) bandeja.atualizarVersaoDisponivel(disponivel ? disponivel.versao : null);
     },
-    aoNovaVersao: notificarNovaVersao,
   });
 
+  // A janela principal, aberta (ou trazida para a frente) na seção pedida e já visível. Uma janela nova nasce escondida
+  // e aparece quando a página carrega: espera isso (no máximo 3 s) para a pergunta não ficar presa a uma janela oculta.
+  async function janelaPrincipalVisivel(secao) {
+    const janela = janelaPrincipal.abrir(secao);
+    if (janela && !janela.isDestroyed() && !janela.isVisible()) {
+      await new Promise((pronto) => {
+        janela.once('show', pronto);
+        setTimeout(pronto, 3000);
+      });
+    }
+    return janela && !janela.isDestroyed() ? janela : null;
+  }
+
+  let janelaDaPergunta = null; // a janela que tem a pergunta "Deseja instalar agora?" aberta (ou a instalação em andamento)
+
   // Confirma, copia e confere o instalador, executa-o e encerra o app (o instalador fecha e reabre o TextCDSP).
+  // A pergunta fica PRESA à janela do TextCDSP, aberta em Configurações → Atualizações: assim ela não se esconde atrás de
+  // outro programa (a procura automática pode achar a versão nova com a pessoa no Word). Pedir de novo com a pergunta
+  // aberta (menu do ícone, botão Instalar) traz essa janela para a frente, em vez de não fazer nada.
   async function pedirInstalacao() {
-    if (instalando || encerrando) return;
+    if (encerrando) return;
+    if (instalando) {
+      if (janelaDaPergunta && !janelaDaPergunta.isDestroyed()) {
+        if (janelaDaPergunta.isMinimized()) janelaDaPergunta.restore();
+        janelaDaPergunta.show();
+        janelaDaPergunta.focus();
+      }
+      return;
+    }
     const nova = atualizador.disponivel();
     if (!nova) {
-      await dialog.showMessageBox({ type: 'info', title: 'TextCDSP', message: 'Não há nova versão disponível.', buttons: ['OK'] });
+      await dialog.showMessageBox({ type: 'info', title: 'TextCDSP', message: 'Você já está na versão mais recente.', buttons: ['OK'] });
       return;
     }
     instalando = true;
     try {
-      const escolha = await dialog.showMessageBox({
+      const pai = await janelaPrincipalVisivel('configuracoes');
+      janelaDaPergunta = pai;
+      const opcoes = {
         type: 'question',
         title: 'TextCDSP',
-        message: `Instalar o TextCDSP ${nova.versao}?`,
-        detail: [nova.notas, 'O TextCDSP será fechado durante a instalação e abrirá de novo ao final. Os atalhos ficam parados nesse intervalo.'].filter(Boolean).join('\n\n'),
-        buttons: ['Instalar agora', 'Agora não'],
+        message: `Existe uma nova versão do TextCDSP (${nova.versao}). Deseja instalar agora?`,
+        detail: [
+          nova.notas,
+          'O TextCDSP será fechado durante a instalação e abrirá de novo ao final. Os atalhos ficam parados nesse intervalo.',
+          'Se escolher "Depois", o aviso volta na próxima verificação, e você pode instalar a qualquer hora pelo menu do ícone ou em Configurações → Atualizações.',
+        ].filter(Boolean).join('\n\n'),
+        buttons: ['Instalar agora', 'Depois'],
         defaultId: 0,
         cancelId: 1,
         noLink: true,
-      });
+      };
+      const escolha = pai ? await dialog.showMessageBox(pai, opcoes) : await dialog.showMessageBox(opcoes);
       if (escolha.response !== 0) return;
       const preparo = await atualizador.prepararInstalacao();
       if (!preparo.ok) {
@@ -158,26 +180,54 @@ function iniciarAplicativo() {
       const erro = await shell.openPath(preparo.caminho);
       if (erro) {
         log.erro(`Não foi possível executar o instalador (${preparo.caminho}): ${erro}`);
-        dialog.showErrorBox('TextCDSP', 'Não foi possível executar o instalador da nova versão.');
+        dialog.showErrorBox('TextCDSP', 'A atualização foi baixada, mas não pôde ser iniciada. Feche o TextCDSP e tente de novo.');
         return;
       }
       log.info(`Instalador da versão ${preparo.versao} iniciado; encerrando o TextCDSP para a atualização`);
       app.quit();
     } finally {
       instalando = false;
+      janelaDaPergunta = null;
     }
   }
 
-  const sincronizador = criarSincronizador({
+  // Procura automática (duas vezes por dia). Só no programa instalado: em desenvolvimento não consulta a rede sozinho.
+  // Falhas (sem internet, GitHub bloqueado) só vão para o log, uma vez por motivo (atualizacao.js); a tela não mostra
+  // erro. A hora é guardada mesmo quando falha, para não insistir a cada 30 min numa rede que bloqueia o GitHub.
+  async function verificarAtualizacaoSozinho() {
+    if (!app.isPackaged || encerrando || instalando || verificandoSozinho) return;
+    if (!deveVerificarAgora(configuracao.ultimaVerificacaoAtualizacao)) return;
+    verificandoSozinho = true;
+    try {
+      configuracao = { ...configuracao, ultimaVerificacaoAtualizacao: new Date().toISOString() };
+      try {
+        configuracao = configArquivo.gravar(caminhos.configJson, configuracao);
+      } catch (erro) {
+        log.aviso('Não foi possível gravar a hora da verificação de versão no config.json', erro);
+      }
+      const resultado = await atualizador.verificar();
+      if (resultado.situacao === 'disponivel') {
+        log.info(`Verificação automática: versão ${resultado.versao} disponível; perguntando se a pessoa quer instalar`);
+        await pedirInstalacao();
+      }
+    } finally {
+      verificandoSozinho = false;
+    }
+  }
+  const verificarAtualizacaoEmSegundoPlano = () => verificarAtualizacaoSozinho().catch((erro) => log.erro('Falha na verificação automática de versão', erro));
+
+  const aplicador = criarAplicadorDeOficiais({
     caminhos,
     log,
     obterConfig: () => configuracao,
     aoErroNovo: notificarErroNaFonte,
     aoMudar: (resultado) => {
-      const texto = textoStatusSync(resultado);
-      log.info(`Menu: ${texto}`);
-      if (bandeja) bandeja.atualizarSync(texto);
-      // Sem verificar nova versão aqui: com o GitHub como origem, isso seria rede em segundo plano. Só o botão Analisar consulta.
+      // Só quando a situação muda: uma nova tentativa com o mesmo resultado não escreve outra linha no log.
+      const texto = textoStatusOficiais(resultado);
+      if (texto !== ultimoTextoDosOficiais) {
+        ultimoTextoDosOficiais = texto;
+        log.info(`Snippets oficiais: ${texto}`);
+      }
       // Uma versão nova dos snippets oficiais foi aplicada: a Biblioteca aberta relê a lista.
       if (resultado.aplicadoEm !== ultimoAplicadoEm) {
         ultimoAplicadoEm = resultado.aplicadoEm;
@@ -185,14 +235,21 @@ function iniciarAplicativo() {
       }
     },
   });
-  ultimoAplicadoEm = sincronizador.estadoAtual().aplicadoEm;
+  ultimoAplicadoEm = aplicador.estadoAtual().aplicadoEm;
 
-  const sincronizarEmSegundoPlano = () => sincronizador.sincronizar().catch((erro) => log.erro('Falha ao sincronizar', erro));
+  // A aplicação dos oficiais roda ao abrir (aplica os oficiais de uma versão nova do programa) e quando a pessoa edita,
+  // remove ou restaura um oficial. Não há aplicação periódica: os oficiais vêm no instalador e só mudam com ele.
+  // A exceção é uma FALHA PASSAGEIRA (arquivo travado pelo antivírus, disco ocupado...): aí o programa tenta de novo
+  // sozinho a cada 5 minutos, até dar certo (tentarDeNovoSeFalhou). Um erro nos próprios snippets oficiais não é
+  // passageiro (daria sempre o mesmo resultado, até a próxima versão), então não há nova tentativa.
+  const aplicarOficiaisEmSegundoPlano = () => aplicador.aplicar().catch((erro) => log.erro('Falha ao aplicar os snippets oficiais', erro));
 
-  // Sincroniza a cada `intervaloSyncMin` minutos. Chamada de novo quando o intervalo muda.
-  function agendarSincronizacao() {
-    if (agendaSync) clearInterval(agendaSync);
-    agendaSync = setInterval(sincronizarEmSegundoPlano, configuracao.intervaloSyncMin * 60 * 1000);
+  function tentarDeNovoSeFalhou() {
+    const estadoAplicacao = aplicador.estadoAtual();
+    if (encerrando || estadoAplicacao.aplicando || !falhaPassageira(estadoAplicacao)) return;
+    // Sem linha nova no log a cada tentativa: aoMudar só registra quando a situação muda, e o aplicador registra
+    // o erro uma vez por problema.
+    aplicarOficiaisEmSegundoPlano();
   }
 
   // -----------------------------------------------------------------------
@@ -209,7 +266,7 @@ function iniciarAplicativo() {
     }
   }
 
-  // Chamada pela janela: valida, grava, aplica e sincroniza.
+  // Chamada pela janela: valida, grava, aplica a configuração e aplica os oficiais de novo.
   async function salvarConfiguracao(entrada) {
     const { valor, erros } = configArquivo.validarEntrada(entrada);
     if (erros.length > 0) return { ok: false, erros };
@@ -221,15 +278,14 @@ function iniciarAplicativo() {
     }
     log.info('Configurações salvas');
     aplicarInicioComWindows();
-    agendarSincronizacao();
-    // Se já havia uma sincronização em andamento, ela pode ter lido a pasta antiga: roda outra com a nova.
-    const jaEmAndamento = sincronizador.estadoAtual().sincronizando;
-    await sincronizador.sincronizar();
-    if (jaEmAndamento) await sincronizador.sincronizar();
+    // Se já havia uma aplicação dos oficiais em andamento, ela pode ter lido a pasta antiga: roda outra com a nova.
+    const jaEmAndamento = aplicador.estadoAtual().aplicando;
+    await aplicador.aplicar();
+    if (jaEmAndamento) await aplicador.aplicar();
     return { ok: true, config: configuracao };
   }
 
-  // Só a posição do ícone flutuante: grava no config.json sem passar por salvarConfiguracao (não sincroniza).
+  // Só a posição do ícone flutuante: grava no config.json sem passar por salvarConfiguracao (não aplica os oficiais).
   function guardarPosicaoDoIcone(posicao) {
     configuracao = { ...configuracao, posicaoIcone: posicao };
     try {
@@ -245,7 +301,7 @@ function iniciarAplicativo() {
     if (!Notification.isSupported()) return;
     const notificacao = new Notification({
       title: 'TextCDSP',
-      body: copiado ? 'Não foi possível inserir. O texto foi copiado: use Ctrl+V' : 'Não foi possível inserir o texto.',
+      body: copiado ? 'Não foi possível inserir, mas o texto foi copiado. Cole com Ctrl+V.' : 'Não foi possível inserir o texto. Tente "Copiar texto" na Biblioteca e cole com Ctrl+V.',
     });
     notificacoesAbertas.add(notificacao);
     notificacao.on('close', () => notificacoesAbertas.delete(notificacao));
@@ -266,8 +322,8 @@ function iniciarAplicativo() {
     log,
     obterConfig: () => configuracao,
     salvarConfig: salvarConfiguracao,
-    sincronizador,
-    obterAplicadoEm: () => sincronizador.estadoAtual().aplicadoEm,
+    aplicador,
+    obterAplicadoEm: () => aplicador.estadoAtual().aplicadoEm,
     inserirTexto: (pedido) => inseridor.inserir(pedido),
     versaoApp: app.getVersion(),
     analisarAtualizacao: () => atualizador.verificar(),
@@ -352,7 +408,7 @@ function iniciarAplicativo() {
     await motor.encerrarOrfaos(); // antes do preparar(): um motor órfão trava a cópia dos arquivos
     motor.preparar();
     // Se match\oficial\ estiver vazia, volta a última versão válida antes de o motor iniciar.
-    if (await sincronizador.restaurarDoCache()) log.info('Snippets oficiais restaurados a partir do cache');
+    if (await aplicador.restaurarDoCache()) log.info('Snippets oficiais restaurados a partir do cache');
     await tentarIniciar();
   }
 
@@ -436,7 +492,9 @@ function iniciarAplicativo() {
     encerrando = true;
     evento.preventDefault();
     if (vigia) clearInterval(vigia);
-    if (agendaSync) clearInterval(agendaSync);
+    if (agendaAtualizacao) clearInterval(agendaAtualizacao);
+    if (novaTentativaAplicacao) clearInterval(novaTentativaAplicacao);
+    if (primeiraVerificacao) clearTimeout(primeiraVerificacao);
     log.info('Encerrando o TextCDSP');
     motor
       .parar()
@@ -456,7 +514,6 @@ function iniciarAplicativo() {
       icone: caminhos.icone,
       log,
       aoAlternar: alternar,
-      aoAtualizarSnippets: sincronizarEmSegundoPlano,
       aoAbrirBiblioteca: () => janelaPrincipal.abrir('biblioteca'),
       aoAbrirConfiguracoes: () => janelaPrincipal.abrir('configuracoes'),
       aoAbrirPessoais: () => abrir(caminhos.pessoalYml, 'o arquivo de atalhos pessoais'),
@@ -465,7 +522,6 @@ function iniciarAplicativo() {
       aoInstalarVersao: () => pedirInstalacao().catch((erro) => log.erro('Falha ao instalar a nova versão', erro)),
       aoSair: () => app.quit(),
     });
-    bandeja.atualizarSync(textoStatusSync(sincronizador.estadoAtual()));
     atualizador.limparInstaladorLocal(); // sobra de uma atualização anterior
     const jaDisponivel = atualizador.disponivel();
     if (jaDisponivel) bandeja.atualizarVersaoDisponivel(jaDisponivel.versao);
@@ -479,8 +535,16 @@ function iniciarAplicativo() {
     await exclusivo(arrancar);
     vigia = setInterval(() => vigiar().catch((erro) => log.erro('Falha na verificação periódica', erro)), INTERVALO_VIGIA_MS);
 
-    // Sincroniza depois de o motor iniciar (não atrasa a partida); o motor recarrega sozinho.
-    sincronizarEmSegundoPlano();
-    agendarSincronizacao();
+    // Aplica os oficiais depois de o motor iniciar (não atrasa a partida); o motor recarrega sozinho.
+    aplicarOficiaisEmSegundoPlano();
+    novaTentativaAplicacao = setInterval(tentarDeNovoSeFalhou, INTERVALO_NOVA_TENTATIVA_APLICACAO_MS);
+
+    // Versão nova: procura sozinho, duas vezes por dia.
+    if (app.isPackaged) {
+      primeiraVerificacao = setTimeout(verificarAtualizacaoEmSegundoPlano, ESPERA_PRIMEIRA_VERIFICACAO_MS);
+      agendaAtualizacao = setInterval(verificarAtualizacaoEmSegundoPlano, INTERVALO_CONFERIR_VERIFICACAO_MS);
+    } else {
+      log.info('Procura automática de versão nova desligada em desenvolvimento (o botão Analisar continua valendo)');
+    }
   });
 }

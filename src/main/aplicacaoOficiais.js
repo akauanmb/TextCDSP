@@ -1,6 +1,6 @@
 'use strict';
 
-// Sincronização dos snippets oficiais: fonte -> validação -> ajustes locais -> match\oficial\.
+// Aplicação dos snippets oficiais: fonte -> validação -> ajustes locais -> match\oficial\.
 // Regras: nunca aplica uma versão inválida; se a pasta some, mantém o que está em uso;
 // a troca é atômica (uma pasta nova no lugar da antiga) e guarda a última versão válida em cache\.
 //
@@ -52,6 +52,15 @@ const MOTIVOS_DE_ERRO = {
 
 function descreverErroDeArquivo(erro) {
   return MOTIVOS_DE_ERRO[erro && erro.code] || (erro && erro.message) || 'erro desconhecido';
+}
+
+const LIMITE_PROBLEMAS_NO_LOG = 50;
+
+// Uma linha por problema, com arquivo, linha e regra (para quem mantém os snippets); no máximo 50.
+function listarProblemasParaLog(problemas) {
+  const linhas = problemas.slice(0, LIMITE_PROBLEMAS_NO_LOG).map((p) => `  ${p.arquivo}${p.linha ? `:${p.linha}` : ''} [${p.regra}] ${p.mensagem}`);
+  if (problemas.length > LIMITE_PROBLEMAS_NO_LOG) linhas.push(`  ... e mais ${problemas.length - LIMITE_PROBLEMAS_NO_LOG}`);
+  return linhas.join('\n');
 }
 
 // ---------------------------------------------------------------------------
@@ -240,10 +249,10 @@ async function testarFonte(pasta, pessoais = []) {
 }
 
 // ---------------------------------------------------------------------------
-// Sincronizador
+// Aplicador dos oficiais
 // ---------------------------------------------------------------------------
 
-// Contagem dos ajustes por estado, para o estado da sincronização.
+// Contagem dos ajustes por estado, para o estado da aplicação dos oficiais.
 function resumirAjustes(situacao) {
   const lista = Array.isArray(situacao) ? situacao : [];
   const contar = (estado) => lista.filter((a) => a.estado === estado).length;
@@ -256,9 +265,9 @@ function resumirAjustes(situacao) {
  * @param {object} p.log
  * @param {() => {fonteSnippets: string}} p.obterConfig
  * @param {(info: {erros: object[], hash: string}) => void} [p.aoErroNovo]  chamada uma vez por versão com erro
- * @param {(estado: object) => void} [p.aoMudar]  chamada a cada resultado de sincronização
+ * @param {(estado: object) => void} [p.aoMudar]  chamada a cada resultado de aplicação dos oficiais
  */
-function criarSincronizador({ caminhos, log, obterConfig, aoErroNovo = () => {}, aoMudar = () => {} }) {
+function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () => {}, aoMudar = () => {} }) {
   const salvo = lerEstado(caminhos.estado);
   let atual = {
     status: 'pendente',
@@ -308,7 +317,9 @@ function criarSincronizador({ caminhos, log, obterConfig, aoErroNovo = () => {},
   function erroNaFonte(erros, hash) {
     if (hash !== hashComErroAvisado) {
       hashComErroAvisado = hash;
-      log.erro(`Pasta de snippets com ${erros.length} erro(s); versão anterior mantida. Primeiro: ${erros[0].arquivo}${erros[0].linha ? `:${erros[0].linha}` : ''} [${erros[0].regra}] ${erros[0].mensagem}`);
+      // Na tela, o único aviso é a notificação do Windows (index.js, notificarErroNaFonte), sem detalhes: o cartão
+      // "Situação" das Configurações foi retirado. O detalhe de cada erro, para quem mantém, fica só aqui no log.
+      log.erro(`Snippets oficiais com ${erros.length} erro(s); versão anterior mantida:\n${listarProblemasParaLog(erros)}`);
       try {
         aoErroNovo({ erros, hash });
       } catch (erro) {
@@ -380,7 +391,7 @@ function criarSincronizador({ caminhos, log, obterConfig, aoErroNovo = () => {},
     try {
       await gravarEstado(caminhos.estado, { hash, hashAjustes: hashDosAjustes(ajustes), aplicadoEm, totalSnippets: validacao.snippets.length, avisos: validacao.avisos, ajustes: resumo });
     } catch (erro) {
-      log.aviso('Não foi possível gravar o estado da sincronização', erro);
+      log.aviso('Não foi possível gravar o estado da aplicação dos oficiais', erro);
     }
     hashComErroAvisado = null;
     for (const a of situacao.filter((x) => x.estado !== 'aplicado')) {
@@ -388,11 +399,13 @@ function criarSincronizador({ caminhos, log, obterConfig, aoErroNovo = () => {},
     }
     const ignorados = situacao.filter((x) => x.estado !== 'aplicado').length;
     log.info(`Snippets oficiais atualizados: ${validacao.snippets.length} snippets em ${arquivos.length} arquivo(s), ${validacao.avisos.length} aviso(s), ${situacao.length - ignorados} ajuste(s) local(is) aplicado(s)${ignorados > 0 ? `, ${ignorados} ignorado(s)` : ''}`);
+    // Os avisos dos oficiais não aparecem na tela (quem usa não pode corrigi-los): ficam no log, para quem mantém.
+    if (validacao.avisos.length > 0) log.aviso(`Avisos dos snippets oficiais:\n${listarProblemasParaLog(validacao.avisos)}`);
     return definir({ status: 'atualizado', aplicadoEm, totalSnippets: validacao.snippets.length, erros: [], avisos: validacao.avisos, ajustes: resumirAjustes(resumo), mensagem: '' });
   }
 
   // Refaz match\oficial\ a partir do cache (o oficial puro), sem consultar a fonte. É o que roda depois de a pessoa editar,
-  // remover ou restaurar um snippet oficial. Sem cache ainda, faz uma sincronização completa.
+  // remover ou restaurar um snippet oficial. Sem cache ainda, faz uma aplicação dos oficiais completa.
   async function reaplicar() {
     let puros = [];
     try {
@@ -405,12 +418,12 @@ function criarSincronizador({ caminhos, log, obterConfig, aoErroNovo = () => {},
   }
 
   // Sem execuções simultâneas: se já há uma rodando, devolve a mesma (não inicia outra).
-  function sincronizar() {
+  function aplicar() {
     if (emExecucao) return emExecucao;
     emExecucao = executar()
       .catch((erro) => {
-        log.erro('Falha inesperada na sincronização', erro);
-        return definir({ status: 'erro-na-fonte', erros: [{ arquivo: '(sincronização)', linha: null, regra: 'interno', mensagem: `Falha inesperada: ${descreverErroDeArquivo(erro)}.` }], mensagem: '' });
+        log.erro('Falha inesperada na aplicação dos oficiais', erro);
+        return definir({ status: 'erro-na-fonte', erros: [{ arquivo: '(aplicação dos oficiais)', linha: null, regra: 'interno', mensagem: `Falha inesperada: ${descreverErroDeArquivo(erro)}.` }], mensagem: '' });
       })
       .finally(() => {
         emExecucao = null;
@@ -435,9 +448,9 @@ function criarSincronizador({ caminhos, log, obterConfig, aoErroNovo = () => {},
   }
 
   return {
-    sincronizar,
+    aplicar,
     reaplicarAjustes,
-    estadoAtual: () => ({ ...atual, sincronizando: emExecucao !== null }),
+    estadoAtual: () => ({ ...atual, aplicando: emExecucao !== null }),
     restaurarDoCache: () =>
       restaurarDoCache({ oficial: caminhos.oficial, ultimaValida: caminhos.ultimaValida, staging: caminhos.stagingOficial, antigo: caminhos.antigoOficial }),
     testar: (pasta) => testarFonte(pasta, lerPessoais()),
@@ -445,7 +458,7 @@ function criarSincronizador({ caminhos, log, obterConfig, aoErroNovo = () => {},
 }
 
 module.exports = {
-  criarSincronizador,
+  criarAplicadorDeOficiais,
   comTempoMaximo,
   lerFonte,
   calcularHash,

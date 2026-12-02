@@ -7,13 +7,13 @@ const os = require('node:os');
 const path = require('node:path');
 const { criarCaminhos } = require('../src/main/caminhos');
 const {
-  criarSincronizador,
+  criarAplicadorDeOficiais,
   lerFonte,
   calcularHash,
   substituirPasta,
   testarFonte,
   lerEstado,
-} = require('../src/main/sincronizacao');
+} = require('../src/main/aplicacaoOficiais');
 
 const raiz = path.resolve(__dirname, '..');
 
@@ -46,7 +46,7 @@ function arquivosDe(pasta, prefixo = '') {
   return nomes.sort();
 }
 
-// Monta um ambiente completo: dados do app, pasta-fonte e sincronizador.
+// Monta um ambiente completo: dados do app, pasta-fonte e aplicador.
 function ambiente(t, arquivosFonte = { 'a.yml': yml(bloco('/cont'), bloco('/hoje')) }) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'textcdsp-sync-'));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
@@ -66,14 +66,14 @@ function ambiente(t, arquivosFonte = { 'a.yml': yml(bloco('/cont'), bloco('/hoje
   const config = { fonteSnippets: fonte };
   const notificacoes = [];
   const mudancas = [];
-  const sincronizador = criarSincronizador({
+  const aplicador = criarAplicadorDeOficiais({
     caminhos,
     log,
     obterConfig: () => config,
     aoErroNovo: (info) => notificacoes.push(info),
     aoMudar: (estado) => mudancas.push(estado.status),
   });
-  return { base, caminhos, fonte, config, registro, notificacoes, mudancas, sincronizador };
+  return { base, caminhos, fonte, config, registro, notificacoes, mudancas, aplicador };
 }
 
 // ---------------------------------------------------------------------------
@@ -83,16 +83,16 @@ function ambiente(t, arquivosFonte = { 'a.yml': yml(bloco('/cont'), bloco('/hoje
 test('pasta não configurada: status nao-configurado e nada é aplicado', async (t) => {
   const a = ambiente(t);
   a.config.fonteSnippets = '';
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'nao-configurado');
   assert.deepEqual(listar(a.caminhos.oficial), []);
   a.config.fonteSnippets = '   ';
-  assert.equal((await a.sincronizador.sincronizar()).status, 'nao-configurado');
+  assert.equal((await a.aplicador.aplicar()).status, 'nao-configurado');
 });
 
 test('fonte válida: aplicada em oficial\\, copiada para o cache e registrada no estado.json', async (t) => {
   const a = ambiente(t);
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.equal(r.totalSnippets, 2);
   assert.deepEqual(r.erros, []);
@@ -111,17 +111,17 @@ test('fonte válida: aplicada em oficial\\, copiada para o cache e registrada no
 
 test('a troca não deixa pastas temporárias para trás', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   fs.writeFileSync(path.join(a.fonte, 'a.yml'), yml(bloco('/cont'), bloco('/hoje'), bloco('/novo')));
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   assert.deepEqual(listar(a.caminhos.cache), ['estado.json', 'ultima-valida']);
 });
 
 test('conteúdo novo na fonte substitui o que estava em uso', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   fs.writeFileSync(path.join(a.fonte, 'a.yml'), yml(bloco('/cont'), bloco('/hoje'), bloco('/novo')));
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.equal(r.totalSnippets, 3);
   assert.match(fs.readFileSync(path.join(a.caminhos.oficial, 'a.yml'), 'utf8'), /\/novo/);
@@ -129,10 +129,10 @@ test('conteúdo novo na fonte substitui o que estava em uso', async (t) => {
 
 test('hash igual não reaplica', async (t) => {
   const a = ambiente(t);
-  const primeira = await a.sincronizador.sincronizar();
+  const primeira = await a.aplicador.aplicar();
   // Um marcador em oficial\ só sobreviveria se a pasta NÃO fosse trocada.
   fs.writeFileSync(path.join(a.caminhos.oficial, 'marcador.txt'), 'x');
-  const segunda = await a.sincronizador.sincronizar();
+  const segunda = await a.aplicador.aplicar();
   assert.equal(segunda.status, 'atualizado');
   assert.equal(segunda.aplicadoEm, primeira.aplicadoEm);
   assert.ok(fs.existsSync(path.join(a.caminhos.oficial, 'marcador.txt')));
@@ -140,19 +140,19 @@ test('hash igual não reaplica', async (t) => {
 
 test('hash igual, mas com oficial\\ esvaziada: reaplica', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   fs.rmSync(path.join(a.caminhos.oficial, 'a.yml'));
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.deepEqual(listar(a.caminhos.oficial), ['a.yml']);
 });
 
 test('arquivo removido na fonte é removido de oficial\\', async (t) => {
   const a = ambiente(t, { 'a.yml': yml(bloco('/cont')), 'b.yml': yml(bloco('/hoje')) });
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   assert.deepEqual(listar(a.caminhos.oficial), ['a.yml', 'b.yml']);
   fs.rmSync(path.join(a.fonte, 'b.yml'));
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.deepEqual(listar(a.caminhos.oficial), ['a.yml']);
   assert.deepEqual(listar(a.caminhos.ultimaValida), ['a.yml']);
@@ -169,7 +169,7 @@ test('ignora arquivos iniciados por _, pastas _ e ., e outras extensões', async
     'sub/_rascunho.yml': 'nem isto: [',
     'sub/leia.txt': 'texto',
   });
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.deepEqual(arquivosDe(a.caminhos.oficial), ['ok.yml']);
 });
@@ -201,7 +201,7 @@ test('lerFonte: trava de segurança em 10 níveis de pastas', async (t) => {
 
 test('árvore com raiz e 2 níveis é aplicada igual, e também no cache', async (t) => {
   const a = ambiente(t, ARVORE());
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.equal(r.totalSnippets, 3);
   const esperado = ['Medicamentos/Recursos/agravo.yml', 'Medicamentos/contestacao.yml', 'exemplos.yml'];
@@ -215,7 +215,7 @@ test('árvore com raiz e 2 níveis é aplicada igual, e também no cache', async
 
 test('_historico e _pasta ficam de fora de oficial\\ e do cache', async (t) => {
   const a = ambiente(t, { ...ARVORE(), '_historico/velho.yml': 'isto nem é yaml: [', '_pasta/x.yml': 'nem isto: [' });
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.equal(r.totalSnippets, 3);
   assert.deepEqual(listar(a.caminhos.oficial), ['Medicamentos', 'exemplos.yml']);
@@ -224,12 +224,12 @@ test('_historico e _pasta ficam de fora de oficial\\ e do cache', async (t) => {
 
 test('arquivo no 4º nível bloqueia a aplicação e mantém a versão anterior', async (t) => {
   const a = ambiente(t, ARVORE());
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   const antes = arquivosDe(a.caminhos.oficial);
   const estadoAntes = lerEstado(a.caminhos.estado);
 
   escrever(a.fonte, { 'A/B/C/D/x.yml': yml(bloco('/fundo')) });
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
 
   assert.equal(r.status, 'erro-na-fonte');
   const erro = r.erros.find((e) => e.regra === 'caminho-profundo');
@@ -242,28 +242,28 @@ test('arquivo no 4º nível bloqueia a aplicação e mantém a versão anterior'
   // Mover o arquivo para o 3º nível resolve.
   fs.rmSync(path.join(a.fonte, 'A'), { recursive: true });
   escrever(a.fonte, { 'A/B/C/x.yml': yml(bloco('/fundo')) });
-  const certo = await a.sincronizador.sincronizar();
+  const certo = await a.aplicador.aplicar();
   assert.equal(certo.status, 'atualizado');
   assert.ok(arquivosDe(a.caminhos.oficial).includes('A/B/C/x.yml'));
 });
 
 test('/cont na raiz e /contestacao em Medicamentos/: não aplica e a mensagem cita os dois caminhos', async (t) => {
   const a = ambiente(t, { 'raiz.yml': yml(bloco('/cont')), 'Medicamentos/contestacao.yml': yml(bloco('/contestacao')) });
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'erro-na-fonte');
   const e = r.erros.find((x) => x.regra === 'trigger-prefixo');
   assert.ok(e);
-  assert.match(e.mensagem, /raiz\.yml:\d+/);
-  assert.match(e.mensagem, /Medicamentos\/contestacao\.yml:\d+/);
+  assert.match(e.mensagem, /\/cont \(na pasta raiz\)/);
+  assert.match(e.mensagem, /\/contestacao \(na pasta Medicamentos \/ contestacao\)/);
   assert.deepEqual(arquivosDe(a.caminhos.oficial), []);
 });
 
 test('arquivo movido de pasta na fonte sai do lugar antigo', async (t) => {
   const a = ambiente(t, ARVORE());
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   fs.mkdirSync(path.join(a.fonte, 'Outros'));
   fs.renameSync(path.join(a.fonte, 'Medicamentos', 'contestacao.yml'), path.join(a.fonte, 'Outros', 'contestacao.yml'));
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   const esperado = ['Medicamentos/Recursos/agravo.yml', 'Outros/contestacao.yml', 'exemplos.yml'];
   assert.deepEqual(arquivosDe(a.caminhos.oficial), esperado);
@@ -284,22 +284,22 @@ test('o hash muda quando só o caminho muda', async (t) => {
 
 test('hash igual com arquivos só em subpastas não reaplica (match\\oficial\\ conta como preenchida)', async (t) => {
   const a = ambiente(t, { 'Medicamentos/contestacao.yml': yml(bloco('/cont')) });
-  const primeira = await a.sincronizador.sincronizar();
+  const primeira = await a.aplicador.aplicar();
   fs.writeFileSync(path.join(a.caminhos.oficial, 'marcador.txt'), 'x');
-  const segunda = await a.sincronizador.sincronizar();
+  const segunda = await a.aplicador.aplicar();
   assert.equal(segunda.aplicadoEm, primeira.aplicadoEm);
   assert.ok(fs.existsSync(path.join(a.caminhos.oficial, 'marcador.txt')));
 });
 
 test('restauração do cache com subpastas', async (t) => {
   const a = ambiente(t, ARVORE());
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   fs.rmSync(a.caminhos.oficial, { recursive: true, force: true });
-  assert.equal(await a.sincronizador.restaurarDoCache(), true);
+  assert.equal(await a.aplicador.restaurarDoCache(), true);
   assert.deepEqual(arquivosDe(a.caminhos.oficial), ['Medicamentos/Recursos/agravo.yml', 'Medicamentos/contestacao.yml', 'exemplos.yml']);
   // Com a pasta preenchida só por subpastas, não restaura de novo.
   fs.writeFileSync(path.join(a.caminhos.oficial, 'marcador.txt'), 'x');
-  assert.equal(await a.sincronizador.restaurarDoCache(), false);
+  assert.equal(await a.aplicador.restaurarDoCache(), false);
   assert.ok(fs.existsSync(path.join(a.caminhos.oficial, 'marcador.txt')));
 });
 
@@ -323,7 +323,7 @@ test('sem pasta configurada, aplica a biblioteca embutida no programa', async (t
   const a = ambiente(t);
   a.config.fonteSnippets = '';
   escrever(a.caminhos.snippetsEmbutidos, EMBUTIDA());
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.equal(r.totalSnippets, 3);
   assert.deepEqual(arquivosDe(a.caminhos.oficial), ['CDSP - Geral.yml', 'CDSP - Nomes da equipe.yml']);
@@ -334,12 +334,12 @@ test('sem pasta configurada, aplica a biblioteca embutida no programa', async (t
 test('a pasta compartilhada configurada tem precedência sobre a embutida (a opção pode voltar)', async (t) => {
   const a = ambiente(t, { 'compartilhada.yml': yml(bloco('/cont', 'Da pasta compartilhada')) });
   escrever(a.caminhos.snippetsEmbutidos, EMBUTIDA());
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.deepEqual(arquivosDe(a.caminhos.oficial), ['compartilhada.yml']);
   // Esvaziar a configuração devolve a embutida.
   a.config.fonteSnippets = '';
-  const volta = await a.sincronizador.sincronizar();
+  const volta = await a.aplicador.aplicar();
   assert.equal(volta.status, 'atualizado');
   assert.deepEqual(arquivosDe(a.caminhos.oficial), ['CDSP - Geral.yml', 'CDSP - Nomes da equipe.yml']);
 });
@@ -347,7 +347,7 @@ test('a pasta compartilhada configurada tem precedência sobre a embutida (a op�
 test('sem pasta configurada e sem biblioteca embutida: não configurado (e nada é aplicado)', async (t) => {
   const a = ambiente(t);
   a.config.fonteSnippets = '';
-  assert.equal((await a.sincronizador.sincronizar()).status, 'nao-configurado');
+  assert.equal((await a.aplicador.aplicar()).status, 'nao-configurado');
   assert.deepEqual(listar(a.caminhos.oficial), []);
 });
 
@@ -355,13 +355,13 @@ test('biblioteca embutida: hash igual não reaplica; conteúdo novo (versão nov
   const a = ambiente(t);
   a.config.fonteSnippets = '';
   escrever(a.caminhos.snippetsEmbutidos, EMBUTIDA());
-  const primeira = await a.sincronizador.sincronizar();
-  const igual = await a.sincronizador.sincronizar();
+  const primeira = await a.aplicador.aplicar();
+  const igual = await a.aplicador.aplicar();
   assert.equal(igual.aplicadoEm, primeira.aplicadoEm);
   // Uma versão nova do programa traz a pasta inteira de novo (os arquivos antigos que sumiram não ficam).
   fs.rmSync(a.caminhos.snippetsEmbutidos, { recursive: true, force: true });
   escrever(a.caminhos.snippetsEmbutidos, { 'CDSP - Geral.yml': yml(bloco('/geral', 'Texto geral'), bloco('/novo', 'Novo')) });
-  const nova = await a.sincronizador.sincronizar();
+  const nova = await a.aplicador.aplicar();
   assert.notEqual(nova.aplicadoEm, primeira.aplicadoEm);
   assert.equal(nova.totalSnippets, 2);
 });
@@ -370,10 +370,10 @@ test('biblioteca embutida com erro não é aplicada e a versão anterior é mant
   const a = ambiente(t);
   a.config.fonteSnippets = '';
   escrever(a.caminhos.snippetsEmbutidos, EMBUTIDA());
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   const antes = arquivosDe(a.caminhos.oficial);
   escrever(a.caminhos.snippetsEmbutidos, { 'ruim.yml': yml(bloco('/cont'), bloco('/contestacao')) });
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'erro-na-fonte');
   assert.deepEqual(arquivosDe(a.caminhos.oficial), antes);
 });
@@ -384,7 +384,7 @@ test('a biblioteca embutida de verdade (snippets-oficiais do projeto) é válida
   const a = ambiente(t);
   a.config.fonteSnippets = '';
   a.caminhos.snippetsEmbutidos = real;
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado', JSON.stringify(r.erros));
   assert.deepEqual(r.erros, []);
   // 30/11/2026: as 12 pastas da CDSP (148) mais as 11 pastas pessoais do .docx com a formatação original (109).
@@ -398,11 +398,11 @@ test('a biblioteca embutida de verdade (snippets-oficiais do projeto) é válida
 
 test('fonte com erro não é aplicada e a versão anterior é mantida', async (t) => {
   const a = ambiente(t);
-  const boa = await a.sincronizador.sincronizar();
+  const boa = await a.aplicador.aplicar();
   const conteudoBom = fs.readFileSync(path.join(a.caminhos.oficial, 'a.yml'), 'utf8');
 
   fs.writeFileSync(path.join(a.fonte, 'a.yml'), yml(bloco('/cont'), bloco('/contestacao')));
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
 
   assert.equal(r.status, 'erro-na-fonte');
   assert.ok(r.erros.some((e) => e.regra === 'trigger-prefixo' && /\/cont\b/.test(e.mensagem) && /\/contestacao/.test(e.mensagem)));
@@ -414,53 +414,53 @@ test('fonte com erro não é aplicada e a versão anterior é mantida', async (t
 
 test('o aviso de erro é dado uma vez por versão com erro, sem repetir a cada ciclo', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   fs.writeFileSync(path.join(a.fonte, 'a.yml'), yml(bloco('/cont'), bloco('/contestacao')));
-  await a.sincronizador.sincronizar();
-  await a.sincronizador.sincronizar();
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
+  await a.aplicador.aplicar();
+  await a.aplicador.aplicar();
   assert.equal(a.notificacoes.length, 1);
   assert.ok(a.notificacoes[0].erros.length >= 1);
 
   // Outro conteúdo com erro: é uma versão nova, então avisa de novo.
   fs.writeFileSync(path.join(a.fonte, 'a.yml'), yml(bloco('/cont'), bloco('/contratos')));
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   assert.equal(a.notificacoes.length, 2);
 });
 
 test('depois de corrigido, volta a atualizar; o mesmo erro depois avisa de novo', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   const ruim = yml(bloco('/cont'), bloco('/contestacao'));
   fs.writeFileSync(path.join(a.fonte, 'a.yml'), ruim);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   assert.equal(a.notificacoes.length, 1);
 
   fs.writeFileSync(path.join(a.fonte, 'a.yml'), yml(bloco('/cont'), bloco('/hoje'), bloco('/extra')));
-  const corrigido = await a.sincronizador.sincronizar();
+  const corrigido = await a.aplicador.aplicar();
   assert.equal(corrigido.status, 'atualizado');
   assert.equal(corrigido.totalSnippets, 3);
 
   fs.writeFileSync(path.join(a.fonte, 'a.yml'), ruim);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   assert.equal(a.notificacoes.length, 2);
 });
 
 test('voltar ao conteúdo já aplicado limpa o erro', async (t) => {
   const a = ambiente(t);
   const original = fs.readFileSync(path.join(a.fonte, 'a.yml'), 'utf8');
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   fs.writeFileSync(path.join(a.fonte, 'a.yml'), yml(bloco('/cont'), bloco('/contestacao')));
-  assert.equal((await a.sincronizador.sincronizar()).status, 'erro-na-fonte');
+  assert.equal((await a.aplicador.aplicar()).status, 'erro-na-fonte');
   fs.writeFileSync(path.join(a.fonte, 'a.yml'), original);
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.deepEqual(r.erros, []);
 });
 
 test('erro de YAML numa fonte inédita: nada é aplicado', async (t) => {
   const a = ambiente(t, { 'a.yml': 'matches:\n  - trigger: "/a1\n' });
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'erro-na-fonte');
   assert.deepEqual(listar(a.caminhos.oficial), []);
   assert.equal(lerEstado(a.caminhos.estado), null);
@@ -468,9 +468,9 @@ test('erro de YAML numa fonte inédita: nada é aplicado', async (t) => {
 
 test('pasta sem nenhum .yml não apaga a versão em uso', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   fs.rmSync(path.join(a.fonte, 'a.yml'));
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'erro-na-fonte');
   assert.equal(r.erros[0].regra, 'fonte-vazia');
   assert.deepEqual(listar(a.caminhos.oficial), ['a.yml']);
@@ -480,7 +480,7 @@ test('conflito com um atalho pessoal é aviso e não impede a aplicação', asyn
   const a = ambiente(t);
   fs.mkdirSync(path.dirname(a.caminhos.pessoalYml), { recursive: true });
   fs.writeFileSync(a.caminhos.pessoalYml, yml(bloco('/cont', 'Meu')));
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado');
   assert.deepEqual(r.erros, []);
   assert.ok(r.avisos.some((x) => x.regra === 'conflito-pessoal'));
@@ -489,10 +489,10 @@ test('conflito com um atalho pessoal é aviso e não impede a aplicação', asyn
 
 test('os avisos da versão aplicada continuam disponíveis quando o hash não muda', async (t) => {
   const a = ambiente(t, { 'a.yml': 'matches:\n  - trigger: "/a1"\n    label: "x"\n    replace: ""\n' });
-  const primeira = await a.sincronizador.sincronizar();
+  const primeira = await a.aplicador.aplicar();
   assert.equal(primeira.status, 'atualizado');
   assert.ok(primeira.avisos.some((x) => x.regra === 'texto-vazio'));
-  const segunda = await a.sincronizador.sincronizar();
+  const segunda = await a.aplicador.aplicar();
   assert.ok(segunda.avisos.some((x) => x.regra === 'texto-vazio'));
 });
 
@@ -502,10 +502,10 @@ test('os avisos da versão aplicada continuam disponíveis quando o hash não mu
 
 test('fonte inacessível: status offline, mantém o que está em uso e registra no log', async (t) => {
   const a = ambiente(t);
-  const boa = await a.sincronizador.sincronizar();
+  const boa = await a.aplicador.aplicar();
   fs.renameSync(a.fonte, `${a.fonte}-renomeada`);
 
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'offline');
   assert.equal(r.aplicadoEm, boa.aplicadoEm);
   assert.equal(r.totalSnippets, 2);
@@ -514,12 +514,12 @@ test('fonte inacessível: status offline, mantém o que está em uso e registra 
   assert.equal(a.registro.aviso.length, 1);
 
   // O aviso no log não se repete a cada ciclo offline.
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   assert.equal(a.registro.aviso.length, 1);
 
   // Voltando a pasta, volta ao normal sem reaplicar.
   fs.renameSync(`${a.fonte}-renomeada`, a.fonte);
-  const volta = await a.sincronizador.sincronizar();
+  const volta = await a.aplicador.aplicar();
   assert.equal(volta.status, 'atualizado');
   assert.equal(volta.aplicadoEm, boa.aplicadoEm);
 });
@@ -527,7 +527,7 @@ test('fonte inacessível: status offline, mantém o que está em uso e registra 
 test('fonte inacessível desde o início: offline sem versão aplicada', async (t) => {
   const a = ambiente(t);
   a.config.fonteSnippets = path.join(a.base, 'nao-existe');
-  const r = await a.sincronizador.sincronizar();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'offline');
   assert.equal(r.aplicadoEm, null);
   assert.deepEqual(listar(a.caminhos.oficial), []);
@@ -536,7 +536,7 @@ test('fonte inacessível desde o início: offline sem versão aplicada', async (
 test('o caminho da fonte apontando para um arquivo também é "offline"', async (t) => {
   const a = ambiente(t);
   a.config.fonteSnippets = path.join(a.fonte, 'a.yml');
-  assert.equal((await a.sincronizador.sincronizar()).status, 'offline');
+  assert.equal((await a.aplicador.aplicar()).status, 'offline');
 });
 
 // ---------------------------------------------------------------------------
@@ -545,44 +545,44 @@ test('o caminho da fonte apontando para um arquivo também é "offline"', async 
 
 test('restauração a partir do cache quando oficial\\ está vazia', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   fs.rmSync(a.caminhos.oficial, { recursive: true });
   fs.mkdirSync(a.caminhos.oficial);
 
-  assert.equal(await a.sincronizador.restaurarDoCache(), true);
+  assert.equal(await a.aplicador.restaurarDoCache(), true);
   assert.deepEqual(listar(a.caminhos.oficial), ['a.yml']);
   assert.equal(fs.readFileSync(path.join(a.caminhos.oficial, 'a.yml'), 'utf8'), fs.readFileSync(path.join(a.fonte, 'a.yml'), 'utf8'));
 });
 
 test('restauração também funciona se a pasta oficial\\ nem existir', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   fs.rmSync(a.caminhos.oficial, { recursive: true });
-  assert.equal(await a.sincronizador.restaurarDoCache(), true);
+  assert.equal(await a.aplicador.restaurarDoCache(), true);
   assert.deepEqual(listar(a.caminhos.oficial), ['a.yml']);
 });
 
 test('restauração não mexe em oficial\\ quando ela já tem arquivos', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   fs.writeFileSync(path.join(a.caminhos.oficial, 'a.yml'), yml(bloco('/outro')));
-  assert.equal(await a.sincronizador.restaurarDoCache(), false);
+  assert.equal(await a.aplicador.restaurarDoCache(), false);
   assert.match(fs.readFileSync(path.join(a.caminhos.oficial, 'a.yml'), 'utf8'), /\/outro/);
 });
 
 test('restauração sem cache devolve false', async (t) => {
   const a = ambiente(t);
-  assert.equal(await a.sincronizador.restaurarDoCache(), false);
+  assert.equal(await a.aplicador.restaurarDoCache(), false);
   assert.deepEqual(listar(a.caminhos.oficial), []);
 });
 
 test('depois de restaurar do cache com a fonte offline, os atalhos seguem os mesmos', async (t) => {
   const a = ambiente(t);
-  await a.sincronizador.sincronizar();
+  await a.aplicador.aplicar();
   fs.rmSync(a.caminhos.oficial, { recursive: true });
   fs.renameSync(a.fonte, `${a.fonte}-fora`);
-  await a.sincronizador.restaurarDoCache();
-  const r = await a.sincronizador.sincronizar();
+  await a.aplicador.restaurarDoCache();
+  const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'offline');
   assert.deepEqual(listar(a.caminhos.oficial), ['a.yml']);
 });
@@ -593,14 +593,14 @@ test('depois de restaurar do cache com a fonte offline, os atalhos seguem os mes
 
 test('sem execuções simultâneas: um pedido durante outro devolve a mesma execução', async (t) => {
   const a = ambiente(t);
-  const p1 = a.sincronizador.sincronizar();
-  assert.equal(a.sincronizador.estadoAtual().sincronizando, true);
-  const p2 = a.sincronizador.sincronizar();
+  const p1 = a.aplicador.aplicar();
+  assert.equal(a.aplicador.estadoAtual().aplicando, true);
+  const p2 = a.aplicador.aplicar();
   assert.equal(p1, p2);
   await p1;
-  assert.equal(a.sincronizador.estadoAtual().sincronizando, false);
+  assert.equal(a.aplicador.estadoAtual().aplicando, false);
   assert.equal(a.mudancas.length, 1); // só uma execução de fato
-  const p3 = a.sincronizador.sincronizar();
+  const p3 = a.aplicador.aplicar();
   assert.notEqual(p1, p3);
   await p3;
   assert.equal(a.mudancas.length, 2);

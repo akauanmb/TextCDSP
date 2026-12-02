@@ -268,7 +268,7 @@ function criarMotor({ caminhos, log }) {
 
     if (!fs.existsSync(caminhos.pessoalYml)) fs.writeFileSync(caminhos.pessoalYml, PESSOAL_INICIAL, 'utf8');
 
-    // Os snippets oficiais não são tratados aqui: vêm da sincronização (sincronizacao.js).
+    // Os snippets oficiais não são tratados aqui: vêm da aplicação dos oficiais (aplicacaoOficiais.js).
     return resultado;
   }
 

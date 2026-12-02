@@ -1,12 +1,12 @@
 'use strict';
 
 // Valida uma pasta de snippets: node scripts/validar.js <pasta>   (ou: npm run validar -- <pasta>)
-// Lê os .yml da pasta e das subpastas, com a MESMA função da sincronização (lerFonte): ignora arquivos
+// Lê os .yml da pasta e das subpastas, com a MESMA função da aplicação dos oficiais (lerFonte): ignora arquivos
 // iniciados por "_", pastas iniciadas por "_" ou "." (_historico, _instalador) e o que não for .yml.
 // Imprime os problemas como "arquivo:linha [regra] mensagem" e sai com código 1 se houver erro.
 
 const { validarBiblioteca } = require('../src/shared/validador');
-const { lerFonte, descreverErroDeArquivo } = require('../src/main/sincronizacao');
+const { lerFonte, descreverErroDeArquivo } = require('../src/main/aplicacaoOficiais');
 
 function falharUso(mensagem) {
   console.error(mensagem);
