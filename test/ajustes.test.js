@@ -87,7 +87,7 @@ test('arquivo inválido: nenhum ajuste, mensagem clara, e o arquivo NÃO é apag
     const r = lerAjustes(caminhos.ajustesOficiais);
     assert.equal(r.invalido, true, nome);
     assert.deepEqual(r.ajustes, [], nome);
-    assert.match(r.mensagem, /^O arquivo de ajustes dos snippets oficiais está com erro: /, nome);
+    assert.match(r.mensagem, /^O arquivo com as suas edições nos snippets oficiais está danificado, e por isso elas não estão valendo\. \(Detalhe técnico: /, nome);
     assert.equal(fs.readFileSync(caminhos.ajustesOficiais, 'utf8'), conteudo, `${nome}: arquivo intacto`);
   }
 });

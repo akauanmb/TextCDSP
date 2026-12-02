@@ -74,7 +74,7 @@ test('podeInserir: vale para oficiais e pessoais (o que decide é o tipo)', () =
 });
 
 test('a explicação para os outros tipos (revista no Marco 15, quando o formatado passou a poder)', () => {
-  assert.equal(MENSAGEM_NAO_INSERIVEL, 'Só atalhos sem campos, escolhas ou datas (com ou sem formatação) podem ser inseridos. Use Copiar texto.');
+  assert.equal(MENSAGEM_NAO_INSERIVEL, 'Este atalho tem campos para preencher e não pode ser inserido daqui. Use "Copiar texto" ou digite o atalho no documento.');
 });
 
 // ---------------------------------------------------------------------------

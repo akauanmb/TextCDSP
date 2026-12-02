@@ -31,7 +31,7 @@ class ErroOficial extends Error {
 
 function abrir(conteudo) {
   const documento = parseDocument(String(conteudo == null ? '' : conteudo).replace(/^\uFEFF/, ''));
-  if (documento.errors.length > 0) throw new ErroOficial('yaml-invalido', 'O arquivo oficial tem um erro de sintaxe.');
+  if (documento.errors.length > 0) throw new ErroOficial('yaml-invalido', 'Não foi possível ler o arquivo deste snippet oficial. Avise o responsável pelo TextCDSP.');
   return documento;
 }
 
@@ -142,7 +142,7 @@ function aplicarAlteracaoOficial(conteudo, { triggerOriginal, trigger, label, te
   const formatado = typeof html === 'string';
   const novoTexto = formatado ? html : texto;
   if (typeof novoTexto !== 'string' || typeof trigger !== 'string' || typeof label !== 'string') {
-    throw new ErroOficial('nao-editavel', 'A alteração está incompleta (atalho, nome e texto).');
+    throw new ErroOficial('nao-editavel', 'Preencha o atalho, o nome e o texto.');
   }
   const chaveNova = formatado ? 'html' : 'replace';
   abrir(conteudo); // erro de sintaxe vira ErroOficial, antes de qualquer outra coisa
@@ -152,10 +152,10 @@ function aplicarAlteracaoOficial(conteudo, { triggerOriginal, trigger, label, te
     const documento = abrir(conteudo);
     const seq = sequenciaDeMatches(documento);
     const indice = seq ? acharIndice(seq, triggerOriginal) : -1;
-    if (indice === -1) throw new ErroOficial('nao-encontrado', `O atalho oficial ${triggerOriginal} não foi encontrado no arquivo.`);
+    if (indice === -1) throw new ErroOficial('nao-encontrado', `O snippet ${triggerOriginal} não existe mais nos oficiais.`);
     const item = seq.items[indice];
     if (!descreverMatch(item).editavel) {
-      throw new ErroOficial('nao-editavel', `O atalho oficial ${triggerOriginal} usa um formato que não pode ser editado aqui (só replace e html).`);
+      throw new ErroOficial('nao-editavel', `O snippet ${triggerOriginal} tem campos ou escolhas e não pode ser editado aqui.`);
     }
     const chaveAntiga = chaveDeTexto(item);
     if (chaveAntiga !== chaveNova) {
@@ -187,7 +187,7 @@ function aplicarAlteracaoOficial(conteudo, { triggerOriginal, trigger, label, te
     }
     if (canonico(depois) === canonico(esperado)) return saida;
   }
-  throw new ErroOficial('ida-e-volta', `O YAML do atalho ${triggerOriginal} não voltou igual depois da edição${ultimoErro ? ` (${ultimoErro.message})` : ''}. Nada foi alterado.`);
+  throw new ErroOficial('ida-e-volta', `Não foi possível salvar a edição de ${triggerOriginal}. Nada foi alterado. Avise o responsável pelo TextCDSP.${ultimoErro ? ` (Detalhe técnico: ${ultimoErro.message}.)` : ''}`);
 }
 
 /** Tira UM match (só ele). Um arquivo que ficar sem matches fica com "matches: []". Lança ErroOficial. */
@@ -197,13 +197,13 @@ function removerOficial(conteudo, triggerOriginal) {
   const documento = abrir(conteudo);
   const seq = sequenciaDeMatches(documento);
   const indice = seq ? acharIndice(seq, triggerOriginal) : -1;
-  if (indice === -1) throw new ErroOficial('nao-encontrado', `O atalho oficial ${triggerOriginal} não foi encontrado no arquivo.`);
+  if (indice === -1) throw new ErroOficial('nao-encontrado', `O snippet ${triggerOriginal} não existe mais nos oficiais.`);
   seq.items.splice(indice, 1);
   const saida = imprimir(documento);
   const esperado = JSON.parse(JSON.stringify(antes));
   esperado.matches.splice(indice, 1);
   if (canonico(parse(saida)) !== canonico(esperado)) {
-    throw new ErroOficial('ida-e-volta', `O YAML não voltou igual depois de remover o atalho ${triggerOriginal}. Nada foi alterado.`);
+    throw new ErroOficial('ida-e-volta', `Não foi possível remover ${triggerOriginal}. Nada foi alterado. Avise o responsável pelo TextCDSP.`);
   }
   return saida;
 }
@@ -235,7 +235,7 @@ function aplicarUm(atuais, puros, ajuste) {
   const indice = atuais.findIndex((a) => a.nome === ajuste.arquivo);
   const puro = puros.find((a) => a.nome === ajuste.arquivo);
   const matchPuro = puro ? lerMatchesOficiais(puro.conteudo).find((m) => m.trigger === ajuste.trigger) : undefined;
-  if (indice === -1 || !matchPuro) return { situacao: { ...base, estado: 'orfao', motivo: 'Este snippet não existe mais no oficial.' } };
+  if (indice === -1 || !matchPuro) return { situacao: { ...base, estado: 'orfao', motivo: 'O snippet oficial que você editou ou removeu não existe mais. A sua alteração está guardada, mas não tem efeito.' } };
   const desatualizado = ajuste.acao === 'editar' && Boolean(ajuste.base) && impressaoDoMatch(matchPuro) !== ajuste.base;
   try {
     const conteudo = ajuste.acao === 'remover'

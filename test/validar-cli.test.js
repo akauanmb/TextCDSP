@@ -119,7 +119,7 @@ ${bloco('/fundo')}`,
   try {
     const { codigo, saida } = rodar(pasta);
     assert.equal(codigo, 1);
-    assert.match(saida, /raiz\.yml:2 \[trigger-prefixo\].*\(raiz\.yml:2\).*\(Medicamentos\/contestacao\.yml:2\)/);
+    assert.match(saida, /raiz\.yml:2 \[trigger-prefixo\].*\(na pasta raiz\).*\(na pasta Medicamentos \/ contestacao\)/);
     assert.match(saida, /A\/B\/C\/D\/x\.yml \[caminho-profundo\]/);
   } finally {
     fs.rmSync(pasta, { recursive: true, force: true });

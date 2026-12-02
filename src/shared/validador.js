@@ -6,7 +6,7 @@
 
 const { parseDocument, LineCounter, isMap, isSeq, isScalar } = require('yaml');
 // A lista do que um `html:` pode ter (Marco 15) fica em formatacao.js, que também roda na janela.
-const { conferirHtml, htmlParaTexto } = require('./formatacao');
+const { conferirHtml, htmlParaTexto, temEntidadeLiteral, htmlTemEntidadeLiteral } = require('./formatacao');
 
 // Caracteres com que um atalho pode começar (Marco 9). É a ÚNICA lista: nenhum outro módulo repete estes
 // caracteres; quem precisar deles (mensagens, ajuda da janela) importa daqui ou recebe por parâmetro.
@@ -51,6 +51,14 @@ function pastaDe(nome) {
   const caminho = String(nome);
   const i = caminho.lastIndexOf('/');
   return i === -1 ? '' : caminho.slice(0, i);
+}
+
+// Onde fica um atalho, para as mensagens: "na pasta Aline", "na pasta Medicamentos / Recursos" ou "nos seus
+// atalhos pessoais". Sem extensão nem número de linha (esses vão em `arquivo` e `linha`, para quem mantém).
+function lugarDe(arquivo) {
+  const nome = String(arquivo);
+  if (/(^|\/)pessoal\.ya?ml$/i.test(nome)) return 'nos seus atalhos pessoais';
+  return `na pasta ${categoriaDe(nome).split('/').join(' / ')}`;
 }
 
 // Quantas pastas há entre a raiz e o arquivo ("A/B/x.yml" = 2).
@@ -126,7 +134,7 @@ function lerArquivo(arquivo, problemas, estrito) {
     if (estrito) {
       problemas.erros.push({ arquivo: arquivo.nome, linha: linha ?? null, regra, mensagem });
     } else if (regra === 'yaml') {
-      problemas.avisos.push({ arquivo: arquivo.nome, linha: linha ?? null, regra: 'pessoal-invalido', mensagem: `Seu arquivo de atalhos pessoais tem um erro de YAML: ${mensagem}` });
+      problemas.avisos.push({ arquivo: arquivo.nome, linha: linha ?? null, regra: 'pessoal-invalido', mensagem: `O seu arquivo de atalhos pessoais tem um erro${linha ? ` perto da linha ${linha}` : ''} e, por isso, os seus atalhos pessoais não estão funcionando. Abra o arquivo para corrigir: costuma ser um espaço a mais ou a menos no começo da linha, ou uma aspa faltando.` });
     }
   };
 
@@ -135,24 +143,24 @@ function lerArquivo(arquivo, problemas, estrito) {
     const erro = documento.errors[0];
     const linha = erro.linePos && erro.linePos[0] ? erro.linePos[0].line : null;
     const detalhe = String(erro.message).split('\n')[0].replace(/\s+at line \d+, column \d+:?\s*$/, '');
-    relatar('yaml', `O arquivo não é um YAML válido${linha ? ` (problema perto da linha ${linha})` : ''}. Confira a indentação (só espaços, nunca tab), as aspas e os colchetes. Detalhe técnico: ${detalhe}.`, linha);
+    relatar('yaml', `O arquivo tem um erro de digitação${linha ? ` perto da linha ${linha}` : ''} e não pôde ser lido. Costuma ser um espaço a mais ou a menos no começo da linha, um tab no lugar de espaços ou uma aspa faltando. (Detalhe técnico: ${detalhe}.)`, linha);
     return resultado;
   }
 
   const raiz = documento.contents;
   if (raiz === null || raiz === undefined) {
-    relatar('estrutura', 'O arquivo está vazio. Ele precisa ter uma lista "matches:".', null);
+    relatar('estrutura', 'O arquivo está vazio: não tem nenhum snippet (falta a lista "matches:").', null);
     return resultado;
   }
   if (!isMap(raiz)) {
-    relatar('estrutura', 'A raiz do arquivo precisa ser um mapa com a lista "matches:".', linhaDe(raiz));
+    relatar('estrutura', 'O arquivo não está no formato esperado: ele precisa começar com a lista de snippets ("matches:").', linhaDe(raiz));
     return resultado;
   }
 
   for (const par of raiz.items) {
     const chave = isScalar(par.key) ? String(par.key.value) : '?';
     if (!CHAVES_RAIZ.includes(chave)) {
-      relatar('estrutura', `A chave "${chave}" não é permitida na raiz. Use apenas: ${CHAVES_RAIZ.join(', ')}.`, linhaDe(par.key));
+      relatar('estrutura', `O arquivo tem uma seção "${chave}" que o TextCDSP não reconhece. Só são aceitas: ${CHAVES_RAIZ.join(' e ')}.`, linhaDe(par.key));
     }
   }
 
@@ -161,13 +169,13 @@ function lerArquivo(arquivo, problemas, estrito) {
     resultado.matches = itens(parMatches.value);
   } else if (estrito) {
     // Pessoal sem "matches" (só comentários) é normal; oficial sem "matches" é erro.
-    relatar('estrutura', 'O arquivo não tem a lista "matches:".', parMatches ? linhaDe(parMatches.key) : null);
+    relatar('estrutura', 'O arquivo não tem a lista de snippets ("matches:").', parMatches ? linhaDe(parMatches.key) : null);
   }
 
   const parGlobais = parDe(raiz, 'global_vars');
   if (parGlobais) {
     if (isSeq(parGlobais.value)) resultado.globalVars = itens(parGlobais.value);
-    else relatar('estrutura', '"global_vars" precisa ser uma lista de variáveis.', linhaDe(parGlobais.key));
+    else relatar('estrutura', 'A seção "global_vars" precisa ser uma lista de variáveis.', linhaDe(parGlobais.key));
   }
   return resultado;
 }
@@ -182,16 +190,16 @@ function validarVariavel(variavel, arquivo, linha, problemas) {
   const aviso = (regra, mensagem) => problemas.avisos.push({ arquivo, linha, regra, mensagem });
 
   if (!ehObjeto(variavel)) {
-    erro('estrutura', 'Cada variável precisa ser um mapa com "name" e "type".');
+    erro('estrutura', 'Há uma variável fora do formato: cada uma precisa ter um nome ("name") e um tipo ("type").');
     return null;
   }
   const { name: nome, type: tipo } = variavel;
   if (!ehTextoNaoVazio(nome)) {
-    erro('estrutura', 'Variável sem "name".');
+    erro('estrutura', 'Há uma variável sem nome ("name").');
     return null;
   }
   if (!ehTextoNaoVazio(tipo)) {
-    erro('estrutura', `A variável "${nome}" não tem "type".`);
+    erro('estrutura', `A variável "${nome}" está sem tipo ("type").`);
     return null;
   }
 
@@ -199,34 +207,34 @@ function validarVariavel(variavel, arquivo, linha, problemas) {
   const descricao = { nome, tipo, params, layoutCampos: [], linha };
 
   if (!TIPOS_VAR_PERMITIDOS.includes(tipo)) {
-    const motivo = tipo === 'shell' || tipo === 'script'
-      ? `variáveis "${tipo}" executariam comandos em todas as máquinas e são proibidas nos snippets oficiais`
-      : `o tipo "${tipo}" não é permitido nos snippets oficiais`;
-    erro('var-proibida', `A variável "${nome}" é do tipo "${tipo}": ${motivo}. Tipos permitidos: ${TIPOS_VAR_PERMITIDOS.join(', ')}.`);
+    const mensagem = tipo === 'shell' || tipo === 'script'
+      ? `A variável "${nome}" executaria comandos no computador (tipo "${tipo}"), e isso é proibido nos snippets oficiais: rodaria em todas as máquinas do setor.`
+      : `A variável "${nome}" é de um tipo que o TextCDSP não aceita ("${tipo}"). Tipos aceitos: ${TIPOS_VAR_PERMITIDOS.join(', ')}.`;
+    erro('var-proibida', mensagem);
     return descricao;
   }
 
   if (tipo === 'date') {
     if (!ehTextoNaoVazio(params.format)) {
-      erro('data', `A variável de data "${nome}" não tem "params.format". Exemplo: format: "%d/%m/%Y".`);
+      erro('data', `A data "${nome}" está sem formato (falta params.format, por exemplo "%d/%m/%Y").`);
     } else if (/%[BA]/.test(params.format) && params.locale !== 'pt-BR') {
-      aviso('locale', `A data "${nome}" usa nome de mês ou de dia (%B ou %A) sem locale "pt-BR"; ela pode sair em inglês. Acrescente locale: "pt-BR" em params.`);
+      aviso('locale', `A data "${nome}" mostra o nome do mês ou do dia, que pode sair em inglês. Acrescente locale: "pt-BR" em params.`);
     }
   }
 
   if (tipo === 'form') {
     const layout = params.layout;
     if (typeof layout !== 'string') {
-      erro('form-campo', `O formulário "${nome}" não tem "params.layout". Escreva o texto do formulário com os campos no formato [[campo]].`);
+      erro('form-campo', `O formulário "${nome}" está incompleto: falta o texto dele (params.layout), com os campos no formato [[campo]].`);
     } else {
       descricao.layoutCampos = camposDoLayout(layout);
     }
     if (params.fields !== undefined && params.fields !== null && !ehObjeto(params.fields)) {
-      erro('form-campo', `Em "params.fields" do formulário "${nome}", cada campo precisa ter o próprio bloco (ex.: "cnj:" seguido das opções), e não uma lista.`);
+      erro('form-campo', `Os campos do formulário "${nome}" estão no formato errado: cada campo precisa ter o próprio bloco em params.fields (por exemplo, "cnj:" seguido das opções), e não uma lista.`);
     } else if (ehObjeto(params.fields)) {
       for (const campo of Object.keys(params.fields)) {
         if (!descricao.layoutCampos.includes(campo)) {
-          erro('form-campo', `O campo "${campo}" do formulário "${nome}" está em params.fields, mas não aparece como [[${campo}]] em params.layout.`);
+          erro('form-campo', `O formulário "${nome}" define o campo "${campo}", mas o texto do formulário não o usa (falta [[${campo}]] em params.layout).`);
         }
       }
     }
@@ -304,32 +312,34 @@ function validarMatch(item, lido, globais, problemas, contexto) {
   };
 
   if (!ehObjeto(dados)) {
-    erro('estrutura', 'Cada item de "matches" precisa ser um mapa com "trigger", "label" e uma saída (replace, html ou markdown).');
+    erro('estrutura', 'Há um snippet fora do formato: cada um precisa ter atalho ("trigger"), nome ("label") e texto ("replace" ou "html").');
     return;
   }
 
   // Trigger
   const proibidas = CHAVES_TRIGGER_PROIBIDAS.filter((c) => c in dados);
   for (const chave of proibidas) {
-    erro('trigger-ausente', `A chave "${chave}" não é permitida nos snippets oficiais. Use um único "trigger" por match (ex.: trigger: "/cont").`, linhaDaChave(chave));
+    erro('trigger-ausente', `Há um snippet que usa "${chave}", um recurso que o TextCDSP não aceita. Use um único atalho por snippet (por exemplo, trigger: "/cont").`, linhaDaChave(chave));
   }
   let trigger = null;
   if (!('trigger' in dados)) {
     // Se havia uma chave proibida, a mensagem dela já explica.
-    if (proibidas.length === 0) erro('trigger-ausente', 'O match não tem "trigger". Exemplo: trigger: "/cont".');
+    if (proibidas.length === 0) erro('trigger-ausente', 'Há um snippet sem atalho (falta o "trigger", por exemplo trigger: "/cont").');
   } else if (typeof dados.trigger !== 'string' || dados.trigger === '') {
-    erro('trigger-ausente', 'O "trigger" precisa ser um texto não vazio. Exemplo: trigger: "/cont".', linhaDaChave('trigger'));
+    erro('trigger-ausente', 'Há um snippet com o atalho em branco. Informe o atalho (por exemplo, /cont).', linhaDaChave('trigger'));
   } else {
     trigger = dados.trigger;
     if (!PADRAO_TRIGGER.test(trigger)) {
-      erro('trigger-formato', `O atalho "${trigger}" está fora do padrão: ${TEXTO_FORMATO_TRIGGER} (ex.: ${exemplosDeAtalho('cont')}).`, linhaDaChave('trigger'));
+      erro('trigger-formato', `O atalho ${trigger} não pode ser usado. Ele precisa começar com ${TEXTO_PREFIXOS_TRIGGER} e ter de 2 a 30 letras minúsculas sem acento ou números (por exemplo, ${exemplosDeAtalho('cont')}).`, linhaDaChave('trigger'));
     }
   }
-  const nomeDoMatch = trigger ? `"${trigger}" ` : '';
+  // Sujeito das mensagens: "O atalho /cont" ou, sem atalho, "Um snippet".
+  const oAtalho = trigger ? `O atalho ${trigger}` : 'Um snippet';
+  const doAtalho = trigger ? `do atalho ${trigger}` : 'de um snippet';
 
   // Label
   if (!ehTextoNaoVazio(dados.label)) {
-    erro('label', `O match ${nomeDoMatch}não tem "label". Acrescente um nome descritivo, ex.: label: "Texto fixo da contestação".`);
+    erro('label', `${oAtalho} está sem nome ("label"). O nome é o que aparece na lista e na busca.`);
   }
 
   // Saída
@@ -337,23 +347,27 @@ function validarMatch(item, lido, globais, problemas, contexto) {
   let formato = null;
   let saida = '';
   if (presentes.length === 0) {
-    erro('saida', `O match ${nomeDoMatch}não tem saída. Use exatamente uma entre: ${CHAVES_SAIDA.join(', ')}.`);
+    erro('saida', `${oAtalho} está sem texto (falta "replace" ou "html").`);
   } else if (presentes.length > 1) {
-    erro('saida', `O match ${nomeDoMatch}tem mais de uma saída (${presentes.join(', ')}). Use exatamente uma.`);
+    erro('saida', `${oAtalho} tem mais de um texto (${presentes.join(' e ')}). Deixe só um.`);
   } else {
     formato = presentes[0];
     const valor = dados[formato];
     if (valor !== null && typeof valor === 'object') {
-      erro('saida', `A saída "${formato}" precisa ser um texto.`, linhaDaChave(formato));
+      erro('saida', `O texto ${doAtalho} está num formato que o TextCDSP não entende ("${formato}" precisa ser um texto).`, linhaDaChave(formato));
     } else {
       saida = valor === null || valor === undefined ? '' : String(valor);
       if (saida.trim() === '') {
-        aviso('texto-vazio', `O match ${nomeDoMatch}tem a saída "${formato}" vazia.`, linhaDaChave(formato));
+        aviso('texto-vazio', `${oAtalho} está sem texto. Escreva o texto que ele vai inserir.`, linhaDaChave(formato));
+      }
+      // Aspas e símbolos gravados como código ("&ldquo;" aparecendo no texto, em vez de “): defeito de colar antigo.
+      if ((formato === 'html' && htmlTemEntidadeLiteral(saida)) || (formato === 'replace' && temEntidadeLiteral(saida))) {
+        aviso('simbolo-como-texto', `O texto ${doAtalho} tem aspas ou símbolos escritos como código (por exemplo, "&ldquo;" no lugar de “). Corrija o texto.`, linhaDaChave(formato));
       }
       // Só o que a lista de formatacao.js permite (tags, atributos e estilos). `markdown` não é conferido.
       if (formato === 'html') {
         for (const problema of conferirHtml(saida)) {
-          erro('html-nao-permitido', `O html do match ${nomeDoMatch}tem algo fora da lista permitida: ${problema.mensagem}.`, linhaDaChave('html'));
+          erro('html-nao-permitido', `O texto ${doAtalho} tem uma formatação que o TextCDSP não aceita: ${problema.mensagem}.`, linhaDaChave('html'));
         }
       }
     }
@@ -363,7 +377,7 @@ function validarMatch(item, lido, globais, problemas, contexto) {
   const brutas = dados.vars === undefined || dados.vars === null ? [] : dados.vars;
   const variaveis = [];
   if (!Array.isArray(brutas)) {
-    erro('estrutura', '"vars" precisa ser uma lista de variáveis.', linhaDaChave('vars'));
+    erro('estrutura', `As variáveis ${doAtalho} precisam ser uma lista ("vars").`, linhaDaChave('vars'));
   } else {
     const parVars = parDe(no, 'vars');
     const nosVars = parVars && isSeq(parVars.value) ? parVars.value.items : [];
@@ -383,7 +397,7 @@ function validarMatch(item, lido, globais, problemas, contexto) {
         if (typeof valor !== 'string') continue;
         const rotulo = ehObjeto(opcao) && ehTextoNaoVazio(opcao.label) ? opcao.label : valor.slice(0, 30);
         for (const problema of conferirHtml(valor)) {
-          erro('html-nao-permitido', `A opção "${rotulo}" da variável "${v.nome}" do match ${nomeDoMatch}tem algo fora da lista permitida: ${problema.mensagem}.`, v.linha);
+          erro('html-nao-permitido', `A opção "${rotulo}" ${doAtalho} tem uma formatação que o TextCDSP não aceita: ${problema.mensagem}.`, v.linha);
         }
       }
     }
@@ -401,14 +415,14 @@ function validarMatch(item, lido, globais, problemas, contexto) {
   for (const c of citadas) {
     const definida = locais.get(c.nome) || globais.get(c.nome);
     if (!definida) {
-      erro('var-indefinida', `A saída usa {{${c.completo}}}, mas a variável "${c.nome}" não foi declarada neste match (nem em global_vars). Declare-a em "vars" ou remova o trecho.`);
+      erro('var-indefinida', `O texto ${doAtalho} tem um campo, {{${c.completo}}}, que não existe. Apague esse trecho.`);
     } else if (definida.tipo === 'form' && c.campo !== null && !definida.layoutCampos.includes(c.campo)) {
-      erro('form-campo', `A saída usa {{${c.completo}}}, mas o campo "${c.campo}" não aparece como [[${c.campo}]] no params.layout do formulário "${c.nome}".`);
+      erro('form-campo', `O texto ${doAtalho} usa o campo "${c.campo}", que não existe no formulário dele. Apague esse trecho.`);
     }
   }
   for (const v of variaveis) {
     if (!usadas.has(v.nome)) {
-      aviso('var-nao-usada', `A variável "${v.nome}" foi declarada, mas não é usada na saída.`, v.linha);
+      aviso('var-nao-usada', `${oAtalho} tem a variável "${v.nome}", mas o texto não a usa.`, v.linha);
     }
   }
   usadas.forEach((nome) => contexto.usadas.add(nome));
@@ -439,10 +453,6 @@ function validarMatch(item, lido, globais, problemas, contexto) {
 // Conflitos entre triggers
 // ---------------------------------------------------------------------------
 
-function onde(t) {
-  return `${t.arquivo}${t.linha ? `:${t.linha}` : ''}`;
-}
-
 function verificarConflitosOficiais(triggers, problemas) {
   const primeiro = new Map();
   for (const t of triggers) {
@@ -452,7 +462,7 @@ function verificarConflitosOficiais(triggers, problemas) {
         arquivo: t.arquivo,
         linha: t.linha,
         regra: 'trigger-duplicado',
-        mensagem: `O atalho ${t.trigger} já existe em ${onde(anterior)}. Cada atalho só pode ser definido uma vez; renomeie um deles.`,
+        mensagem: `O atalho ${t.trigger} já existe ${lugarDe(anterior.arquivo)}. Cada atalho só pode existir uma vez: troque um deles.`,
         // Estrutura para quem precisa saber quem conflita com quem (Biblioteca): [o primeiro, o repetido].
         triggers: [anterior.trigger, t.trigger],
         arquivos: [anterior.arquivo, t.arquivo],
@@ -471,7 +481,7 @@ function verificarConflitosOficiais(triggers, problemas) {
           arquivo: curto.arquivo,
           linha: curto.linha,
           regra: 'trigger-prefixo',
-          mensagem: `O atalho ${curto.trigger} (${onde(curto)}) é o começo de ${longo.trigger} (${onde(longo)}): ao digitar ${longo.trigger}, o ${curto.trigger} dispara antes. Renomeie um dos dois.`,
+          mensagem: `O atalho ${curto.trigger} (${lugarDe(curto.arquivo)}) é o começo de ${longo.trigger} (${lugarDe(longo.arquivo)}): ao digitar ${longo.trigger}, o ${curto.trigger} entra antes e o ${longo.trigger} nunca funciona. Troque um dos dois.`,
           // [o curto, o longo]
           triggers: [curto.trigger, longo.trigger],
           arquivos: [curto.arquivo, longo.arquivo],
@@ -486,11 +496,11 @@ function verificarConflitosPessoais(triggersOficiais, triggersPessoais, problema
     for (const o of triggersOficiais) {
       let mensagem = null;
       if (p.trigger === o.trigger) {
-        mensagem = `O seu atalho pessoal ${p.trigger} é igual ao atalho oficial ${o.trigger} (${onde(o)}).`;
+        mensagem = `O seu atalho pessoal ${p.trigger} é igual a um atalho oficial (${lugarDe(o.arquivo)}). Só um deles vai funcionar: troque o seu na Biblioteca.`;
       } else if (o.trigger.startsWith(p.trigger)) {
-        mensagem = `O seu atalho pessoal ${p.trigger} é o começo do atalho oficial ${o.trigger} (${onde(o)}): o pessoal dispara antes e o oficial deixa de funcionar.`;
+        mensagem = `O seu atalho pessoal ${p.trigger} é o começo do atalho oficial ${o.trigger} (${lugarDe(o.arquivo)}): ao digitar ${o.trigger}, o seu entra antes e o oficial não funciona. Troque o seu na Biblioteca.`;
       } else if (p.trigger.startsWith(o.trigger)) {
-        mensagem = `O atalho oficial ${o.trigger} (${onde(o)}) é o começo do seu atalho pessoal ${p.trigger}: o oficial dispara antes e o pessoal deixa de funcionar.`;
+        mensagem = `O atalho oficial ${o.trigger} (${lugarDe(o.arquivo)}) é o começo do seu atalho pessoal ${p.trigger}: ao digitar ${p.trigger}, o oficial entra antes e o seu não funciona. Troque o seu na Biblioteca.`;
       }
       if (mensagem) {
         problemas.avisos.push({ arquivo: p.arquivo, linha: p.linha, regra: 'conflito-pessoal', mensagem });
@@ -524,7 +534,7 @@ function validarBiblioteca(arquivos, opcoes = {}) {
         arquivo: arquivo.nome,
         linha: null,
         regra: 'caminho-profundo',
-        mensagem: `O arquivo "${arquivo.nome}" está em ${niveis} níveis de pastas; o máximo é ${NIVEIS_MAXIMOS_DE_PASTA} (ex.: Medicamentos/Recursos/Agravos/agravo.yml). Mova-o para uma pasta mais próxima da raiz.`,
+        mensagem: `O arquivo "${arquivo.nome}" está dentro de ${niveis} pastas, e o máximo é ${NIVEIS_MAXIMOS_DE_PASTA} (por exemplo, Medicamentos/Recursos/Agravos/agravo.yml). Mova-o para uma pasta mais próxima do início.`,
       });
     }
   }
@@ -539,7 +549,7 @@ function validarBiblioteca(arquivos, opcoes = {}) {
       const descricao = validarVariavel(g.dados, lido.arquivo, g.linha, problemas);
       if (!descricao) continue;
       if (globais.has(descricao.nome)) {
-        problemas.erros.push({ arquivo: lido.arquivo, linha: g.linha, regra: 'estrutura', mensagem: `A variável global "${descricao.nome}" foi declarada mais de uma vez.` });
+        problemas.erros.push({ arquivo: lido.arquivo, linha: g.linha, regra: 'estrutura', mensagem: `A variável global "${descricao.nome}" foi criada mais de uma vez.` });
       } else {
         globais.set(descricao.nome, descricao);
         globaisDeclaradas.push({ ...descricao, arquivo: lido.arquivo });
@@ -559,7 +569,7 @@ function validarBiblioteca(arquivos, opcoes = {}) {
   }
   for (const g of globaisDeclaradas) {
     if (!contexto.usadas.has(g.nome)) {
-      problemas.avisos.push({ arquivo: g.arquivo, linha: g.linha, regra: 'var-nao-usada', mensagem: `A variável global "${g.nome}" foi declarada, mas nenhum snippet a usa.` });
+      problemas.avisos.push({ arquivo: g.arquivo, linha: g.linha, regra: 'var-nao-usada', mensagem: `A variável global "${g.nome}" não é usada por nenhum snippet.` });
     }
   }
 

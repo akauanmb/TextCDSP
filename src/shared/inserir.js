@@ -10,7 +10,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else raiz.CDSPInserir = api;
 })(typeof self !== 'undefined' ? self : this, function () {
-  const MENSAGEM_NAO_INSERIVEL = 'Só atalhos sem campos, escolhas ou datas (com ou sem formatação) podem ser inseridos. Use Copiar texto.';
+  const MENSAGEM_NAO_INSERIVEL = 'Este atalho tem campos para preencher e não pode ser inserido daqui. Use "Copiar texto" ou digite o atalho no documento.';
 
   /**
    * Pode inserir: texto simples (tipo "texto", sem variáveis) e, desde o Marco 15, texto formatado em html SEM variável

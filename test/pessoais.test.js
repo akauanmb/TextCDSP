@@ -274,7 +274,7 @@ test('YAML inválido: não altera, lança yaml-invalido com a linha do erro', ()
     const erro = erroDe(() => aplicar(quebrado, operacao));
     assert.equal(erro.codigo, 'yaml-invalido');
     assert.equal(typeof erro.linha, 'number');
-    assert.match(erro.message, /Seu arquivo de atalhos pessoais tem um erro na linha \d+/);
+    assert.match(erro.message, /O seu arquivo de atalhos pessoais tem um erro perto da linha \d+ e, por isso, os seus atalhos pessoais não estão funcionando/);
   }
 });
 
@@ -282,7 +282,7 @@ test('lerPessoais: YAML inválido devolve valido=false com a linha', () => {
   const lido = lerPessoais('matches:\n  - trigger: "/a1\n');
   assert.equal(lido.valido, false);
   assert.equal(typeof lido.erro.linha, 'number');
-  assert.match(lido.erro.mensagem, /erro na linha/);
+  assert.match(lido.erro.mensagem, /erro perto da linha/);
   assert.deepEqual(lido.matches, []);
 });
 
@@ -367,7 +367,7 @@ test('validarCamposPessoais (Marco 9): cada caractere da lista é aceito', () =>
 test('validarCamposPessoais (Marco 9): "@ola" é recusado e a mensagem cita os caracteres permitidos', () => {
   const { valor, erros } = validarCamposPessoais({ trigger: '@ola', label: 'x', texto: 'y' });
   assert.equal(valor.trigger, '@ola'); // não virou "/@ola"
-  assert.match(erros.trigger, /comece com um destes caracteres: \/ ; ! # = \+/);
+  assert.match(erros.trigger, /precisa começar com \/ ; ! # = \+/);
   assert.match(erros.trigger, /\/ola ou ;ola/);
   assert.equal(erros.label, undefined);
   assert.equal(erros.texto, undefined);
@@ -465,7 +465,7 @@ test('conflito: pessoal que é o começo de um oficial', () => {
   const m = conflitosDoAtalho(r.erros, '/cont');
   assert.equal(m.length, 1);
   assert.match(m[0], /atalho oficial \/contestacao/);
-  assert.match(m[0], /começa com \/cont/);
+  assert.match(m[0], /O atalho \/cont é o começo do atalho oficial \/contestacao/);
 });
 
 test('conflito entre dois atalhos pessoais é citado como "pessoal"', () => {

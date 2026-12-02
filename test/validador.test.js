@@ -72,7 +72,8 @@ test('yaml: arquivo com sintaxe inválida gera erro com a linha', () => {
   assert.ok(e.length >= 1);
   assert.equal(e[0].arquivo, 'a.yml');
   assert.equal(typeof e[0].linha, 'number');
-  assert.match(e[0].mensagem, /YAML/);
+  assert.match(e[0].mensagem, /erro de digitação perto da linha \d+/);
+  assert.match(e[0].mensagem, /Detalhe técnico:/);
 });
 
 test('yaml: chave repetida na mesma raiz gera erro de yaml', () => {
@@ -208,9 +209,9 @@ test('PADRAO_TRIGGER aceita só os caracteres da lista: confere toda a pontuaç�
 test('trigger-formato: a mensagem cita os caracteres permitidos', () => {
   const [erro] = valida(lista(match('@cont'))).erros;
   assert.equal(erro.regra, 'trigger-formato');
-  assert.match(erro.mensagem, /comece com um destes caracteres: \/ ; ! # = \+/);
+  assert.match(erro.mensagem, /começar com \/ ; ! # = \+/);
   assert.match(erro.mensagem, /2 a 30 letras minúsculas sem acento ou números/);
-  assert.match(erro.mensagem, /"@cont"/);
+  assert.match(erro.mensagem, /O atalho @cont não pode ser usado/);
 });
 
 test('trigger-prefixo: o mesmo caractere inicial conflita (;cont e ;contestacao)', () => {
@@ -244,7 +245,8 @@ test('trigger-duplicado: no mesmo arquivo, com a linha do primeiro', () => {
   const e = doRegra(r.erros, 'trigger-duplicado');
   assert.equal(e.length, 1);
   assert.match(e[0].mensagem, /\/cont/);
-  assert.match(e[0].mensagem, /a\.yml:2/);
+  assert.match(e[0].mensagem, /já existe na pasta a\b/);
+  assert.doesNotMatch(e[0].mensagem, /\.yml|:\d/, 'sem arquivo nem linha no texto');
   assert.equal(e[0].linha, 5);
 });
 
@@ -253,7 +255,7 @@ test('trigger-duplicado: em arquivos diferentes', () => {
   const e = doRegra(r.erros, 'trigger-duplicado');
   assert.equal(e.length, 1);
   assert.equal(e[0].arquivo, 'b.yml');
-  assert.match(e[0].mensagem, /a\.yml/);
+  assert.match(e[0].mensagem, /na pasta a\b/);
 });
 
 test('trigger-duplicado: triggers diferentes não disparam', () => {
@@ -293,7 +295,7 @@ test('saida: nenhuma saída', () => {
 test('saida: mais de uma saída', () => {
   const r = valida('matches:\n  - trigger: "/a1"\n    label: "x"\n    replace: "a"\n    html: "<p>a</p>"\n');
   assert.deepEqual(regras(r.erros), ['saida']);
-  assert.match(r.erros[0].mensagem, /replace, html/);
+  assert.match(r.erros[0].mensagem, /mais de um texto \(replace e html\)/);
 });
 
 test('saida: exatamente uma entre replace, html e markdown é aceita', () => {
@@ -508,7 +510,8 @@ test('conflito-pessoal: trigger igual a um oficial vira aviso, nunca erro', () =
   assert.equal(a.length, 1);
   assert.equal(a[0].arquivo, 'pessoal.yml');
   assert.match(a[0].mensagem, /\/cont/);
-  assert.match(a[0].mensagem, /a\.yml/);
+  assert.match(a[0].mensagem, /na pasta a\b/);
+  assert.match(a[0].mensagem, /troque o seu na Biblioteca/);
 });
 
 test('conflito-pessoal: pessoal que é prefixo do oficial, e o contrário', () => {
@@ -650,7 +653,7 @@ test('caminho-profundo: até 3 níveis de pastas é aceito; o 4º é erro e cita
   assert.equal(r.erros[0].arquivo, 'A/B/C/D/x.yml');
   assert.equal(r.erros[0].linha, null);
   assert.match(r.erros[0].mensagem, /A\/B\/C\/D\/x\.yml/);
-  assert.match(r.erros[0].mensagem, /4 níveis/);
+  assert.match(r.erros[0].mensagem, /dentro de 4 pastas/);
   assert.match(r.erros[0].mensagem, /máximo é 3/);
   // Mais fundo ainda também é erro.
   assert.deepEqual(regras(validarBiblioteca([arq(lista(match('/a1')), '1/2/3/4/5/6/x.yml')]).erros), ['caminho-profundo']);
@@ -665,12 +668,12 @@ test('conflitos entre pastas citam o arquivo com o caminho relativo', () => {
   const dup = validarBiblioteca([arq(lista(match('/cont')), 'raiz.yml'), arq(lista(match('/cont')), 'Medicamentos/contestacao.yml')]);
   const d = doRegra(dup.erros, 'trigger-duplicado')[0];
   assert.equal(d.arquivo, 'Medicamentos/contestacao.yml');
-  assert.match(d.mensagem, /raiz\.yml:2/);
+  assert.match(d.mensagem, /na pasta raiz\b/);
 
   const pre = validarBiblioteca([arq(lista(match('/cont')), 'raiz.yml'), arq(lista(match('/contestacao')), 'Medicamentos/contestacao.yml')]);
   const p = doRegra(pre.erros, 'trigger-prefixo')[0];
-  assert.match(p.mensagem, /\/cont \(raiz\.yml:2\)/);
-  assert.match(p.mensagem, /\/contestacao \(Medicamentos\/contestacao\.yml:2\)/);
+  assert.match(p.mensagem, /\/cont \(na pasta raiz\)/);
+  assert.match(p.mensagem, /\/contestacao \(na pasta Medicamentos \/ contestacao\)/);
   assert.deepEqual(p.arquivos, ['raiz.yml', 'Medicamentos/contestacao.yml']);
 });
 
@@ -718,7 +721,7 @@ test('html-nao-permitido: <script>, <img>, onclick e style fora da lista são er
   for (const html of ['<p>oi</p><script>alert(1)</script>', '<img src="x.png">', '<p onclick="x()">oi</p>', '<span style="position:absolute">oi</span>', '<a href="x">oi</a>']) {
     const r = valida(lista(matchHtml(html)));
     assert.ok(regras(r.erros).length > 0 && regras(r.erros).every((x) => x === 'html-nao-permitido'), html);
-    assert.match(r.erros[0].mensagem, /fora da lista permitida: .*permitido/);
+    assert.match(r.erros[0].mensagem, /tem uma formatação que o TextCDSP não aceita: /);
     assert.equal(r.erros[0].arquivo, 'a.yml');
     assert.ok(r.erros[0].linha > 0, html);
   }
@@ -728,7 +731,7 @@ test('html-nao-permitido: a mensagem cita a tag, a fonte, o tamanho ou a cor que
   assert.match(valida(lista(matchHtml('<script>x</script>'))).erros[0].mensagem, /<script>/);
   assert.match(valida(lista(matchHtml('<span style="font-family:Comic Sans MS">x</span>'))).erros[0].mensagem, /Comic Sans MS/);
   assert.match(valida(lista(matchHtml('<span style="font-size:13pt">x</span>'))).erros[0].mensagem, /13pt/);
-  assert.match(valida(lista(matchHtml('<span style="color:red">x</span>'))).erros[0].mensagem, /#rrggbb/);
+  assert.match(valida(lista(matchHtml('<span style="color:red">x</span>'))).erros[0].mensagem, /cor de texto que o TextCDSP não usa \("red"\)/);
 });
 
 test('html com cor, grifo, fonte e tamanho da lista passa sem erro nem aviso', () => {
@@ -770,7 +773,7 @@ test('html: o valor de uma opção com <script> ou estilo fora da lista é erro,
   for (const valor of ['<script>alert(1)</script>', '<b onclick="x()">a</b>', '<span style="position:fixed">a</span>', '<img src="x">']) {
     const r = valida(escolha('html', valor));
     assert.ok(r.erros.length > 0 && regras(r.erros).every((x) => x === 'html-nao-permitido'), valor);
-    assert.match(r.erros[0].mensagem, /A opção "Opção A" da variável "o"/);
+    assert.match(r.erros[0].mensagem, /A opção "Opção A" do atalho \S+ tem uma formatação que o TextCDSP não aceita/);
   }
 });
 
@@ -782,4 +785,41 @@ test('html: opção com html da lista passa, inclusive um pedaço desequilibrado
 
 test('replace: o valor de uma opção não é conferido como html (é texto)', () => {
   semProblemas(valida(escolha('replace', '<script>é só texto</script>')));
+});
+
+// ---------------------------------------------------------------------------
+// Linguagem: o que chega à tela não tem jargão do Espanso nem arquivo:linha
+// ---------------------------------------------------------------------------
+
+test('mensagens que a pessoa vê: sem "match", "saída", "trigger:" nem arquivo:linha no texto', () => {
+  const casos = [
+    valida(lista('  - trigger: "/a1"\n    label: "x"\n    replace: ""\n')).avisos, // texto-vazio (o do relato)
+    valida(lista('  - trigger: "/a1"\n    replace: "x"\n')).erros, // label
+    valida(lista(match('@cont'))).erros, // trigger-formato
+    valida(lista(match('/cont'), match('/cont', '', 'Outro'))).erros, // trigger-duplicado
+    valida(lista(match('/cont'), match('/contestacao'))).erros, // trigger-prefixo
+    valida(lista(matchHtml('<span style="font-family:Comic Sans MS">x</span>'))).erros, // html-nao-permitido
+    valida(lista('  - trigger: "/a1"\n    label: "x"\n    replace: "Oi {{nome}}"\n')).erros, // var-indefinida
+    valida(lista(match('/cont')), { pessoais: pessoal('/cont') }).avisos, // conflito-pessoal
+  ];
+  for (const problemas of casos) {
+    assert.ok(problemas.length > 0);
+    for (const p of problemas) {
+      assert.doesNotMatch(p.mensagem, /\bmatch\b|\bsaída\b|trigger:|\.ya?ml:\d|\[[a-z-]+\]/i, `${p.regra}: ${p.mensagem}`);
+    }
+  }
+});
+
+test('texto-vazio (o aviso do relato) diz o atalho e o que fazer', () => {
+  const [a] = valida(lista('  - trigger: "!pcontrar"\n    label: "x"\n    replace: ""\n')).avisos;
+  assert.equal(a.regra, 'texto-vazio');
+  assert.equal(a.mensagem, 'O atalho !pcontrar está sem texto. Escreva o texto que ele vai inserir.');
+});
+
+test('simbolo-como-texto: "&ldquo;" escrito como texto vira aviso para quem mantém (html e replace); o caractere certo, não', () => {
+  const html = valida(lista('  - trigger: "/a1"\n    label: "x"\n    html: "<p>&amp;ldquo;tese&amp;rdquo;</p>"\n')).avisos;
+  assert.deepEqual(regras(html), ['simbolo-como-texto']);
+  const replace = valida(lista('  - trigger: "/a1"\n    label: "x"\n    replace: "&sect; 1&ordm;"\n')).avisos;
+  assert.deepEqual(regras(replace), ['simbolo-como-texto']);
+  semProblemas(valida(lista('  - trigger: "/a1"\n    label: "x"\n    html: "<p>&ldquo;tese&rdquo; e Fulano &amp; Cia</p>"\n')));
 });

@@ -2,7 +2,7 @@
 
 // ajustes-oficiais.json (Marco 17): as edições e remoções que a pessoa fez nos snippets oficiais, SÓ neste computador.
 // Fica em userData, nunca sobe para o GitHub nem para a pasta compartilhada, e nada o apaga ou sobrescreve: nem a
-// sincronização, nem as atualizações do programa, nem a leitura de um arquivo inválido.
+// aplicação dos oficiais, nem as atualizações do programa, nem a leitura de um arquivo inválido.
 //
 // Formato: { "versao": 1, "ajustes": [ {
 //   "arquivo": "caminho/relativo.yml",          o arquivo oficial (o "nome" que o validador usa)
@@ -45,7 +45,7 @@ function normalizarAjuste(a, posicao) {
 
 /**
  * Lê o arquivo. Ausente = nenhum ajuste. Inválido = nenhum ajuste E `invalido: true` com a mensagem; o arquivo nunca
- * é apagado nem alterado por uma leitura. Síncrono: é pequeno e a sincronização o consulta a cada ciclo.
+ * é apagado nem alterado por uma leitura. Síncrono: é pequeno e a aplicação dos oficiais o consulta a cada ciclo.
  * @returns {{ajustes: object[], invalido: boolean, mensagem: string}}
  */
 function lerAjustes(arquivo) {
@@ -54,9 +54,9 @@ function lerAjustes(arquivo) {
     texto = fs.readFileSync(arquivo, 'utf8');
   } catch (erro) {
     if (erro.code === 'ENOENT') return { ajustes: [], invalido: false, mensagem: '' };
-    return { ajustes: [], invalido: true, mensagem: `Não foi possível ler o arquivo de ajustes (${erro.code || erro.message}).` };
+    return { ajustes: [], invalido: true, mensagem: `Não foi possível abrir o arquivo com as suas edições nos snippets oficiais, e por isso elas não estão valendo. Feche e abra o TextCDSP; se continuar, avise o responsável pelo TextCDSP. (Detalhe técnico: ${erro.code || erro.message}.)` };
   }
-  const invalido = (mensagem) => ({ ajustes: [], invalido: true, mensagem: `O arquivo de ajustes dos snippets oficiais está com erro: ${mensagem}.` });
+  const invalido = (mensagem) => ({ ajustes: [], invalido: true, mensagem: `O arquivo com as suas edições nos snippets oficiais está danificado, e por isso elas não estão valendo. (Detalhe técnico: ${mensagem}.)` });
   if (texto.replace(/^\uFEFF/, '').trim() === '') return invalido('está vazio');
   let dados;
   try {
@@ -112,7 +112,7 @@ async function gravarAjustes(caminhos, ajustes) {
   }
 }
 
-/** Impressão da lista de ajustes: entra no hash da sincronização (um ajuste novo precisa ser aplicado). "" se não há. */
+/** Impressão da lista de ajustes: entra no hash da aplicação dos oficiais (um ajuste novo precisa ser aplicado). "" se não há. */
 function hashDosAjustes(ajustes) {
   if (!ajustes || ajustes.length === 0) return '';
   return crypto.createHash('sha256').update(JSON.stringify(ajustes)).digest('hex');

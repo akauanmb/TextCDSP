@@ -1,23 +1,23 @@
 'use strict';
 
 // Editar, remover e restaurar snippets OFICIAIS (Marco 17), só neste computador. Nada aqui grava no oficial: tudo vai
-// para ajustes-oficiais.json (src/main/ajustes.js); depois a sincronização reaplica os ajustes sobre o oficial puro.
+// para ajustes-oficiais.json (src/main/ajustes.js); depois a aplicação dos oficiais reaplica os ajustes sobre o oficial puro.
 //
 // O processo principal não confia na página: o snippet é achado pelo id (arquivo e atalho), nunca por um caminho que a
 // janela mande; o html passa por limparHtml; e cada alteração é testada com o validador ANTES de ser guardada.
 
 const { validarBiblioteca } = require('../shared/validador');
 const { aplicarAjustes, lerMatchesOficiais, impressaoDoMatch } = require('../shared/oficiais');
-const { limparHtml, htmlParaTexto } = require('../shared/formatacao');
+const { limparHtml, htmlParaTexto, repararHtml, repararEntidadesLiterais } = require('../shared/formatacao');
 const { normalizarTrigger } = require('../shared/pessoais');
 const { lerAjustes, gravarAjustes } = require('./ajustes');
-const { lerFonte, lerEstado } = require('./sincronizacao');
-const { montarItens } = require('./biblioteca');
+const { lerFonte, lerEstado } = require('./aplicacaoOficiais');
+const { montarItens, textoComDefeito } = require('./biblioteca');
 const fs = require('node:fs');
 const fsp = fs.promises;
 
 const MENSAGEM_NAO_EXISTE = 'Este snippet não existe mais. A lista foi atualizada.';
-const MENSAGEM_NAO_EDITAVEL = 'Este snippet usa um formato que não pode ser editado aqui. Você pode removê-lo só deste computador.';
+const MENSAGEM_NAO_EDITAVEL = 'Este snippet tem campos ou escolhas e não pode ser editado aqui. Você pode removê-lo só deste computador.';
 const REGRAS_DO_ATALHO = ['trigger-formato', 'trigger-duplicado', 'trigger-prefixo', 'trigger-ausente', 'conflito-pessoal'];
 
 // Uma gravação por vez: duas operações seguidas não podem ler o mesmo arquivo de ajustes e se sobrescrever.
@@ -28,7 +28,7 @@ function emFila(tarefa) {
   return execucao;
 }
 
-// O oficial PURO, sem ajustes: o cache da última versão válida (ou, antes da primeira sincronização, o embutido).
+// O oficial PURO, sem ajustes: o cache da última versão válida (ou, antes da primeira aplicação dos oficiais, o embutido).
 async function lerPuros(caminhos) {
   for (const pasta of [caminhos.ultimaValida, caminhos.snippetsEmbutidos]) {
     if (!pasta) continue;
@@ -63,7 +63,7 @@ const mesmoTexto = (a, b) => String(a).replace(/\u00a0/g, ' ') === String(b).rep
 // Lê a lista de ajustes; se o arquivo estiver inválido, NADA é gravado (a pessoa precisa ver e corrigir o arquivo).
 function lerAjustesParaAlterar(caminhos) {
   const lido = lerAjustes(caminhos.ajustesOficiais);
-  if (lido.invalido) return { ok: false, mensagem: `${lido.mensagem} Nada foi alterado: corrija o arquivo ajustes-oficiais.json na pasta de dados do TextCDSP.` };
+  if (lido.invalido) return { ok: false, mensagem: `${lido.mensagem} Nada foi alterado. Avise o responsável pelo TextCDSP.` };
   return { ok: true, ajustes: lido.ajustes };
 }
 
@@ -74,7 +74,7 @@ function errosDoFormulario(situacao) {
     const campo = REGRAS_DO_ATALHO.includes(p.regra) ? 'trigger' : 'texto';
     erros[campo] = erros[campo] ? `${erros[campo]} ${p.mensagem}` : p.mensagem;
   }
-  if (Object.keys(erros).length === 0) erros.geral = situacao.motivo || 'Não foi possível aplicar a alteração.';
+  if (Object.keys(erros).length === 0) erros.geral = situacao.motivo || 'Não foi possível salvar a alteração. O snippet oficial continua como estava.';
   return erros;
 }
 
@@ -111,12 +111,12 @@ async function lerOficial(caminhos, pedido, agora = new Date()) {
 
 /**
  * @param {{id: string, trigger: string, label: string, texto?: string, html?: string}} entrada
- * @param {{reaplicar: () => Promise<any>}} deps  reaplicar: o sincronizador refaz match\oficial\ com os ajustes
+ * @param {{reaplicar: () => Promise<any>}} deps  reaplicar: o aplicador refaz match\oficial\ com os ajustes
  * @returns {Promise<{ok: true, trigger: string, semMudanca: boolean} | {ok: false, erros: object}>}
  */
 function salvarOficial(caminhos, entrada, { reaplicar, agora = new Date() } = {}) {
   return emFila(async () => {
-    if (!entrada || typeof entrada.id !== 'string') return { ok: false, erros: { geral: 'Pedido inválido.' } };
+    if (!entrada || typeof entrada.id !== 'string') return { ok: false, erros: { geral: 'Algo deu errado. Feche e abra a janela e tente de novo.' } };
     const achado = await acharOficial(caminhos, entrada.id, agora);
     if (!achado) return { ok: false, erros: { geral: MENSAGEM_NAO_EXISTE } };
     const { item } = achado;
@@ -127,7 +127,7 @@ function salvarOficial(caminhos, entrada, { reaplicar, agora = new Date() } = {}
     const formatado = typeof entrada.html === 'string' && entrada.html !== '';
     const html = formatado ? limparHtml(entrada.html).html : null;
     const texto = formatado ? null : String(entrada.texto == null ? '' : entrada.texto).replace(/\r\n?/g, '\n');
-    if (trigger === '') erros.trigger = 'Informe o atalho.';
+    if (trigger === '') erros.trigger = 'Informe o atalho (por exemplo, /cont).';
     if (label === '') erros.label = 'Informe o nome do atalho (ele aparece na lista e na busca).';
     if ((formatado ? htmlParaTexto(html) : texto).trim() === '') erros.texto = 'Escreva o texto que o atalho vai inserir.';
     if (Object.keys(erros).length > 0) return { ok: false, erros };
@@ -137,7 +137,7 @@ function salvarOficial(caminhos, entrada, { reaplicar, agora = new Date() } = {}
     const puros = await lerPuros(caminhos);
     const puro = puros.find((f) => f.nome === arquivo);
     const matchPuro = puro ? lerMatchesOficiais(puro.conteudo).find((m) => m.trigger === original) : null;
-    if (!matchPuro) return { ok: false, erros: { geral: 'O snippet oficial original não foi encontrado. Sincronize e tente de novo.' } };
+    if (!matchPuro) return { ok: false, erros: { geral: 'Não foi possível encontrar o snippet original. Feche e abra o TextCDSP e tente de novo.' } };
     if (!matchPuro.editavel) return { ok: false, erros: { geral: MENSAGEM_NAO_EDITAVEL } };
 
     const lido = lerAjustesParaAlterar(caminhos);
@@ -196,7 +196,7 @@ function removerOficial(caminhos, pedido, { reaplicar, agora = new Date() } = {}
     const puros = await lerPuros(caminhos);
     const puro = puros.find((f) => f.nome === arquivo);
     if (!puro || !lerMatchesOficiais(puro.conteudo).some((m) => m.trigger === original)) {
-      return { ok: false, mensagem: 'O snippet oficial original não foi encontrado. Sincronize e tente de novo.' };
+      return { ok: false, mensagem: 'Não foi possível encontrar o snippet original. Feche e abra o TextCDSP e tente de novo.' };
     }
     const lido = lerAjustesParaAlterar(caminhos);
     if (!lido.ok) return { ok: false, mensagem: lido.mensagem };
@@ -207,7 +207,7 @@ function removerOficial(caminhos, pedido, { reaplicar, agora = new Date() } = {}
     const pessoais = await lerPessoais(caminhos);
     const { situacao } = aplicarAjustes(puros, lista, (arquivos) => validarBiblioteca(arquivos, { pessoais }));
     const dele = situacao.find((s) => s.arquivo === arquivo && s.trigger === original && s.acao === 'remover');
-    if (!dele || dele.estado !== 'aplicado') return { ok: false, mensagem: (dele && dele.motivo) || 'Não foi possível remover.' };
+    if (!dele || dele.estado !== 'aplicado') return { ok: false, mensagem: (dele && dele.motivo) || 'Não foi possível remover o snippet. Ele continua como estava.' };
 
     await gravarAjustes(caminhos, lista);
     await reaplicar();
@@ -226,7 +226,7 @@ function removerOficial(caminhos, pedido, { reaplicar, agora = new Date() } = {}
 function restaurarOficial(caminhos, pedido, { reaplicar } = {}) {
   return emFila(async () => {
     const todos = Boolean(pedido && pedido.todos === true);
-    if (!todos && (!pedido || typeof pedido.arquivo !== 'string' || typeof pedido.trigger !== 'string')) return { ok: false, mensagem: 'Pedido inválido.' };
+    if (!todos && (!pedido || typeof pedido.arquivo !== 'string' || typeof pedido.trigger !== 'string')) return { ok: false, mensagem: 'Algo deu errado. Feche e abra a janela e tente de novo.' };
     const lido = lerAjustesParaAlterar(caminhos);
     if (!lido.ok) return { ok: false, mensagem: lido.mensagem };
     const lista = todos ? [] : lido.ajustes.filter((a) => !mesmaChave(a, pedido.arquivo, pedido.trigger));
@@ -243,7 +243,7 @@ function restaurarOficial(caminhos, pedido, { reaplicar } = {}) {
 // ---------------------------------------------------------------------------
 
 /**
- * Os ajustes guardados, com a situação que a última sincronização encontrou.
+ * Os ajustes guardados, com a situação que a última aplicação dos oficiais encontrou.
  * estado: "aplicado" | "orfao" (o oficial não tem mais o snippet) | "recusado" (não pôde ser aplicado; `motivo`) | "pendente"
  */
 function listarAjustes(caminhos) {
@@ -269,4 +269,30 @@ function listarAjustes(caminhos) {
   };
 }
 
-module.exports = { lerOficial, salvarOficial, removerOficial, restaurarOficial, listarAjustes };
+/**
+ * Conserta as aspas e os símbolos com defeito nas edições que a pessoa fez nos oficiais ("&ldquo;" escrito como texto
+ * vira “). Só roda quando a pessoa clica em "Corrigir" na Biblioteca. O oficial puro não é tocado.
+ * @returns {Promise<{ok: true, corrigidos: number} | {ok: false, mensagem: string}>}
+ */
+function corrigirSimbolosAjustes(caminhos, { reaplicar } = {}) {
+  return emFila(async () => {
+    const lido = lerAjustesParaAlterar(caminhos);
+    if (!lido.ok) return { ok: false, mensagem: lido.mensagem };
+    let corrigidos = 0;
+    const lista = lido.ajustes.map((a) => {
+      if (a.acao !== 'editar' || !a.novo || !textoComDefeito({ texto: a.novo.replace, html: a.novo.html })) return a;
+      corrigidos += 1;
+      const novo = typeof a.novo.html === 'string'
+        ? { ...a.novo, html: repararHtml(a.novo.html) }
+        : { ...a.novo, replace: repararEntidadesLiterais(a.novo.replace) };
+      return { ...a, novo };
+    });
+    if (corrigidos > 0) {
+      await gravarAjustes(caminhos, lista);
+      await reaplicar();
+    }
+    return { ok: true, corrigidos };
+  });
+}
+
+module.exports = { lerOficial, salvarOficial, removerOficial, restaurarOficial, listarAjustes, corrigirSimbolosAjustes };

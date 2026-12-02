@@ -5,7 +5,7 @@
 // match preservando comentários, ordem e os matches escritos à mão. Não acessa disco: recebe e devolve o texto do arquivo.
 
 const { parseDocument, LineCounter, Scalar, isMap, isSeq, isScalar } = require('yaml');
-const { PADRAO_TRIGGER, PREFIXOS_TRIGGER, TEXTO_FORMATO_TRIGGER, exemplosDeAtalho } = require('./validador');
+const { PADRAO_TRIGGER, PREFIXOS_TRIGGER, TEXTO_PREFIXOS_TRIGGER, exemplosDeAtalho } = require('./validador');
 const { limparHtml, htmlParaTexto } = require('./formatacao');
 
 // Um match editável pela janela tem estas chaves e mais UMA das duas de texto: replace (simples) ou html (formatado).
@@ -62,12 +62,12 @@ function validarCamposPessoais({ trigger, label, texto, html } = {}) {
   if (valor.trigger === '') {
     erros.trigger = `Informe o atalho (por exemplo, ${exemplosDeAtalho('ola')}).`;
   } else if (!PADRAO_TRIGGER.test(valor.trigger)) {
-    erros.trigger = `Atalho inválido: ${TEXTO_FORMATO_TRIGGER} (por exemplo, ${exemplosDeAtalho('ola')}).`;
+    erros.trigger = `Este atalho não pode ser usado. Ele precisa começar com ${TEXTO_PREFIXOS_TRIGGER} e ter de 2 a 30 letras minúsculas sem acento ou números (por exemplo, ${exemplosDeAtalho('ola')}).`;
   }
   if (valor.label === '') erros.label = 'Informe o nome do atalho (ele aparece na lista e na busca).';
   if (valor.texto.trim() === '') erros.texto = 'Escreva o texto que o atalho vai inserir.';
   else if ([valor.texto, valor.html || ''].some((t) => t.includes('{{') || t.includes('}}'))) {
-    erros.texto = 'O texto não pode conter "{{" nem "}}": o Espanso interpretaria como uma variável.';
+    erros.texto = 'O texto não pode ter chaves duplas ({{ ou }}): o programa as trataria como um campo a preencher. Apague-as ou use chaves simples.';
   }
   return { valor, erros };
 }
@@ -88,9 +88,9 @@ function conflitosDoAtalho(erros, trigger, arquivoPessoal = 'pessoal.yml') {
     if (e.regra === 'trigger-duplicado') {
       mensagem = `Já existe o atalho ${origem} ${outro}. Escolha outro atalho.`;
     } else if (i === 0) {
-      mensagem = `Já existe o atalho ${origem} ${outro}, que começa com ${trigger}: o seu atalho dispararia antes dele e o ${outro} deixaria de funcionar. Escolha outro atalho.`;
+      mensagem = `O atalho ${trigger} é o começo do atalho ${origem} ${outro}, que já existe: ao digitar ${outro}, o seu entraria antes e o ${outro} pararia de funcionar. Escolha outro atalho.`;
     } else {
-      mensagem = `Já existe o atalho ${origem} ${outro}, que é o começo de ${trigger}: ele dispararia antes e o seu atalho nunca funcionaria. Escolha outro atalho.`;
+      mensagem = `O atalho ${origem} ${outro}, que já existe, é o começo de ${trigger}: ao digitar ${trigger}, o ${outro} entraria antes e o seu nunca funcionaria. Escolha outro atalho.`;
     }
     if (!mensagens.includes(mensagem)) mensagens.push(mensagem);
   }
@@ -114,7 +114,7 @@ function erroDeYaml(documento) {
   const e = documento.errors[0];
   const linha = e.linePos && e.linePos[0] ? e.linePos[0].line : null;
   const detalhe = String(e.message).split('\n')[0].replace(/\s+at line \d+, column \d+:?\s*$/, '');
-  return { linha, mensagem: `Seu arquivo de atalhos pessoais tem um erro${linha ? ` na linha ${linha}` : ''}.`, detalhe };
+  return { linha, mensagem: `O seu arquivo de atalhos pessoais tem um erro${linha ? ` perto da linha ${linha}` : ''} e, por isso, os seus atalhos pessoais não estão funcionando. Clique em "Abrir arquivo" para corrigir: costuma ser um espaço a mais ou a menos no começo da linha, ou uma aspa faltando.`, detalhe };
 }
 
 function valorDoPar(no, chave) {
@@ -236,14 +236,14 @@ function aplicarAlteracaoPessoal(conteudoYaml, operacao) {
 
   // Garante `matches:` como lista (um arquivo só com comentários ainda não tem nada).
   if (documento.contents === null || documento.contents === undefined) documento.contents = documento.createNode({});
-  if (!isMap(documento.contents)) throw new ErroPessoal('estrutura', 'O arquivo de atalhos pessoais precisa ter a lista "matches:" na raiz.');
+  if (!isMap(documento.contents)) throw new ErroPessoal('estrutura', 'O seu arquivo de atalhos pessoais não está no formato esperado: ele precisa começar com a lista "matches:". Clique em "Abrir arquivo" para corrigir.');
   let seq = documento.get('matches', true);
   if (seq === undefined || seq === null || (isScalar(seq) && seq.value === null)) {
-    if (tipo !== 'criar') throw new ErroPessoal('nao-encontrado', `O atalho ${operacao.triggerOriginal} não foi encontrado no arquivo.`);
+    if (tipo !== 'criar') throw new ErroPessoal('nao-encontrado', `O atalho ${operacao.triggerOriginal} não existe mais nos seus atalhos pessoais. A lista foi atualizada.`);
     documento.set('matches', documento.createNode([]));
     seq = documento.get('matches', true);
   }
-  if (!isSeq(seq)) throw new ErroPessoal('estrutura', '"matches" precisa ser uma lista no arquivo de atalhos pessoais.');
+  if (!isSeq(seq)) throw new ErroPessoal('estrutura', 'O seu arquivo de atalhos pessoais não está no formato esperado: "matches" precisa ser uma lista. Clique em "Abrir arquivo" para corrigir.');
   if (seq.flow && seq.items.length === 0) seq.flow = false; // "matches: []" vira lista em bloco
 
   if (tipo === 'criar') {
@@ -256,7 +256,7 @@ function aplicarAlteracaoPessoal(conteudoYaml, operacao) {
     seq.add(mapa);
   } else {
     const indice = acharMatch(seq, operacao.triggerOriginal);
-    if (indice === -1) throw new ErroPessoal('nao-encontrado', `O atalho ${operacao.triggerOriginal} não foi encontrado no arquivo.`);
+    if (indice === -1) throw new ErroPessoal('nao-encontrado', `O atalho ${operacao.triggerOriginal} não existe mais nos seus atalhos pessoais. A lista foi atualizada.`);
     const item = seq.items[indice];
     if (!ehEditavel(item)) {
       throw new ErroPessoal('nao-editavel', `O atalho ${operacao.triggerOriginal} foi escrito direto no arquivo (tem variáveis ou opções extras) e só pode ser alterado lá.`);
