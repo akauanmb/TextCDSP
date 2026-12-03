@@ -11,7 +11,7 @@
 // Saída:   um arquivo YAML por pasta do Text Blaze, na raiz da pasta de destino (a Biblioteca mostra cada um como
 //          uma pasta que abre e fecha, com o total de snippets).
 //
-// O que cada comando do Text Blaze vira (docs/PLANO.md, Trilha C: "partes variáveis viram campos de formulário;
+// O que cada comando do Text Blaze vira (docs/MARCOS.md, Trilha C: "partes variáveis viram campos de formulário;
 // escolhas viram var choice"; o texto jurídico não é alterado além disso):
 //   {formtext: name=X}                  campo de texto num formulário ({{form1.x}})
 //   {formparagraph: name=X}             campo de texto longo (multiline)

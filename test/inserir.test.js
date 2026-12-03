@@ -21,7 +21,7 @@ test('podeInserir: texto simples (replace sem variáveis) pode', () => {
   assert.equal(podeInserir(s), true);
 });
 
-test('podeInserir: formulário, escolha, data, markdown e misto não podem (html sem variável pode: Marco 15)', () => {
+test('podeInserir: formulário, escolha, data e misto podem (Marco 21: o Inserir pergunta os campos); markdown não', () => {
   const formulario = snippetDe(m('    replace: "{{form.nome}}"\n    vars:\n      - name: form\n        type: form\n        params:\n          layout: "[[nome]]"\n          fields:\n            nome: {}\n'));
   const escolha = snippetDe(m('    replace: "{{o}}"\n    vars:\n      - name: o\n        type: choice\n        params:\n          values:\n            - label: "A"\n              id: "texto a"\n'));
   const data = snippetDe(m('    replace: "{{d}}"\n    vars:\n      - name: d\n        type: date\n        params:\n          format: "%d/%m/%Y"\n'));
@@ -29,17 +29,19 @@ test('podeInserir: formulário, escolha, data, markdown e misto não podem (html
   const markdown = snippetDe(m('    markdown: "**negrito**"\n'));
   const misto = snippetDe(m('    html: "{{form.nome}}"\n    vars:\n      - name: form\n        type: form\n        params:\n          layout: "[[nome]]"\n          fields:\n            nome: {}\n'));
   assert.deepEqual([formulario.tipo, escolha.tipo, data.tipo, html.tipo, markdown.tipo, misto.tipo], ['formulario', 'escolha', 'data', 'formatado', 'formatado', 'misto']);
-  for (const [nome, s] of Object.entries({ formulario, escolha, data, markdown, misto })) assert.equal(podeInserir(s), false, nome);
+  for (const [nome, s] of Object.entries({ formulario, escolha, data, misto })) assert.equal(podeInserir(s), true, nome);
+  assert.equal(podeInserir(markdown), false);
   assert.equal(html.temVariaveis, false);
   assert.equal(podeInserir(html), true);
 });
 
-test('podeInserir: html formatado só entra SEM variável nenhuma (nem data, echo ou clipboard)', () => {
+test('podeInserir: variável que o TextCDSP não preenche (echo) continua recusada; data no html pode (Marco 21)', () => {
   const comData = snippetDe(m('    html: "<b>{{d}}</b>"\n    vars:\n      - name: d\n        type: date\n        params:\n          format: "%d/%m/%Y"\n'));
   const comEcho = snippetDe(m('    html: "<b>{{e}}</b>"\n    vars:\n      - name: e\n        type: echo\n        params:\n          echo: "oi"\n'));
   assert.equal(comData.tipo, 'formatado');
   assert.equal(comData.temVariaveis, true);
-  assert.equal(podeInserir(comData), false);
+  assert.equal(podeInserir(comData), true);
+  assert.equal(comEcho.preenchimento.possivel, false);
   assert.equal(podeInserir(comEcho), false);
   // Sem a confirmação explícita de que não há variável (como o que chega à janela de uma versão antiga), não insere.
   assert.equal(podeInserir({ tipo: 'formatado', formato: 'html', campos: [] }), false);
@@ -74,7 +76,7 @@ test('podeInserir: vale para oficiais e pessoais (o que decide é o tipo)', () =
 });
 
 test('a explicação para os outros tipos (revista no Marco 15, quando o formatado passou a poder)', () => {
-  assert.equal(MENSAGEM_NAO_INSERIVEL, 'Este atalho tem campos para preencher e não pode ser inserido daqui. Use "Copiar texto" ou digite o atalho no documento.');
+  assert.equal(MENSAGEM_NAO_INSERIVEL, 'Este atalho usa um recurso que o TextCDSP não sabe preencher e não pode ser inserido daqui. Use "Copiar texto" ou digite o atalho no documento.');
 });
 
 // ---------------------------------------------------------------------------

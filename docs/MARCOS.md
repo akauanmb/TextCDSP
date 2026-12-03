@@ -1,4 +1,6 @@
-# TextCDSP: plano de implementação
+# TextCDSP: marcos e mudanças
+
+Este arquivo era o plano de implementação (`docs/PLANO.md`). Com o programa distribuído a todos, ele guarda também o histórico: em que versão cada marco entrou e as correções e mudanças feitas fora dos marcos (seção "Versões e mudanças", logo abaixo da tabela de marcos).
 
 **Objetivo final:** um instalador `TextCDSP-Setup-x.y.z.exe` que qualquer pessoa da CDSP instala sem permissão de administrador. Depois de instalado:
 
@@ -38,6 +40,37 @@ O **Marco 6 já entrega um executável usável**. Os marcos 7 e 8 são melhorias
 
 Os **marcos 9 a 12** foram pedidos depois do Marco 6. **Ordem sugerida: 9, 10, 11, 12 e só então o 7**, para o piloto testar a interface final. O Marco 8 continua opcional e vem depois de todos.
 
+Os **marcos 13 a 20** vieram depois (as seções de cada um estão mais abaixo).
+
+---
+
+## Versões e mudanças
+
+### Em que versão cada marco entrou
+
+| Versão | Data | O que entrou |
+|---|---|---|
+| 0.2.0 e 0.2.1 | 01/12/2026 | Marcos 1 a 7 e 9 a 16 (as duas tags apontam para o mesmo commit). O Marco 8 não foi feito: o editor de formatação do Marco 16 ocupou o lugar dele. |
+| 0.2.2 | 02/12/2026 | Marcos 17 a 20 e as mudanças de 02/12/2026 da tabela abaixo. |
+| 0.2.3 (a publicar) | 03/12/2026 | Marcos 21 e 22 e as mudanças de 03/12/2026 da tabela abaixo. |
+
+### Correções e mudanças fora dos marcos
+
+Toda correção ou mudança feita fora de um marco entra aqui, **mais recente primeiro**, com a data, a versão em que entrou (ou "a publicar", até o Release sair) e o que ela faz para quem usa. Ao publicar a versão, troque "a publicar" pelo número.
+
+| Data | Versão | Mudança | O que faz |
+|---|---|---|---|
+| 03/12/2026 | 0.2.3 (a publicar) | Ícone ao lado do nome e botões da lista | O ícone da CDSP aparece depois do nome TextCDSP no menu da janela e na barra do painel rápido. Acima da lista da Biblioteca entram os botões **Expandir todos** e **Recolher todos** (abrem ou fecham todas as pastas; ficam desabilitados durante a busca, em que a lista não tem pastas). O botão **Novo atalho pessoal** foi para baixo da lista. |
+| 03/12/2026 | 0.2.3 (a publicar) | Cores do ícone da CDSP | O azul da interface (menu lateral, botões principais, barra do painel rápido, linha marcada) passa a ser o do ícone da CDSP, `#232c77`, no lugar de `#1f4e79`. |
+| 03/12/2026 | 0.2.3 (a publicar) | Favoritar pela estrela | Favoritar virou só uma estrela: vazia e cinza (☆) quando o atalho não é favorito, amarela (★) quando é. Ela aparece em cada linha da lista da Biblioteca (sem precisar abrir o atalho), ao lado do atalho em destaque nos detalhes e em cada linha do painel rápido, que agora também favorita (canal novo `rapido:favoritar`). O Ctrl+D continua valendo na Biblioteca. |
+| 03/12/2026 | 0.2.3 (a publicar) | Atalho depois de apagar (Backspace) | O motor passa a lembrar as últimas 50 teclas, em vez de 5 (`backspace_limit: 50` no `default.yml`, `src/main/motor.js`). Antes, quem digitava um atalho errado, apagava até sobrar a `/` e completava com outro (`/pres`) não via o atalho funcionar. Agora dá para apagar até 49 caracteres. Clique, setas, Home, End e Esc continuam apagando a memória do motor. Detalhes em `docs/ESPANSO-NOTAS.md`, P15. Teste de digitação ainda pendente. |
+| 03/12/2026 | 0.2.3 (a publicar) | Janela ao abrir o programa | O programa abre a janela na Biblioteca quando a pessoa o abre (menu Iniciar ou atalho), depois da primeira instalação e depois de uma atualização. Ao ligar o computador, começa só no ícone flutuante (ou só na bandeja, se o ícone flutuante estiver desligado nas Configurações). A entrada de início com o Windows passa o argumento `--inicio-windows` (`src/shared/inicioWindows.js`). |
+| 02/12/2026 | 0.2.2 | Aplicação dos oficiais (antes "sincronização") | Novo nome no código, sem mudança no disco de quem usa. Em falha passageira (arquivo travado, disco ocupado), o programa tenta de novo a cada 5 minutos. A notificação diz se ele vai tentar de novo ou se é para avisar o responsável. O log não repete a mesma linha a cada tentativa. |
+| 02/12/2026 | 0.2.2 | Configurações sem o cartão "Situação" | Saem o cartão Situação, o intervalo de sincronização e o botão "Sincronizar agora". A pergunta "Deseja instalar agora?" fica presa à janela do TextCDSP. |
+| 02/12/2026 | 0.2.2 | Atualização automática duas vezes por dia | O programa instalado procura versão nova sozinho (2 minutos depois de abrir e a cada 12 horas) e pergunta antes de instalar. As mensagens de atualização ficaram sem termos técnicos. Um Release que não existe passa a ser erro, e não "está em dia". Sai a sincronização periódica e o item "Atualizar snippets" da bandeja. |
+| 02/12/2026 | 0.2.2 | Mensagens em linguagem simples e conserto das aspas gravadas | As mensagens do validador, da formatação, dos atalhos pessoais, dos ajustes e do Inserir não usam mais termos técnicos. O botão Corrigir conserta aspas e símbolos gravados como texto (`&ldquo;`) nas edições dos oficiais. |
+| 02/12/2026 | 0.2.2 | Editor: listas por linha e aspas coladas | Os botões de lista (1. e •) agem por linha. Colar um texto com aspas curvas e outros símbolos não grava mais `&ldquo;` como texto, e o texto gravado com esse defeito é consertado ao abrir no editor. |
+
 ---
 
 ## Decisões já tomadas (mude agora, se discordar)
@@ -73,7 +106,7 @@ Se o Sonnet relatar que um fato contradiz o plano, **não improvise**. Por exemp
 **Por que primeiro:** todos os marcos seguintes dependem de detalhes do Espanso que precisam ser verificados na prática: comandos, pastas e chaves de configuração.
 
 ````text
-Leia o CLAUDE.md e o docs/PLANO.md. Execute o MARCO 1 do docs/PLANO.md.
+Leia o CLAUDE.md e o docs/MARCOS.md. Execute o MARCO 1 do docs/MARCOS.md.
 
 Objetivo: preparar o motor (Espanso portable para Windows) e registrar fatos verificados sobre ele. Os próximos marcos usarão SOMENTE o que você registrar.
 
@@ -125,7 +158,7 @@ Anote o que falhar. **Siga para o Marco 2 só se a expansão funcionar no Google
 **Por que:** é a proteção que impede um snippet com erro, publicado na pasta compartilhada, de quebrar o expansor de todo o setor. A sincronização (Marco 4) e a Biblioteca (Marco 5) reutilizam este módulo.
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md e o docs/ESPANSO-NOTAS.md. Execute o MARCO 2.
+Leia o CLAUDE.md, o docs/MARCOS.md e o docs/ESPANSO-NOTAS.md. Execute o MARCO 2.
 
 Objetivo: um validador puro de bibliotecas de snippets do Espanso, com regras da CDSP, e a biblioteca de exemplo migrada.
 
@@ -177,7 +210,7 @@ Commit: "Marco 2: validador de snippets e biblioteca de exemplo"
 ## Marco 3: app na bandeja controlando o motor
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md e o docs/ESPANSO-NOTAS.md. Execute o MARCO 3. Use somente comandos e caminhos do Espanso registrados no ESPANSO-NOTAS.md.
+Leia o CLAUDE.md, o docs/MARCOS.md e o docs/ESPANSO-NOTAS.md. Execute o MARCO 3. Use somente comandos e caminhos do Espanso registrados no ESPANSO-NOTAS.md.
 
 Objetivo: um app Electron sem janela principal, com ícone na bandeja, que prepara, inicia e para o Espanso portable.
 
@@ -224,7 +257,7 @@ Commit: "Marco 3: app na bandeja controlando o motor"
 ## Marco 4: sincronização e tela de configurações
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md e o docs/ESPANSO-NOTAS.md. Execute o MARCO 4.
+Leia o CLAUDE.md, o docs/MARCOS.md e o docs/ESPANSO-NOTAS.md. Execute o MARCO 4.
 
 Objetivo: manter match/oficial/ igual à pasta-fonte compartilhada, sem nunca aplicar uma versão inválida, e uma janela de configurações.
 
@@ -272,7 +305,7 @@ Commit: "Marco 4: sincronização com pasta compartilhada e configurações"
 ## Marco 5: janela Biblioteca e atalhos pessoais
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md e o docs/ESPANSO-NOTAS.md. Execute o MARCO 5.
+Leia o CLAUDE.md, o docs/MARCOS.md e o docs/ESPANSO-NOTAS.md. Execute o MARCO 5.
 
 Objetivo: uma janela onde qualquer pessoa encontra um snippet, vê o que ele faz e copia o texto quando não quiser ou não puder usar o atalho; e onde cria, edita e exclui os próprios atalhos pessoais de texto simples, sem ver YAML.
 
@@ -325,7 +358,7 @@ Commit: "Marco 5: janela Biblioteca e atalhos pessoais"
 ## Marco 6: instalador (o executável)
 
 ````text
-Leia o CLAUDE.md e o docs/PLANO.md. Execute o MARCO 6.
+Leia o CLAUDE.md e o docs/MARCOS.md. Execute o MARCO 6.
 
 Objetivo: gerar dist/TextCDSP-Setup-<versao>.exe, que instala por usuário, sem administrador, e deixa tudo funcionando.
 
@@ -369,7 +402,7 @@ Commit: "Marco 6: instalador NSIS por usuário"
 ## Marco 7: aviso de nova versão e piloto
 
 ````text
-Leia o CLAUDE.md e o docs/PLANO.md. Execute o MARCO 7.
+Leia o CLAUDE.md e o docs/MARCOS.md. Execute o MARCO 7.
 
 Objetivo: avisar os usuários quando houver um instalador novo na pasta compartilhada, sem atualização silenciosa.
 
@@ -395,7 +428,7 @@ Commit: "Marco 7: aviso de nova versão e roteiro de piloto"
 Faça este marco só se, depois do piloto, editar YAML for um obstáculo para quem administra os snippets **oficiais**. Os atalhos pessoais de texto simples já existem desde o Marco 5. Até lá, os oficiais podem ser escritos pedindo ao Claude (ver Trilha C).
 
 ````text
-Leia o CLAUDE.md e o docs/PLANO.md. Execute o MARCO 8.
+Leia o CLAUDE.md e o docs/MARCOS.md. Execute o MARCO 8.
 
 Objetivo: no modo administrador, criar e editar snippets oficiais sem escrever YAML, com todos os tipos.
 
@@ -453,7 +486,7 @@ Antes de cada marco, confira se o `CLAUDE.md` ainda bate com estas decisões. Os
 **Por que primeiro:** é uma mudança pequena e pura no validador. Os marcos seguintes, a Trilha C e o formulário de atalhos pessoais dependem dela.
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 9 a 12: decisões já tomadas") e o docs/ESPANSO-NOTAS.md. Execute o MARCO 9.
+Leia o CLAUDE.md, o docs/MARCOS.md (inclusive "Marcos 9 a 12: decisões já tomadas") e o docs/ESPANSO-NOTAS.md. Execute o MARCO 9.
 
 Objetivo: o atalho passa a poder começar com qualquer caractere de uma lista fixa de caracteres especiais (/ ; ! # = +), e nunca com outra coisa. Os atalhos que começam com "/" continuam válidos.
 
@@ -476,7 +509,7 @@ Entregas:
    - test/validador.test.js: um caso válido para cada caractere da lista; casos inválidos para letra, número, espaço, "@", "-", ".", "´", "~", "^" e "'". O prefixo entre atalhos com o mesmo caractere inicial (;cont e ;contestacao) dá erro; /cont e ;cont juntos não dão.
    - test/pessoais.test.js: "ola" vira "/ola"; ";ola" fica igual; "@ola" é recusado com a mensagem que cita a lista.
 6. Documentação:
-   - na Trilha C deste PLANO.md, troque "Trigger no padrão /[a-z0-9]{2,30}" pela regra nova;
+   - na Trilha C deste MARCOS.md, troque "Trigger no padrão /[a-z0-9]{2,30}" pela regra nova;
    - em docs/INSTALACAO.md, na parte do atalho pessoal, explique os caracteres permitidos.
 
 Fora do escopo: trocar o "/" dos atalhos existentes; caractere inicial configurável; mudar as demais regras do validador.
@@ -500,7 +533,7 @@ Commit: "Marco 9: atalhos iniciados por caractere especial"
 **Por que:** com muitos snippets, uma lista plana de arquivos fica difícil de navegar. O Espanso já carrega subpastas de `match/` (P6), então o motor não muda: muda o que a sincronização copia e como a Biblioteca mostra.
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 9 a 12: decisões já tomadas") e o docs/ESPANSO-NOTAS.md (principalmente P6 e P7). Execute o MARCO 10.
+Leia o CLAUDE.md, o docs/MARCOS.md (inclusive "Marcos 9 a 12: decisões já tomadas") e o docs/ESPANSO-NOTAS.md (principalmente P6 e P7). Execute o MARCO 10.
 
 Objetivo: a pasta compartilhada pode ter subpastas (ex.: Medicamentos/contestacao.yml, Medicamentos/Recursos/agravo.yml). A sincronização reproduz a árvore em match/oficial/ e a Biblioteca mostra os snippets em pastas que abrem e fecham.
 
@@ -532,7 +565,7 @@ Entregas:
    - teclado: setas para cima e para baixo percorrem os itens visíveis; seta para a direita abre a pasta; seta para a esquerda fecha ou volta para a pasta de cima; Enter num snippet copia o texto, como hoje; Enter numa pasta abre ou fecha.
    - os detalhes mostram "Pasta: Medicamentos › contestacao".
 7. Documentação:
-   - na Trilha C deste PLANO.md, o destino passa a ser <pasta-fonte>/<pasta>/<categoria>.yml (até 3 níveis);
+   - na Trilha C deste MARCOS.md, o destino passa a ser <pasta-fonte>/<pasta>/<categoria>.yml (até 3 níveis);
    - em docs/INSTALACAO.md, uma seção curta "Para quem administra a pasta compartilhada": subpastas, limite de 3 níveis e o que é ignorado.
 8. Testes em test/sincronizacao.test.js, com pastas temporárias:
    - árvore com raiz e 2 níveis aplicada igual;
@@ -563,7 +596,7 @@ Commit: "Marco 10: pastas nos snippets oficiais"
 **Por que:** hoje Biblioteca e Configurações são duas janelas separadas. Juntas, ficam num só lugar, que se recolhe num ícone pequeno sempre à mão. O Marco 12 usa esse ícone.
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 9 a 12: decisões já tomadas") e o docs/ESPANSO-NOTAS.md. Execute o MARCO 11.
+Leia o CLAUDE.md, o docs/MARCOS.md (inclusive "Marcos 9 a 12: decisões já tomadas") e o docs/ESPANSO-NOTAS.md. Execute o MARCO 11.
 
 Objetivo: substituir as janelas Biblioteca e Configurações por uma janela principal com menu lateral. Ao ser minimizada, ela vira um ícone pequeno, flutuante, sempre visível e arrastável, que reabre a janela com um clique.
 
@@ -636,7 +669,7 @@ Commit: "Marco 11: janela única com menu lateral e ícone flutuante"
 **Risco:** a volta do foco e o Ctrl+V simulado são comportamento do Windows e precisam de verificação prática. Por isso o marco começa com uma verificação e para se ela falhar.
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 9 a 12: decisões já tomadas") e o docs/ESPANSO-NOTAS.md (principalmente P7, sobre teclas sintéticas). Execute o MARCO 12.
+Leia o CLAUDE.md, o docs/MARCOS.md (inclusive "Marcos 9 a 12: decisões já tomadas") e o docs/ESPANSO-NOTAS.md (principalmente P7, sobre teclas sintéticas). Execute o MARCO 12.
 
 Objetivo: na Biblioteca, um botão "Inserir" que coloca o texto de um snippet de texto simples na caixa de texto em que a pessoa estava antes de abrir a janela.
 
@@ -725,7 +758,7 @@ Commit: "Marco 12: inserir snippet de texto na caixa de texto ativa"
 ## Marco 13: botão "Analisar" e atualização pelo GitHub Releases
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 13 e 18: decisões já tomadas") e o src/main/atualizacao.js inteiro. Execute o MARCO 13.
+Leia o CLAUDE.md, o docs/MARCOS.md (inclusive "Marcos 13 e 18: decisões já tomadas") e o src/main/atualizacao.js inteiro. Execute o MARCO 13.
 
 Objetivo: as Configurações ganham a seção "Atualizações". O botão "Analisar" consulta o último Release do GitHub (repositório público akauanmb/TextCDSP), diz se há versão nova e, se houver, o botão "Instalar" baixa o instalador, confere o sha256 e o executa, reaproveitando o fluxo do Marco 7. Nenhuma dependência nova: use o net.fetch do Electron.
 
@@ -845,7 +878,7 @@ Commit: "Marco 13: botão Analisar e atualização pelo GitHub Releases"
 ## Marco 14: formatação no Espanso real (só verificação)
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 14 a 17: decisões já tomadas") e o docs/ESPANSO-NOTAS.md inteiro (principalmente o roteiro de teste manual do fim e a P12). Execute o MARCO 14.
+Leia o CLAUDE.md, o docs/MARCOS.md (inclusive "Marcos 14 a 17: decisões já tomadas") e o docs/ESPANSO-NOTAS.md inteiro (principalmente o roteiro de teste manual do fim e a P12). Execute o MARCO 14.
 
 Objetivo: descobrir, no Espanso real e no Google Docs, o que acontece com cada tipo de formatação em um match `html:`. Este marco NÃO altera o código do app.
 
@@ -884,7 +917,7 @@ Commit: "Marco 14: formatação no Espanso verificada (P13)"
 ## Marco 15: formatação segura no validador, na Biblioteca e no Inserir
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 14 a 17: decisões já tomadas") e a P13 do docs/ESPANSO-NOTAS.md. Execute o MARCO 15. O Marco 14 precisa estar concluído; respeite o que a P13 concluiu.
+Leia o CLAUDE.md, o docs/MARCOS.md (inclusive "Marcos 14 a 17: decisões já tomadas") e a P13 do docs/ESPANSO-NOTAS.md. Execute o MARCO 15. O Marco 14 precisa estar concluído; respeite o que a P13 concluiu.
 
 Objetivo: uma lista única do que é permitido em snippets formatados, aplicada pelo validador. A Biblioteca passa a mostrar a prévia formatada, e o "Inserir" aceita snippets formatados sem campos.
 
@@ -924,7 +957,7 @@ Entregas:
    - validador: html-nao-permitido com <script>, <img>, style="position:absolute" e font-family fora da lista; html válido com cor, grifo, fonte e tamanho passa;
    - inserir: formatado sem variáveis pode ser inserido, com variáveis não pode; com html, escreverFormatado é chamado;
    - test/principal.test.js: nenhum arquivo de src/renderer usa innerHTML, outerHTML, insertAdjacentHTML ou document.write; a CSP continua sem 'unsafe-inline'.
-6. Documentação: CLAUDE.md, seção Snippets: "formatados usam `html:` só com a lista de src/shared/formatacao.js". Na Trilha C deste PLANO.md, troque a linha sobre html pela mesma regra.
+6. Documentação: CLAUDE.md, seção Snippets: "formatados usam `html:` só com a lista de src/shared/formatacao.js". Na Trilha C deste MARCOS.md, troque a linha sobre html pela mesma regra.
 
 Fora do escopo: editor de formatação (Marco 16); atalhos pessoais formatados (Marco 16); editar oficiais (Marco 17); converter os oficiais existentes.
 
@@ -944,7 +977,7 @@ Commit: "Marco 15: formatação segura (validador, prévia e Inserir)"
 ## Marco 16: editor de formatação e atalhos pessoais formatados
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 14 a 17: decisões já tomadas"), src/shared/formatacao.js, src/shared/pessoais.js e src/renderer/principal/biblioteca.js. Execute o MARCO 16. O Marco 15 precisa estar concluído.
+Leia o CLAUDE.md, o docs/MARCOS.md (inclusive "Marcos 14 a 17: decisões já tomadas"), src/shared/formatacao.js, src/shared/pessoais.js e src/renderer/principal/biblioteca.js. Execute o MARCO 16. O Marco 15 precisa estar concluído.
 
 Objetivo: um editor de texto formatado, reutilizável e sem framework, usado no formulário de atalhos pessoais da Biblioteca. O Marco 17 usa o mesmo editor para os oficiais.
 
@@ -990,7 +1023,7 @@ Commit: "Marco 16: editor de formatação e atalhos pessoais formatados"
 ## Marco 17: ajustes locais nos snippets oficiais (editar e remover)
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 14 a 17: decisões já tomadas", principalmente a decisão 8), a P12 e a P13 do docs/ESPANSO-NOTAS.md, src/shared/pessoais.js, src/main/sincronizacao.js inteiro e src/main/biblioteca.js. Execute o MARCO 17. O Marco 16 precisa estar concluído.
+Leia o CLAUDE.md, o docs/MARCOS.md (inclusive "Marcos 14 a 17: decisões já tomadas", principalmente a decisão 8), a P12 e a P13 do docs/ESPANSO-NOTAS.md, src/shared/pessoais.js, src/main/sincronizacao.js inteiro e src/main/biblioteca.js. Execute o MARCO 17. O Marco 16 precisa estar concluído.
 
 Objetivo: qualquer pessoa edita (nome, atalho, texto e formatação) e remove snippets oficiais pela Biblioteca. A mudança vale SÓ NESTE COMPUTADOR: fica em %APPDATA%\TextCDSP\ajustes-oficiais.json, não vai para as outras pessoas, e nenhuma atualização (dos oficiais ou do programa) a apaga nem a sobrescreve. Não existe "modo administrador" nem pasta de trabalho: quem quer mudar o oficial de todos continua usando o conversor e um instalador novo (Trilha C e Marco 18).
 
@@ -1056,7 +1089,7 @@ Commit: "Marco 17: ajustes locais nos snippets oficiais (editar e remover)"
 ## Marco 18: primeira publicação no GitHub e teste de ponta a ponta
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md (inclusive "Marcos 13 e 18: decisões já tomadas") e o scripts/publicar.js. Execute o MARCO 18. Os Marcos 13 a 17 precisam estar concluídos.
+Leia o CLAUDE.md, o docs/MARCOS.md (inclusive "Marcos 13 e 18: decisões já tomadas") e o scripts/publicar.js. Execute o MARCO 18. Os Marcos 13 a 17 precisam estar concluídos.
 
 Objetivo: documentar e testar o roteiro de publicação de uma versão nova pelo GitHub Releases, e publicar a 0.2.0, a primeira versão com o botão Analisar.
 
@@ -1116,7 +1149,7 @@ Commit: "Marco 18: publicação pelo GitHub Releases"
 ## Marco 19: favoritos
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md ("Marcos 19 e 20: decisões já tomadas"), src/shared/arvore.js, src/main/biblioteca.js, src/main/ajustes.js e src/renderer/principal/biblioteca.js. Execute o MARCO 19.
+Leia o CLAUDE.md, o docs/MARCOS.md ("Marcos 19 e 20: decisões já tomadas"), src/shared/arvore.js, src/main/biblioteca.js, src/main/ajustes.js e src/renderer/principal/biblioteca.js. Execute o MARCO 19.
 
 Objetivo: a pessoa marca snippets como favoritos; eles aparecem numa pasta "Favoritos", no topo da Biblioteca, e continuam na pasta de origem.
 
@@ -1145,7 +1178,7 @@ Commit: "Marco 19: favoritos"
 ## Marco 20: painel rápido (entre o ícone e a janela completa)
 
 ````text
-Leia o CLAUDE.md, o docs/PLANO.md ("Marcos 19 e 20: decisões já tomadas"), docs/WINDOWS-NOTAS.md (W1), src/main/iconeFlutuante.js, src/main/inserir.js e src/shared/posicaoIcone.js. Execute o MARCO 20. O Marco 19 precisa estar concluído.
+Leia o CLAUDE.md, o docs/MARCOS.md ("Marcos 19 e 20: decisões já tomadas"), docs/WINDOWS-NOTAS.md (W1), src/main/iconeFlutuante.js, src/main/inserir.js e src/shared/posicaoIcone.js. Execute o MARCO 20. O Marco 19 precisa estar concluído.
 
 Objetivo: um clique no ícone abre um painel pequeno, preso ao ícone, com os favoritos (recolhidos, expansíveis) e uma busca, para inserir ou copiar um snippet sem abrir a janela completa.
 
@@ -1171,6 +1204,54 @@ Critérios de aceite:
 
 Commit: "Marco 20: painel rápido"
 ````
+
+---
+
+## Marco 21: Inserir com campos e escolhas
+
+**Feito em 03/12/2026, entra na versão 0.2.3.** Antes, o Inserir só aceitava atalhos sem variável: os 31 oficiais com campos ou escolhas (de 257) tinham o botão desabilitado.
+
+**Decisões:**
+1. O próprio TextCDSP pergunta os campos e monta o texto; não pede ao Espanso que expanda o atalho. O Espanso ignora teclas sintéticas (P7) e não há comando registrado no ESPANSO-NOTAS.md para expandir um atalho por fora.
+2. O texto final é o mesmo que o Espanso daria: o valor de um campo entra escapado num `html:` (P13) e cru num `replace:`; o texto de uma escolha entra cru (P14); num `html:`, a quebra de linha de um campo de várias linhas (ou da área de transferência) vira `<br>`, e o resultado inteiro passa por `limparHtml` (só a lista de `formatacao.js` chega ao documento). O `<br>` é uma escolha do TextCDSP: o que o Espanso faz nesse caso continua NÃO VERIFICADO (ESPANSO-NOTAS, P14), e num html uma quebra comum viraria espaço. No teste manual, compare também esse caso.
+3. Cada escolha começa na primeira opção ("Não incluir", nos oficiais); cada campo, no valor padrão (`default`).
+4. No painel rápido, o Inserir de um atalho com campos abre a janela completa já no formulário (o painel é pequeno: há atalho com 10 escolhas).
+5. O TextCDSP preenche formulário (campos de texto, texto longo e lista), escolha, data e área de transferência, declarados no próprio atalho. `echo`, `random`, variáveis globais e valores que citam outra variável continuam sem Inserir (nenhum oficial usa hoje).
+
+**O que foi feito:**
+- `src/shared/validador.js`: cada snippet ganha `preenchimento` (`possivel`, os campos com rótulo, tipo, padrão e opções, e as variáveis de área de transferência). O rótulo de um campo é o texto antes de `[[campo]]` no layout; o de uma escolha "Não incluir: X / Incluir: X" é X.
+- `src/shared/preenchimento.js` (novo): `camposParaAJanela` (sem os textos das opções: a escolha volta pela posição), `validarRespostas` e `montarTextoPreenchido`.
+- `src/shared/inserir.js`: `podeInserir` aceita os atalhos preenchíveis; markdown continua de fora.
+- `src/main/biblioteca.js`: `prepararCampos`; `prepararInsercao` e `prepararCopia` aceitam `respostas` e leem a área de transferência **antes** de pôr o texto nela.
+- Canais novos: `biblioteca:campos` (janela), `janela:preencher` (do processo principal para a janela) e `rapido:preencher` (painel).
+- Janela: formulário "Preencher e inserir" no lugar dos detalhes, com Inserir (Ctrl+Enter), Copiar texto e Cancelar (Esc). Montado elemento a elemento.
+- Testes: `test/preenchimento.test.js` e os de `biblioteca`, `inserir`, `painelRapido`, `painelRapidoJanela` e `principal` atualizados. Conferido nos 31 oficiais: todos montam, sem perder texto no `limparHtml`.
+
+**Critérios de aceite (teste manual, pendente):** no Google Docs, no Word e no Bloco de Notas, com `!9pforasus` (formulário com texto longo), um atalho de Fora do Fluxo – Medicamentos (escolhas formatadas) e `\ms` (área de transferência): inserir pelo TextCDSP dá o mesmo resultado que digitar o atalho e preencher o formulário do Espanso com as mesmas respostas. Pelo painel rápido, o Inserir abre a janela no formulário e o texto entra no documento em que o cursor estava.
+
+---
+
+## Marco 22: ordem manual das pastas e dos atalhos
+
+**Feito em 03/12/2026, entra na versão 0.2.3.** Antes, a Biblioteca era sempre alfabética (pastas antes dos arquivos); só os Favoritos tinham a ordem em que foram marcados.
+
+**Decisões (do usuário, 03/12/2026):**
+1. A ordem é **só deste computador**, como os favoritos e os ajustes: fica em `%APPDATA%\TextCDSP\ordem.json` (e `.bak`), nunca muda os arquivos do Espanso, não vai para o GitHub nem para outras pessoas, e as atualizações não a apagam.
+2. Um item novo (de uma atualização) numa pasta já reordenada entra **no fim**, em ordem alfabética entre os novos.
+3. **Mudar de pasta arrastando fica de fora:** só se arrasta entre vizinhos (a mesma pasta ou o mesmo arquivo).
+4. A pasta Favoritos fica sempre no topo; dentro dela, arrastar muda a ordem do `favoritos.json`.
+
+**O que foi feito:**
+- `src/shared/ordem.js` (novo): o formato `{ versao: 1, ordem: { "<chave da pasta>": ["<chave do filho>", ...] } }`, `mesmosFilhos`, `definirOrdemDaPasta` e `renomearNaOrdem`. Chaves que não mudam: `:raiz`, `pasta:<caminho>`, `arquivo:<categoria>` e `snippet:<arquivo>::<atalho original>` (a mesma dos favoritos).
+- `src/shared/arvore.js`: `montarArvore(snippets, favoritos, ordem)` aplica a ordem guardada depois da alfabética (`aplicarOrdem`, `chaveDeOrdem`, `CHAVE_RAIZ`). Uma chave que não existe mais fica guardada e volta a valer se o item voltar.
+- `src/main/ordem.js` (novo): leitura e gravação atômica com `.bak`, uma por vez. Arquivo danificado vale como ordem alfabética, aparece no rodapé da Biblioteca e nunca é apagado nem sobrescrito.
+- `src/main/biblioteca.js`: a lista traz `ordem` e `erroOrdem`; `moverNaOrdem` confere que a página mandou exatamente os filhos de agora (nada some, nada entra, nada muda de pasta); `restaurarOrdem`; um atalho pessoal renomeado continua no mesmo lugar.
+- Canais novos: `ordem:mover` e `ordem:restaurar` (só da janela).
+- Janela: alça ⠿ à esquerda de cada linha (arrastar e soltar do próprio navegador, sem dependência nova; o arraste só começa pela alça), uma linha azul onde o item vai cair, **Alt+↑** e **Alt+↓**. Na busca, a alça some.
+- Configurações: cartão "Ordem da Biblioteca", com "Voltar à ordem alfabética" (pede confirmação; os favoritos não mudam).
+- Testes: `test/ordem.test.js`.
+
+**Critérios de aceite (teste manual, pendente):** arrastar uma pasta, um arquivo, um atalho dentro de um arquivo, um favorito e um atalho pessoal; fechar e abrir o programa e a ordem continua; Alt+↑ e Alt+↓ fazem o mesmo; "Voltar à ordem alfabética" desfaz tudo; o painel rápido mostra os favoritos na ordem nova.
 
 ---
 

@@ -4,8 +4,8 @@
 // Todo texto vindo de fora entra na página por textContent (nunca como HTML).
 //
 // Teclado: as setas andam pela lista (os resultados da busca; sem busca, os favoritos abertos), Enter insere no programa
-// em que a pessoa estava (ou copia, se o atalho tiver campos). O Esc não fecha nem recolhe o painel (docs/PLANO.md,
-// decisão 7): fica com o comportamento normal do campo de busca.
+// em que a pessoa estava (com campos, abre a janela completa no formulário; com um recurso que o TextCDSP não preenche,
+// copia). O Esc não fecha nem recolhe o painel (docs/MARCOS.md, decisão 7): fica com o comportamento normal da busca.
 
 (function () {
   const api = window.textcdspRapido;
@@ -63,15 +63,26 @@
     el('div', { classe: 'item-texto' },
       el('div', { classe: 'item-topo' },
         el('span', { classe: 'item-trigger', texto: item.trigger }),
-        item.favorito ? el('span', { classe: 'item-favorito', 'aria-label': 'Favorito', texto: '★' }) : null,
         el('span', { classe: 'item-nome', texto: item.label })),
       el('div', { classe: 'item-comeco', texto: item.comeco })),
     el('div', { classe: 'item-acoes' },
+      // Favoritar: só a estrela. Vazia (☆) quando não é favorito; amarela (★) quando é.
+      el('button', {
+        type: 'button',
+        classe: `estrela${item.favorito ? ' favorito' : ''}`,
+        'aria-pressed': item.favorito ? 'true' : 'false',
+        'aria-label': item.favorito ? `Tirar ${item.trigger} dos favoritos` : `Favoritar ${item.trigger}`,
+        title: item.favorito ? 'Tirar dos favoritos' : 'Favoritar',
+        aoClicar: (e) => {
+          e.stopPropagation();
+          favoritar(item);
+        },
+      }, item.favorito ? '★' : '☆'),
       el('button', {
         type: 'button',
         classe: 'principal',
         disabled: !item.podeInserir,
-        title: item.podeInserir ? 'Inserir no programa em que você estava' : MENSAGEM_NAO_INSERIVEL,
+        title: !item.podeInserir ? MENSAGEM_NAO_INSERIVEL : item.precisaPreencher ? 'Preencher os campos e inserir' : 'Inserir no programa em que você estava',
         aoClicar: (e) => {
           e.stopPropagation();
           inserir(item);
@@ -99,7 +110,7 @@
     $('seta-favoritos').textContent = favoritosExpandidos ? '▾' : '▸';
     $('total-favoritos').textContent = String(favoritos.length);
     $('favoritos').hidden = !favoritosExpandidos;
-    desenharLista($('favoritos'), favoritos, 'Nenhum favorito. Na janela completa, abra um atalho e clique em Favoritar.');
+    desenharLista($('favoritos'), favoritos, 'Nenhum favorito. Busque um atalho e clique na estrela (☆) dele.');
     const texto = $('busca').value.trim();
     desenharLista($('resultados'), resultados(), texto ? 'Nenhum snippet encontrado.' : '');
   }
@@ -112,6 +123,11 @@
     if (ocupado) return;
     if (!item.podeInserir) {
       await copiar(item);
+      return;
+    }
+    // Atalho com campos (Marco 21): o formulário fica na janela completa, que abre nele.
+    if (item.precisaPreencher) {
+      api.preencher({ id: item.id }).catch(() => mensagem('Não foi possível abrir o formulário. Abra o TextCDSP completo.', 'erro'));
       return;
     }
     ocupado = true;
@@ -133,7 +149,7 @@
     ocupado = true;
     try {
       const r = await api.copiar({ id: item.id });
-      if (r && r.ok) mensagem(`Copiado: cole com Ctrl+V.${item.podeInserir ? '' : ' (Este atalho tem campos: preencha depois de colar.)'}`, 'ok');
+      if (r && r.ok) mensagem(`Copiado: cole com Ctrl+V.${item.precisaPreencher || !item.podeInserir ? ' (Este atalho tem campos: preencha depois de colar, ou use Inserir.)' : ''}`, 'ok');
       else mensagem((r && r.mensagem) || 'Não foi possível copiar. Tente de novo.', 'erro');
     } catch {
       mensagem('Não foi possível copiar. Tente de novo.', 'erro');
@@ -142,7 +158,23 @@
     }
   }
 
-  // Enter: insere o marcado (ou copia, se ele tiver campos).
+  // A estrela: favorita ou desfavorita e relê a lista (o item entra ou sai de "Favoritos").
+  async function favoritar(item) {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      const r = await api.favoritar({ id: item.id });
+      if (r && r.ok) mensagem(r.favorito ? `${item.trigger} adicionado aos favoritos.` : `${item.trigger} removido dos favoritos.`, 'ok');
+      else mensagem((r && r.mensagem) || 'Não foi possível mudar os favoritos. Tente de novo.', 'erro');
+    } catch {
+      mensagem('Não foi possível mudar os favoritos. Tente de novo.', 'erro');
+    } finally {
+      ocupado = false;
+    }
+    await carregar();
+  }
+
+  // Enter: insere o marcado (com campos, abre o formulário na janela completa; sem Inserir possível, copia).
   function agirNoMarcado() {
     const item = listaAtiva().find((i) => i.id === selecionadoId);
     if (item) inserir(item);

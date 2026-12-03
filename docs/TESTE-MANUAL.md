@@ -41,4 +41,4 @@ Segundo a documentação do Espanso, `Alt + Espaço` abre uma busca com todos os
 
 ## 5. Compartilhar com a equipe
 
-Não use o recurso `imports` do Espanso apontando para a pasta compartilhada. A distribuição para o setor é feita pelo aplicativo TextCDSP, que copia os snippets oficiais da pasta compartilhada só depois de validá-los (Marco 4 do `docs/PLANO.md`).
+Não use o recurso `imports` do Espanso apontando para a pasta compartilhada. A distribuição para o setor é feita pelo aplicativo TextCDSP, que copia os snippets oficiais da pasta compartilhada só depois de validá-los (Marco 4 do `docs/MARCOS.md`).

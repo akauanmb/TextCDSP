@@ -6,7 +6,7 @@
 (function () {
   const { api, $, el, irParaSecao, secaoAtiva } = window.CDSPComum;
   const { filtrarSnippets } = window.CDSPBusca;
-  const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, caminhoDoSnippet, NOME_FAVORITOS, SEPARADOR } = window.CDSPArvore;
+  const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, chaveDeOrdem, caminhoDoSnippet, NOME_FAVORITOS, SEPARADOR, CHAVE_RAIZ } = window.CDSPArvore;
   const { podeInserir, MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { criarEditor } = window.CDSPEditor;
   const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, PROPRIEDADES_PARAGRAFO, normalizarCor, normalizarAlinhamento, normalizarFonte, normalizarTamanho } = window.CDSPFormatacao;
@@ -78,6 +78,8 @@
   let selecionadoId = null; // id do snippet marcado; null quando o cursor está numa pasta ou arquivo
   // origem: "pessoal" (padrão) ou "oficial" (ajuste local, Marco 17: id do snippet e o retrato inicial, para saber se nada mudou)
   let formulario = null; // { modo: "criar"|"editar", origem, id, triggerOriginal, valores, inicial, erros, arquivoInvalido }
+  // Marco 21: o formulário de preenchimento do Inserir. valores: { chave: texto } e { chave: posição da opção }.
+  let preenchendo = null; // { id, trigger, label, campos, valores }
   let confirmandoExclusao = false;
   let mensagem = { texto: '', tipo: '' };
 
@@ -109,25 +111,53 @@
   // Na busca (lista plana), cada resultado mostra também o caminho: "Medicamentos › contestacao".
   function criarItem(linha) {
     const { no, chave, nivel, aberto } = linha;
+    const arrastavel = podeArrastar(linha);
     const comum = {
       role: 'treeitem',
       'aria-level': String(nivel + 1),
       'aria-selected': chave === cursor ? 'true' : 'false',
       'data-chave': chave,
+      draggable: arrastavel ? 'true' : false,
       aoClicar: () => cliqueNaLinha(chave),
     };
+    // A alça da ordem manual (Marco 22): segurar e arrastar. Pelo teclado, Alt+↑ e Alt+↓.
+    const alca = arrastavel
+      ? el('span', { classe: 'alca', 'aria-hidden': 'true', title: 'Segure e arraste para mudar a ordem (ou Alt+↑ e Alt+↓)', texto: '⠿', aoClicar: (e) => e.stopPropagation() })
+      : null;
     if (no.tipo === 'snippet') {
       const s = no.snippet;
-      return el('li', { ...comum, classe: `n${nivel}` },
-        el('span', { classe: 'item-trigger' }, s.trigger,
-          s.favorito ? el('span', { classe: 'item-favorito', title: 'Favorito', 'aria-label': 'Favorito', texto: '★' }) : null),
-        el('span', { classe: 'item-nome', texto: s.label }),
-        modoBusca ? el('span', { classe: 'item-categoria', texto: caminhoDoSnippet(s) }) : null);
+      return el('li', { ...comum, classe: `item-snippet n${nivel}` },
+        alca,
+        el('div', { classe: 'item-texto' },
+          el('span', { classe: 'item-trigger', texto: s.trigger }),
+          el('span', { classe: 'item-nome', texto: s.label }),
+          modoBusca ? el('span', { classe: 'item-categoria', texto: caminhoDoSnippet(s) }) : null),
+        // Fora da ordem do Tab: pelo teclado, o Ctrl+D favorita o snippet marcado.
+        botaoEstrela(s, { tabindex: '-1' }));
     }
     return el('li', { ...comum, 'aria-expanded': aberto ? 'true' : 'false', classe: `no no-${no.tipo} n${nivel}` },
+      alca,
       el('span', { classe: 'seta', 'aria-hidden': 'true', texto: aberto ? '▾' : '▸' }),
       el('span', { classe: 'no-nome', texto: no.nome }),
       el('span', { classe: 'no-total', texto: String(no.total) }));
+  }
+
+  // Favoritar (Marco 19): só a estrela. Vazia (☆) quando não é favorito; amarela (★) quando é.
+  // O clique não marca a linha nem abre os detalhes: só favorita ou desfavorita.
+  function botaoEstrela(s, extras = {}) {
+    const acao = s.favorito ? `Tirar ${s.trigger} dos favoritos` : `Favoritar ${s.trigger}`;
+    return el('button', {
+      ...extras,
+      type: 'button',
+      classe: `estrela${s.favorito ? ' favorito' : ''}`,
+      'aria-pressed': s.favorito ? 'true' : 'false',
+      'aria-label': acao,
+      title: `${acao} (Ctrl+D)`,
+      aoClicar: (evento) => {
+        evento.stopPropagation();
+        alternarFavorito(s);
+      },
+    }, s.favorito ? '★' : '☆');
   }
 
   function renderLista() {
@@ -146,6 +176,7 @@
     const total = dados.snippets.length;
     const partes = [`${total} ${total === 1 ? 'snippet' : 'snippets'}`];
     if (dados.atualizadoEmTexto) partes.push(`atualizado em ${dados.atualizadoEmTexto}`);
+    if (dados.erroOrdem) partes.push(dados.erroOrdem);
     $('rodape').textContent = partes.join(', ');
   }
 
@@ -178,6 +209,9 @@
   function reconstruirLinhas() {
     const texto = $('busca').value;
     modoBusca = texto.trim() !== '';
+    // Na busca, a lista é plana: não há pastas para abrir ou fechar.
+    $('expandir-todos').disabled = modoBusca;
+    $('recolher-todos').disabled = modoBusca;
     if (modoBusca) {
       linhas = filtrarSnippets(dados.snippets, { texto }).map((s) => {
         const no = { tipo: 'snippet', nome: s.trigger, caminho: s.id, snippet: s };
@@ -193,6 +227,7 @@
   function marcarSnippet(id, chave) {
     if (id !== selecionadoId) {
       confirmandoExclusao = false;
+      preenchendo = null;
       definirMensagem('');
     }
     selecionadoId = id;
@@ -216,7 +251,8 @@
       cursor = null;
     }
     renderLista();
-    if (!formulario) renderPainel();
+    // Com um formulário aberto, a lista muda sem redesenhar o painel (não perde o que foi digitado nem o cursor).
+    if (!formulario && !preenchendo) renderPainel();
   }
 
   // A busca mudou. Ao esvaziá-la, a árvore volta com as pastas do snippet marcado abertas, para ele continuar à vista.
@@ -239,6 +275,7 @@
       cursor = chave;
     }
     formulario = null;
+    preenchendo = null;
     confirmandoExclusao = false;
     renderLista();
     renderPainel();
@@ -263,6 +300,124 @@
     if (formulario) renderLista();
     else irParaChave(chave);
   }
+
+  // "Expandir todos" e "Recolher todos": abre ou fecha todas as pastas e arquivos da árvore (inclusive Favoritos e
+  // Pessoal). Ao recolher, o cursor que estava dentro de uma pasta some da vista (o atalho continua marcado).
+  function chavesDasPastas(nos, acumulado = []) {
+    for (const no of nos) {
+      if (no.tipo === 'snippet') continue;
+      acumulado.push(chaveDe(no));
+      chavesDasPastas(no.filhos, acumulado);
+    }
+    return acumulado;
+  }
+
+  function expandirOuRecolherTodos(abrir) {
+    if (modoBusca) return;
+    if (abrir) for (const chave of chavesDasPastas(arvore)) abertos.add(chave);
+    else abertos.clear();
+    atualizarLista();
+  }
+
+  // ---------------------------------------------------------------------
+  // Ordem manual (Marco 22): arrastar pela alça, ou Alt+↑ e Alt+↓
+  // ---------------------------------------------------------------------
+
+  // Só entre vizinhos (a mesma pasta ou o mesmo arquivo). A pasta Favoritos fica sempre no topo; os favoritos dentro
+  // dela se arrastam. Na busca, a lista é plana e não há ordem para mudar.
+  function podeArrastar(linha) {
+    return Boolean(linha) && !modoBusca && !linha.no.favoritos;
+  }
+  const irmaos = (pai) => linhas.filter((l) => l.paiChave === pai && !l.no.favoritos);
+
+  // A página manda a pasta e TODOS os filhos na ordem nova; o processo principal confere e grava.
+  async function gravarOrdem(pai, nos) {
+    try {
+      const r = await api.moverOrdem({ pai: pai || CHAVE_RAIZ, filhos: nos.map(chaveDeOrdem) });
+      if (!r.ok) definirMensagem(r.mensagem || 'Não foi possível mudar a ordem.', 'erro');
+      await recarregar();
+    } catch {
+      definirMensagem('Não foi possível mudar a ordem. Tente de novo.', 'erro');
+    }
+  }
+
+  // Põe a linha `chave` antes (ou depois) da linha `alvo`, se as duas forem vizinhas.
+  function moverLinha(chave, alvo, depois) {
+    const origem = linhas.find((l) => l.chave === chave);
+    const destino = linhas.find((l) => l.chave === alvo);
+    if (!podeArrastar(origem) || !podeArrastar(destino) || origem.paiChave !== destino.paiChave || chave === alvo) return;
+    const antes = irmaos(origem.paiChave).map((l) => l.no);
+    const nova = antes.filter((n) => n !== origem.no);
+    nova.splice(nova.indexOf(destino.no) + (depois ? 1 : 0), 0, origem.no);
+    if (nova.every((n, i) => n === antes[i])) return;
+    gravarOrdem(origem.paiChave, nova);
+  }
+
+  function moverComTeclado(passo) {
+    const linha = linhaDoCursor();
+    if (!podeArrastar(linha)) return;
+    const lista = irmaos(linha.paiChave);
+    const vizinho = lista[lista.findIndex((l) => l.chave === linha.chave) + passo];
+    if (vizinho) moverLinha(linha.chave, vizinho.chave, passo > 0);
+  }
+
+  // Arrastar só começa pela alça: o resto da linha continua clicável como sempre.
+  let arrasteDaAlca = false;
+  let arrastando = null; // { chave, pai }
+  const linhaDoEvento = (evento) => {
+    const li = evento.target instanceof Element ? evento.target.closest('li[data-chave]') : null;
+    return li ? { li, linha: linhas.find((l) => l.chave === li.dataset.chave) } : null;
+  };
+  function limparMarcas() {
+    for (const li of $('lista').querySelectorAll('.soltar-antes, .soltar-depois, .arrastando')) li.classList.remove('soltar-antes', 'soltar-depois', 'arrastando');
+  }
+
+  $('lista').addEventListener('pointerdown', (e) => {
+    arrasteDaAlca = e.target instanceof Element && Boolean(e.target.closest('.alca'));
+  });
+  document.addEventListener('pointerup', () => {
+    arrasteDaAlca = false;
+  });
+  $('lista').addEventListener('dragstart', (e) => {
+    const achado = linhaDoEvento(e);
+    if (!arrasteDaAlca || !achado || !podeArrastar(achado.linha)) {
+      e.preventDefault();
+      return;
+    }
+    arrastando = { chave: achado.linha.chave, pai: achado.linha.paiChave };
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', achado.linha.no.nome);
+    achado.li.classList.add('arrastando');
+  });
+  $('lista').addEventListener('dragover', (e) => {
+    const achado = linhaDoEvento(e);
+    if (!arrastando || !achado || !achado.linha) return;
+    const { li, linha } = achado;
+    if (!podeArrastar(linha) || linha.paiChave !== arrastando.pai || linha.chave === arrastando.chave) return;
+    e.preventDefault(); // aqui pode soltar
+    e.dataTransfer.dropEffect = 'move';
+    const caixa = li.getBoundingClientRect();
+    const depois = e.clientY > caixa.top + caixa.height / 2;
+    if (!li.classList.contains(depois ? 'soltar-depois' : 'soltar-antes')) {
+      for (const outro of $('lista').querySelectorAll('.soltar-antes, .soltar-depois')) outro.classList.remove('soltar-antes', 'soltar-depois');
+      li.classList.add(depois ? 'soltar-depois' : 'soltar-antes');
+    }
+  });
+  $('lista').addEventListener('drop', (e) => {
+    const achado = linhaDoEvento(e);
+    if (!arrastando || !achado || !achado.linha) return;
+    e.preventDefault();
+    const depois = achado.li.classList.contains('soltar-depois');
+    const { chave } = arrastando;
+    arrastando = null;
+    limparMarcas();
+    moverLinha(chave, achado.linha.chave, depois);
+  });
+  $('lista').addEventListener('dragend', () => {
+    arrastando = null;
+    arrasteDaAlca = false;
+    limparMarcas();
+  });
 
   // Setas para cima e para baixo percorrem as linhas visíveis.
   function mover(passo) {
@@ -333,13 +488,6 @@
       }, 'Inserir'),
       el('button', { id: 'copiar-atalho', type: 'button', aoClicar: () => copiar('atalho') }, 'Copiar atalho'),
       el('button', { id: 'copiar-texto', type: 'button', aoClicar: () => copiar('texto') }, 'Copiar texto'),
-      el('button', {
-        id: 'favoritar',
-        type: 'button',
-        'aria-pressed': s.favorito ? 'true' : 'false',
-        title: 'Ctrl+D',
-        aoClicar: alternarFavoritoSelecionado,
-      }, s.favorito ? '★ Remover dos favoritos' : '☆ Favoritar'),
     ];
     if (ehPessoal && s.editavel) {
       acoes.push(
@@ -379,7 +527,9 @@
       : null;
 
     mostrarNoPainel(
-      el('p', { classe: 'trigger-grande', texto: s.trigger }),
+      el('div', { classe: 'titulo-snippet' },
+        el('p', { classe: 'trigger-grande', texto: s.trigger }),
+        botaoEstrela(s, { id: 'favoritar' })),
       el('h2', { texto: s.label }),
       el('div', { classe: 'etiquetas' },
         el('span', { classe: `etiqueta ${ehPessoal ? 'pessoal' : ''}`, texto: ehPessoal ? 'Pessoal' : s.ajustado === 'editado' ? 'Oficial (editado por você)' : 'Oficial' }),
@@ -405,13 +555,14 @@
     mostrarNoPainel(
       el('h2', { texto: no.nome }),
       el('p', { id: 'caminho-no', classe: 'caminho', texto: `${no.tipo === 'pasta' ? 'Pasta' : 'Arquivo'}: ${onde}` }),
-      no.favoritos ? el('p', { classe: 'dica', texto: 'Os seus favoritos, na ordem em que foram marcados. Cada um continua também na pasta de origem. Para tirar um, abra-o e clique em "Remover dos favoritos" (ou Ctrl+D).' }) : null,
+      no.favoritos ? el('p', { classe: 'dica', texto: 'Os seus favoritos, na ordem em que foram marcados. Cada um continua também na pasta de origem. Para tirar um, clique na estrela amarela ao lado dele (ou marque-o e aperte Ctrl+D).' }) : null,
       el('p', { classe: 'dica', texto: `${no.total} ${no.total === 1 ? 'snippet' : 'snippets'}. Enter, ou as setas para a direita e para a esquerda, abrem e fecham.` }),
     );
   }
 
   function renderPainel() {
     if (formulario) return renderFormulario();
+    if (preenchendo) return renderPreenchimento();
     const s = selecionado();
     const linha = !s ? linhaDoCursor() : null;
     if (linha && linha.no.tipo !== 'snippet') return renderResumoDoNo(linha.no);
@@ -439,6 +590,11 @@
       definirMensagem(MENSAGEM_NAO_INSERIVEL, 'erro');
       return;
     }
+    // Com campos (Marco 21): primeiro o formulário; o Inserir dele manda as respostas.
+    if (s.precisaPreencher) {
+      await abrirPreenchimento(s);
+      return;
+    }
     try {
       const r = await api.inserir({ id: s.id });
       if (!r.ok) {
@@ -451,8 +607,8 @@
   }
 
   // Favoritos (Marco 19): marca ou desmarca o snippet. Ele continua na pasta de origem; nada muda no Espanso.
-  async function alternarFavoritoSelecionado() {
-    const s = selecionado();
+  // Vale para a estrela da lista (qualquer snippet, marcado ou não), a dos detalhes e o Ctrl+D.
+  async function alternarFavorito(s) {
     if (!s) return;
     try {
       const r = await api.alternarFavorito({ id: s.id });
@@ -460,7 +616,7 @@
         definirMensagem(r.mensagem || 'Não foi possível mudar os favoritos.', 'erro');
         return;
       }
-      definirMensagem(r.favorito ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.', '');
+      definirMensagem(r.favorito ? `${s.trigger} adicionado aos favoritos.` : `${s.trigger} removido dos favoritos.`, '');
       await recarregar();
     } catch {
       definirMensagem('Não foi possível mudar os favoritos. Tente de novo.', 'erro');
@@ -481,6 +637,122 @@
     } catch {
       definirMensagem('Não foi possível copiar. Tente de novo.', 'erro');
     }
+  }
+
+  // ---------------------------------------------------------------------
+  // Preencher e inserir (Marco 21)
+  // ---------------------------------------------------------------------
+
+  // Pede os campos ao processo principal (os textos das opções ficam lá) e abre o formulário no lugar dos detalhes.
+  // Cada escolha começa na primeira opção ("Não incluir", nos oficiais); cada campo de texto, no valor padrão dele.
+  async function abrirPreenchimento(s) {
+    let r;
+    try {
+      r = await api.lerCampos({ id: s.id });
+    } catch {
+      r = { ok: false, mensagem: 'Não foi possível abrir o formulário. Tente de novo.' };
+    }
+    if (!r.ok) {
+      definirMensagem(r.mensagem || 'Não foi possível abrir o formulário.', 'erro');
+      await recarregar();
+      return;
+    }
+    const valores = {};
+    for (const c of r.campos) valores[c.chave] = c.tipo === 'escolha' || c.tipo === 'lista' ? 0 : c.padrao || '';
+    formulario = null;
+    confirmandoExclusao = false;
+    preenchendo = { id: s.id, trigger: r.trigger, label: r.label, campos: r.campos, valores };
+    definirMensagem('');
+    renderPainel();
+    const primeiro = document.querySelector('#preenchimento [data-chave]');
+    if (primeiro) primeiro.focus();
+  }
+
+  function controleDoCampo(c, id) {
+    const p = preenchendo;
+    if (c.tipo === 'escolha' || c.tipo === 'lista') {
+      const lista = el('select', { id, 'data-chave': c.chave },
+        c.opcoes.map((rotulo, i) => el('option', { value: String(i), texto: rotulo })));
+      lista.value = String(p.valores[c.chave]);
+      lista.addEventListener('change', () => { p.valores[c.chave] = Number(lista.value); });
+      return lista;
+    }
+    const caixa = c.tipo === 'texto-longo'
+      ? el('textarea', { id, 'data-chave': c.chave, rows: '5' })
+      : el('input', { id, 'data-chave': c.chave, type: 'text', autocomplete: 'off' });
+    caixa.value = p.valores[c.chave];
+    caixa.addEventListener('input', () => { p.valores[c.chave] = caixa.value; });
+    return caixa;
+  }
+
+  function renderPreenchimento() {
+    const p = preenchendo;
+    const escolhas = p.campos.filter((c) => c.tipo === 'escolha').length;
+    mostrarNoPainel(
+      el('p', { classe: 'trigger-grande', texto: p.trigger }),
+      el('h2', { texto: p.label }),
+      el('p', { classe: 'dica', texto: escolhas > 0
+        ? 'Preencha os campos e escolha as opções. O texto é inserido no programa em que você estava.'
+        : 'Preencha os campos. O texto é inserido no programa em que você estava.' }),
+      el('div', { id: 'preenchimento' },
+        p.campos.map((c, i) => campoDoFormulario(c.rotulo, `preencher-${i}`, controleDoCampo(c, `preencher-${i}`), null, null))),
+      el('div', { classe: 'acoes' },
+        el('button', { id: 'preencher-inserir', type: 'button', classe: 'principal', aoClicar: () => enviarPreenchimento('inserir') }, 'Inserir'),
+        el('button', { id: 'preencher-copiar', type: 'button', aoClicar: () => enviarPreenchimento('copiar') }, 'Copiar texto'),
+        el('button', { id: 'preencher-cancelar', type: 'button', aoClicar: cancelarPreenchimento }, 'Cancelar'),
+        el('span', { id: 'mensagem', classe: `mensagem ${mensagem.tipo}`, texto: mensagem.texto })),
+      el('p', { classe: 'dica', texto: 'Ctrl+Enter insere. Esc cancela.' }),
+    );
+  }
+
+  function cancelarPreenchimento() {
+    preenchendo = null;
+    definirMensagem('');
+    renderPainel();
+  }
+
+  // Manda só o id e as respostas: o texto é montado no processo principal, que confere as respostas de novo.
+  async function enviarPreenchimento(modo) {
+    const p = preenchendo;
+    if (!p) return;
+    const respostas = { ...p.valores };
+    try {
+      if (modo === 'copiar') {
+        const r = await api.copiar({ id: p.id, modo: 'texto', respostas });
+        if (r.ok) definirMensagem(r.comFormatacao ? 'Texto copiado, com formatação.' : 'Texto copiado.', '');
+        else definirMensagem(r.mensagem || 'Não foi possível copiar.', 'erro');
+        return;
+      }
+      const r = await api.inserir({ id: p.id, respostas });
+      if (!r.ok) {
+        definirMensagem(r.mensagem || 'Não foi possível inserir.', 'erro');
+        return;
+      }
+      // A janela minimiza para colar; ao voltar, ela mostra os detalhes do atalho.
+      if (preenchendo === p) {
+        preenchendo = null;
+        renderPainel();
+      }
+    } catch {
+      definirMensagem(modo === 'copiar' ? 'Não foi possível copiar. Tente de novo.' : 'Não foi possível inserir o texto. Tente "Copiar texto" e cole com Ctrl+V.', 'erro');
+    }
+  }
+
+  // O painel rápido pediu o formulário de um atalho (janela:preencher): marca o atalho na lista e abre o formulário.
+  async function preencherPedido(id) {
+    await cargaInicial;
+    const s = dados.snippets.find((x) => x.id === id);
+    if (!s) {
+      definirMensagem('Este snippet não existe mais. A lista foi atualizada.', 'erro');
+      return;
+    }
+    $('busca').value = '';
+    for (const chave of chavesDosAncestrais(arvore, id)) abertos.add(chave);
+    marcarSnippet(id);
+    formulario = null;
+    reconstruirLinhas();
+    renderLista();
+    await abrirPreenchimento(s);
   }
 
   async function abrirArquivo() {
@@ -711,7 +983,7 @@
   async function recarregar({ selecionarTrigger, origem = 'pessoal' } = {}) {
     const anterior = selecionado();
     dados = await api.listar();
-    arvore = montarArvore(dados.snippets, dados.favoritos || []);
+    arvore = montarArvore(dados.snippets, dados.favoritos || [], dados.ordem || {});
     if (selecionarTrigger) {
       const novo = dados.snippets.find((s) => s.origem === origem && s.trigger === selecionarTrigger);
       if (novo) {
@@ -755,6 +1027,7 @@
     if (evento.key === 'Escape') {
       evento.preventDefault();
       if (formulario) cancelarFormulario();
+      else if (preenchendo) cancelarPreenchimento();
       else if (confirmandoExclusao) {
         confirmandoExclusao = false;
         renderPainel();
@@ -762,11 +1035,24 @@
       return;
     }
 
+    // No formulário de preenchimento, Ctrl+Enter insere (também com o cursor num campo).
+    if (preenchendo && evento.key === 'Enter' && (evento.ctrlKey || evento.metaKey)) {
+      evento.preventDefault();
+      enviarPreenchimento('inserir');
+      return;
+    }
+
     // Dentro do formulário e de outros campos, as teclas são do campo.
     const emCampo = (tag === 'INPUT' && alvo.id !== 'busca') || tag === 'TEXTAREA' || tag === 'SELECT';
     if (formulario || emCampo) return;
+    // Com o formulário de preenchimento aberto, o Enter de um botão é do botão.
+    if (preenchendo && tag === 'BUTTON') return;
 
-    if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+    if ((evento.key === 'ArrowDown' || evento.key === 'ArrowUp') && evento.altKey) {
+      // Alt+↑ e Alt+↓: sobe ou desce o item marcado entre os vizinhos (ordem manual, Marco 22).
+      evento.preventDefault();
+      moverComTeclado(evento.key === 'ArrowDown' ? 1 : -1);
+    } else if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
       evento.preventDefault();
       mover(evento.key === 'ArrowDown' ? 1 : -1);
     } else if ((evento.key === 'ArrowRight' || evento.key === 'ArrowLeft') && !modoBusca) {
@@ -776,7 +1062,7 @@
     } else if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'd') {
       // Ctrl+D favorita ou desfavorita o snippet marcado (Marco 19).
       evento.preventDefault();
-      if (selecionado()) alternarFavoritoSelecionado();
+      if (selecionado()) alternarFavorito(selecionado());
     } else if (evento.key === 'Enter' && (evento.ctrlKey || evento.metaKey)) {
       // Ctrl+Enter insere o snippet marcado; o Enter sozinho continua copiando o texto.
       evento.preventDefault();
@@ -793,13 +1079,19 @@
 
   $('busca').addEventListener('input', aoMudarBusca);
   $('novo').addEventListener('click', abrirNovo);
+  $('expandir-todos').addEventListener('click', () => expandirOuRecolherTodos(true));
+  $('recolher-todos').addEventListener('click', () => expandirOuRecolherTodos(false));
   $('faixa-arquivo-abrir').addEventListener('click', abrirArquivo);
   $('faixa-simbolos-corrigir').addEventListener('click', () => corrigirSimbolos());
   api.aoMudar(() => {
     recarregar().catch(() => {});
   });
 
-  recarregar()
+  api.aoPreencher((id) => {
+    preencherPedido(id).catch(() => definirMensagem('Não foi possível abrir o formulário. Tente de novo.', 'erro'));
+  });
+
+  const cargaInicial = recarregar()
     .then(() => $('busca').focus())
     .catch(() => {
       mostrarNoPainel(el('p', { classe: 'vazio-painel', texto: 'Não foi possível carregar a lista de snippets.' }));

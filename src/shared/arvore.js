@@ -26,6 +26,8 @@
   // (":favoritos/<id>"), para a seleção e as setas não confundirem as duas aparições.
   const NOME_FAVORITOS = 'Favoritos';
   const CAMINHO_FAVORITOS = ':favoritos';
+  // Ordem manual (Marco 22, src/shared/ordem.js): a chave da raiz, para a ordem das pastas do primeiro nível.
+  const CHAVE_RAIZ = ':raiz';
 
   const comparar = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const ultimoNome = (caminho) => caminho.slice(caminho.lastIndexOf('/') + 1);
@@ -39,27 +41,56 @@
   /** Identifica um nó entre os outros: pasta e arquivo podem ter o mesmo caminho ("Medicamentos"). */
   const chaveDe = (no) => `${no.tipo}:${no.caminho}`;
 
+  /**
+   * A chave de um item na ordem manual (Marco 22). Pasta e arquivo: a mesma de chaveDe. Atalho: o arquivo e o atalho
+   * ORIGINAL (o do oficial, mesmo que a pessoa o tenha trocado), como nos favoritos; o id muda quando a lista muda.
+   */
+  function chaveDeOrdem(no) {
+    if (no.tipo !== 'snippet') return chaveDe(no);
+    const s = no.snippet;
+    const trigger = s.origem === 'pessoal' ? s.trigger : s.triggerOriginal || s.trigger;
+    return `snippet:${s.arquivo}::${trigger}`;
+  }
+
+  /**
+   * Aplica a ordem guardada de uma pasta: os itens guardados primeiro, na ordem guardada; os outros (um atalho novo de
+   * uma atualização, por exemplo) depois, na ordem em que já estavam (a alfabética). Altera a lista recebida.
+   */
+  function aplicarOrdem(filhos, chaves) {
+    if (!Array.isArray(chaves) || chaves.length === 0) return filhos;
+    const posicao = new Map(chaves.map((c, i) => [c, i]));
+    const original = new Map(filhos.map((f, i) => [f, i]));
+    const lugar = (f) => (posicao.has(chaveDeOrdem(f)) ? posicao.get(chaveDeOrdem(f)) : Infinity);
+    filhos.sort((a, b) => lugar(a) - lugar(b) || original.get(a) - original.get(b));
+    return filhos;
+  }
+
   function folha(snippet) {
     return { tipo: 'snippet', nome: snippet.trigger, caminho: snippet.id, snippet, filhos: [], total: 1 };
   }
 
-  // Pastas antes dos arquivos, cada grupo em ordem pt-BR; atalhos em ordem de atalho. Calcula os totais.
-  function ordenarEContar(no) {
+  // Pastas antes dos arquivos, cada grupo em ordem pt-BR; atalhos em ordem de atalho. Depois, a ordem manual da pasta,
+  // se houver (Marco 22). Calcula os totais.
+  function ordenarEContar(no, ordem, chave) {
     if (no.tipo === 'snippet') return no.total;
     no.filhos.sort((a, b) => {
       const peso = (n) => (n.tipo === 'pasta' ? 0 : n.tipo === 'arquivo' ? 1 : 2);
       return peso(a) - peso(b) || comparar(a.nome, b.nome) || comparar(a.caminho, b.caminho);
     });
-    no.total = no.filhos.reduce((soma, filho) => soma + ordenarEContar(filho), 0);
+    if (chave) aplicarOrdem(no.filhos, ordem[chave]);
+    no.total = no.filhos.reduce((soma, filho) => soma + ordenarEContar(filho, ordem, chaveDe(filho)), 0);
     return no.total;
   }
 
   /**
    * @param {object[]} snippets
    * @param {string[]} [idsFavoritos]  ids dos favoritos, na ordem em que foram favoritados
-   * @returns {object[]} nós do primeiro nível: "Favoritos" (se houver), pastas, arquivos da raiz e "Pessoal" por último
+   * @param {Object<string, string[]>} [ordem]  a ordem manual (Marco 22): chave da pasta → chaves dos filhos
+   * @returns {object[]} nós do primeiro nível: "Favoritos" (se houver, sempre no topo), pastas, arquivos da raiz e
+   *   "Pessoal" (por último, se a ordem manual não disser outra coisa)
    */
-  function montarArvore(snippets, idsFavoritos = []) {
+  function montarArvore(snippets, idsFavoritos = [], ordem = {}) {
+    const ordemValida = ordem && typeof ordem === 'object' ? ordem : {};
     const topo = { filhos: [] };
     const pastas = new Map(); // caminho da pasta -> nó
     const arquivos = new Map(); // categoria -> nó
@@ -89,13 +120,14 @@
       arquivo.filhos.push(folha(s));
     }
 
-    ordenarEContar(topo);
+    ordenarEContar(topo, ordemValida, null);
     const nos = topo.filhos;
     if (pessoais.length > 0) {
       const pessoal = { tipo: 'pasta', nome: NOME_PESSOAL, caminho: CAMINHO_PESSOAL, pessoal: true, filhos: pessoais, total: 0 };
-      ordenarEContar(pessoal);
+      ordenarEContar(pessoal, ordemValida, chaveDe(pessoal));
       nos.push(pessoal);
     }
+    aplicarOrdem(nos, ordemValida[CHAVE_RAIZ]);
     // Favoritos: na ordem em que foram favoritados (sem reordenar), escondida quando vazia.
     const porId = new Map((snippets || []).map((s) => [s.id, s]));
     const favoritos = (idsFavoritos || []).filter((id) => porId.has(id))
@@ -147,5 +179,5 @@
     return achado || [];
   }
 
-  return { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, caminhoDoSnippet, NOME_PESSOAL, NOME_FAVORITOS, SEPARADOR };
+  return { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, chaveDeOrdem, aplicarOrdem, caminhoDoSnippet, NOME_PESSOAL, NOME_FAVORITOS, SEPARADOR, CHAVE_RAIZ };
 });

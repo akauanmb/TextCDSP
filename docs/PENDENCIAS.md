@@ -1,6 +1,6 @@
 # Pendências do TextCDSP
 
-Lista do que falta decidir ou fazer, fora dos marcos de `docs/PLANO.md`. Prazo: **CP** = curto prazo, **MP** = médio prazo, **LP** = longo prazo. Ao concluir um item, apague-o daqui e registre no commit.
+Lista do que falta decidir ou fazer, fora dos marcos de `docs/MARCOS.md`. Prazo: **CP** = curto prazo, **MP** = médio prazo, **LP** = longo prazo. Ao concluir um item, apague-o daqui e registre no commit.
 
 ## Pedidos e ideias
 

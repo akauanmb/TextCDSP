@@ -5,6 +5,8 @@
 //
 // Canais IPC (só da própria janela; nada além disso existe):
 //   biblioteca:listar, biblioteca:copiar, biblioteca:inserir, pessoal:salvar, pessoal:excluir, pessoal:abrir-arquivo
+//   biblioteca:campos              (os campos que o Inserir pergunta, Marco 21)
+//   ordem:mover, ordem:restaurar   (a ordem manual da Biblioteca, só neste computador, Marco 22)
 //   biblioteca:corrigir-simbolos   ("Corrigir" das aspas gravadas como "&ldquo;")
 //   favoritos:alternar             (favoritar e desfavoritar, Marco 19)
 //   oficial:ler, oficial:salvar, oficial:remover, oficial:restaurar, oficial:ajustes   (ajustes locais, Marco 17)
@@ -12,12 +14,13 @@
 //   atualizacao:analisar, atualizacao:instalar
 //   janela:minimizar-para-icone, janela:minimizar-para-painel   (da página para o processo principal)
 //   janela:secao                  (do processo principal para a página: abre numa seção)
+//   janela:preencher              (do processo principal para a página: abre o formulário de um atalho, Marco 21)
 //   biblioteca:mudou              (do processo principal para a página: a lista precisa ser relida)
 // Não carrega conteúdo remoto, não navega, não abre outras janelas e nega qualquer permissão.
 
 const { BrowserWindow, ipcMain, shell, dialog } = require('electron');
 const areaTransferencia = require('./areaTransferencia');
-const { carregarBiblioteca, prepararCopia, prepararInsercao, salvarPessoal, excluirPessoal, corrigirSimbolosPessoais, alternarFavorito } = require('./biblioteca');
+const { carregarBiblioteca, prepararCopia, prepararInsercao, prepararCampos, moverNaOrdem, restaurarOrdem, salvarPessoal, excluirPessoal, corrigirSimbolosPessoais, alternarFavorito } = require('./biblioteca');
 const { lerOficial, salvarOficial, removerOficial, restaurarOficial, listarAjustes, corrigirSimbolosAjustes } = require('./oficiais');
 
 const LIMITE_PROBLEMAS = 200;
@@ -63,8 +66,11 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
 
   ipcMain.handle('biblioteca:listar', somenteDaJanela(() => carregarBiblioteca(caminhos, { aplicadoEm: obterAplicadoEm() })));
 
+  // A área de transferência é lida (para {{clipboard}}) antes de o texto novo ir para ela.
+  const lerAreaDeTransferencia = () => areaTransferencia.lerTexto();
+
   ipcMain.handle('biblioteca:copiar', somenteDaJanela(async (pedido) => {
-    const preparo = await prepararCopia(caminhos, pedido);
+    const preparo = await prepararCopia(caminhos, pedido, undefined, { lerAreaDeTransferencia });
     if (!preparo.ok) return preparo;
     // Para html, vai o html e o texto puro: o Google Docs usa o html e mantém negrito, listas etc.
     if (preparo.html) await areaTransferencia.escreverFormatado({ texto: preparo.texto, html: preparo.html });
@@ -75,10 +81,29 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
   // Inserir: o texto é montado AQUI, a partir do id, e podeInserir é conferida de novo. A inserção roda sem a página
   // esperar, porque ela própria minimiza a janela; falhas chegam à pessoa por notificação.
   ipcMain.handle('biblioteca:inserir', somenteDaJanela(async (pedido) => {
-    const preparo = await prepararInsercao(caminhos, pedido);
+    const preparo = await prepararInsercao(caminhos, pedido, undefined, { lerAreaDeTransferencia });
     if (!preparo.ok) return preparo;
     inserirTexto({ texto: preparo.texto, html: preparo.html, trigger: preparo.trigger }).catch((erro) => log.erro('Falha ao inserir o texto', erro));
     return { ok: true };
+  }));
+
+  // Os campos do formulário de preenchimento (Marco 21). As respostas voltam em biblioteca:inserir e biblioteca:copiar.
+  ipcMain.handle('biblioteca:campos', somenteDaJanela((pedido) => prepararCampos(caminhos, pedido)));
+
+  // Ordem manual (Marco 22): a pasta e os filhos na ordem nova; o processo principal confere que são os de agora.
+  ipcMain.handle('ordem:mover', somenteDaJanela(async (pedido) => {
+    const resposta = await moverNaOrdem(caminhos, pedido);
+    if (resposta.ok) notificarMudanca();
+    return resposta;
+  }));
+
+  ipcMain.handle('ordem:restaurar', somenteDaJanela(async () => {
+    const resposta = await restaurarOrdem(caminhos);
+    if (resposta.ok) {
+      log.info('Ordem da Biblioteca de volta à alfabética');
+      notificarMudanca();
+    }
+    return resposta;
   }));
 
   ipcMain.handle('pessoal:salvar', somenteDaJanela(async (entrada) => {
@@ -257,6 +282,16 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
   }));
 
   // Pede à página que abra numa seção. Valores desconhecidos são ignorados.
+  // Marco 21: abre a janela no formulário de preenchimento de um atalho (o Inserir do painel rápido, para atalhos com
+  // campos). Numa janela nova, o pedido sai quando a página termina de carregar.
+  let preencherAoCarregar = null;
+  function abrirParaPreencher(id) {
+    if (typeof id !== 'string') return;
+    abrir('biblioteca');
+    if (existe() && paginaPronta) janela.webContents.send('janela:preencher', id);
+    else preencherAoCarregar = id;
+  }
+
   function pedirSecao(secao) {
     if (!SECOES.includes(secao)) return;
     ultimaSecao = secao;
@@ -305,6 +340,8 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
     propria.webContents.once('did-finish-load', () => {
       paginaPronta = true;
       if (!propria.isDestroyed()) propria.webContents.send('janela:secao', ultimaSecao);
+      if (preencherAoCarregar && !propria.isDestroyed()) propria.webContents.send('janela:preencher', preencherAoCarregar);
+      preencherAoCarregar = null;
     });
     propria.once('ready-to-show', () => !propria.isDestroyed() && propria.show());
     propria.on('show', () => aoMostrar());
@@ -322,7 +359,7 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
     return propria;
   }
 
-  return { abrir, minimizar, minimizarEAguardar, notificarMudanca, obterJanela: () => (existe() ? janela : null), SECOES };
+  return { abrir, abrirParaPreencher, minimizar, minimizarEAguardar, notificarMudanca, obterJanela: () => (existe() ? janela : null), SECOES };
 }
 
 module.exports = { criarJanelaPrincipal, SECOES };

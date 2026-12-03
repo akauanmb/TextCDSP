@@ -19,6 +19,7 @@ const {
 } = require('../shared/pessoais');
 const { montarTextoParaCopia } = require('../shared/textoCopia');
 const { podeInserir, MENSAGEM_NAO_INSERIVEL } = require('../shared/inserir');
+const { precisaPreencher, camposParaAJanela, montarTextoPreenchido } = require('../shared/preenchimento');
 const { limparHtml, limparArvore, cortarArvore, temEntidadeLiteral, htmlTemEntidadeLiteral, repararEntidadesLiterais, repararHtml } = require('../shared/formatacao');
 const { formatarDataHora } = require('../shared/statusOficiais');
 const { lerFonte, lerEstado } = require('./aplicacaoOficiais');
@@ -26,6 +27,9 @@ const { lerAjustes } = require('./ajustes');
 const { lerMatchesOficiais: lerMatchesDoArquivo } = require('../shared/oficiais');
 const { chaveDoSnippet, mesmaChave, alternarFavorito: alternarNaLista, renomearFavorito, removerFavorito, idsDosFavoritos } = require('../shared/favoritos');
 const { lerFavoritosDoArquivo, alterarFavoritos } = require('./favoritos');
+const { montarArvore, chaveDe, chaveDeOrdem, CHAVE_RAIZ } = require('../shared/arvore');
+const { mesmosFilhos, definirOrdemDaPasta, renomearNaOrdem } = require('../shared/ordem');
+const { lerOrdemDoArquivo, alterarOrdem } = require('./ordem');
 
 const ARQUIVO_PESSOAL = 'pessoal.yml';
 const CATEGORIA_PESSOAL = 'Pessoal';
@@ -118,6 +122,9 @@ async function montar(caminhos, agora) {
         // O que podeInserir (src/shared/inserir.js) precisa saber do snippet.
         formato: s.formato,
         temVariaveis: s.temVariaveis,
+        // Marco 21: o TextCDSP sabe preencher as variáveis (o Inserir pergunta os campos, se houver campos).
+        preenchivel: Boolean(s.preenchimento && s.preenchimento.possivel),
+        precisaPreencher: precisaPreencher(s),
         editavel,
         // Oficiais: o atalho que o oficial tem (diferente do visível se a pessoa o trocou), e se é uma edição da pessoa.
         triggerOriginal: editado ? editado.ajuste.trigger : s.trigger,
@@ -165,10 +172,14 @@ function contarSimbolosComDefeito(pessoal, ajustes) {
 async function carregarBiblioteca(caminhos, { aplicadoEm = null, agora = new Date() } = {}) {
   const { itens, pessoal, ajustes, favoritos } = await montar(caminhos, agora);
   const snippets = itens.map((i) => i.visivel);
+  const lidaOrdem = lerOrdemDoArquivo(caminhos);
   return {
     snippets,
     // ids dos favoritos, na ordem em que foram favoritados (a pasta "Favoritos" da árvore).
     favoritos,
+    // A ordem manual (Marco 22): chave da pasta → chaves dos filhos. Danificada, vale a alfabética e um aviso.
+    ordem: lidaOrdem.ordem,
+    erroOrdem: lidaOrdem.invalido ? lidaOrdem.mensagem : null,
     erroPessoal: pessoal.valido ? null : pessoal.erro,
     simbolosComDefeito: contarSimbolosComDefeito(pessoal, ajustes),
     atualizadoEmTexto: formatarDataHora(aplicadoEm),
@@ -186,7 +197,7 @@ async function carregarBiblioteca(caminhos, { aplicadoEm = null, agora = new Dat
  * @param {{id: string, modo: "atalho"|"texto"}} pedido
  * @returns {Promise<{ok: boolean, texto?: string, html?: string|null, mensagem?: string}>}
  */
-async function prepararCopia(caminhos, pedido, agora = new Date()) {
+async function prepararCopia(caminhos, pedido, agora = new Date(), { lerAreaDeTransferencia = async () => '' } = {}) {
   if (!pedido || typeof pedido.id !== 'string' || (pedido.modo !== 'atalho' && pedido.modo !== 'texto')) {
     return { ok: false, mensagem: 'Algo deu errado. Feche e abra a janela e tente de novo.' };
   }
@@ -194,8 +205,34 @@ async function prepararCopia(caminhos, pedido, agora = new Date()) {
   const item = itens.find((i) => i.visivel.id === pedido.id);
   if (!item) return { ok: false, mensagem: 'Este snippet não existe mais. A lista foi atualizada.' };
   if (pedido.modo === 'atalho') return { ok: true, texto: item.bruto.trigger, html: null };
+  // Copiar do formulário de preenchimento (Marco 21): o texto com as respostas, como o Inserir.
+  if (pedido.respostas !== undefined && item.bruto.preenchimento && item.bruto.preenchimento.possivel) {
+    const r = await textoPreenchido(item.bruto, pedido.respostas, agora, lerAreaDeTransferencia);
+    return r.ok ? { ok: true, texto: r.texto, html: r.html } : r;
+  }
   const { texto, html } = montarTextoParaCopia(item.bruto, agora);
   return { ok: true, texto, html };
+}
+
+// O texto com as respostas. A área de transferência só é lida se o atalho a usar ({{clipboard}}), e ANTES de o
+// Inserir ou o Copiar porem o texto nela.
+async function textoPreenchido(bruto, respostas, agora, lerAreaDeTransferencia) {
+  const areaDeTransferencia = bruto.preenchimento.areaDeTransferencia.length > 0 ? String((await lerAreaDeTransferencia()) || '') : '';
+  return montarTextoPreenchido(bruto, respostas, { agora, areaDeTransferencia });
+}
+
+/**
+ * Os campos que o formulário de preenchimento pergunta (Marco 21): rótulos, tipos, valores padrão e os rótulos das
+ * opções. Os textos das opções não vão para a janela: ficam aqui e entram pela posição escolhida.
+ * @param {{id: string}} pedido
+ */
+async function prepararCampos(caminhos, pedido, agora = new Date()) {
+  if (!pedido || typeof pedido.id !== 'string') return { ok: false, mensagem: 'Algo deu errado. Feche e abra a janela e tente de novo.' };
+  const { itens } = await montar(caminhos, agora);
+  const item = itens.find((i) => i.visivel.id === pedido.id);
+  if (!item) return { ok: false, mensagem: 'Este snippet não existe mais. A lista foi atualizada.' };
+  if (!podeInserir(item.bruto)) return { ok: false, mensagem: MENSAGEM_NAO_INSERIVEL };
+  return { ok: true, id: item.visivel.id, trigger: item.bruto.trigger, label: item.bruto.label, campos: camposParaAJanela(item.bruto) };
 }
 
 // ---------------------------------------------------------------------------
@@ -210,12 +247,18 @@ async function prepararCopia(caminhos, pedido, agora = new Date()) {
  * é colado) e `texto` sai dele; nos outros, a chave `html` não existe.
  * @returns {Promise<{ok: true, texto: string, html?: string, trigger: string} | {ok: false, mensagem: string}>}
  */
-async function prepararInsercao(caminhos, pedido, agora = new Date()) {
+async function prepararInsercao(caminhos, pedido, agora = new Date(), { lerAreaDeTransferencia = async () => '' } = {}) {
   if (!pedido || typeof pedido.id !== 'string') return { ok: false, mensagem: 'Algo deu errado. Feche e abra a janela e tente de novo.' };
   const { itens } = await montar(caminhos, agora);
   const item = itens.find((i) => i.visivel.id === pedido.id);
   if (!item) return { ok: false, mensagem: 'Este snippet não existe mais. A lista foi atualizada.' };
   if (!podeInserir(item.bruto)) return { ok: false, mensagem: MENSAGEM_NAO_INSERIVEL };
+  // Com variáveis (Marco 21): as respostas do formulário, conferidas aqui, e o texto montado aqui.
+  if (item.bruto.temVariaveis) {
+    const r = await textoPreenchido(item.bruto, pedido.respostas, agora, lerAreaDeTransferencia);
+    if (!r.ok) return r;
+    return r.html ? { ok: true, texto: r.texto, html: r.html, trigger: item.bruto.trigger } : { ok: true, texto: r.texto, trigger: item.bruto.trigger };
+  }
   if (item.bruto.formato === 'html') {
     const limpo = limparHtml(item.bruto.saida).html;
     const { texto, html } = montarTextoParaCopia({ ...item.bruto, saida: limpo }, agora);
@@ -305,9 +348,10 @@ function salvarPessoal(caminhos, entrada) {
     }
 
     await gravarPessoal(caminhos, novo, anterior);
-    // Atalho pessoal renomeado: o favorito vai junto (Marco 19).
+    // Atalho pessoal renomeado: o favorito vai junto (Marco 19), e ele continua no mesmo lugar da ordem (Marco 22).
     if (editar && valor.trigger !== entrada.triggerOriginal) {
       await acompanharFavoritos(caminhos, (lista) => renomearFavorito(lista, ARQUIVO_PESSOAL, entrada.triggerOriginal, valor.trigger));
+      await acompanharOrdem(caminhos, (ordem) => renomearNaOrdem(ordem, `snippet:${ARQUIVO_PESSOAL}::${entrada.triggerOriginal}`, `snippet:${ARQUIVO_PESSOAL}::${valor.trigger}`));
     }
     return { ok: true, trigger: valor.trigger };
   });
@@ -344,6 +388,70 @@ async function alternarFavorito(caminhos, pedido, agora = new Date()) {
   });
   if (!r.ok) return { ok: false, mensagem: `${r.mensagem} Avise o responsável pelo TextCDSP.` };
   return { ok: true, favorito, trigger: item.visivel.trigger };
+}
+
+// Mantém a ordem em dia depois de renomear um atalho pessoal. Um arquivo de ordem danificado não impede a gravação do
+// atalho (que já aconteceu): só a ordem fica como estava.
+async function acompanharOrdem(caminhos, alterar) {
+  if (!caminhos.ordem) return;
+  try {
+    await alterarOrdem(caminhos, (ordem) => {
+      const nova = alterar(ordem);
+      return JSON.stringify(nova) === JSON.stringify(ordem) ? ordem : nova;
+    });
+  } catch {
+    // o atalho foi gravado; a ordem fica como estava
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Ordem manual (Marco 22): arrastar pastas, arquivos e atalhos entre vizinhos
+// ---------------------------------------------------------------------------
+
+const MENSAGEM_ORDEM_MUDOU = 'A lista mudou enquanto você arrastava. Tente de novo.';
+
+// A pasta da árvore com essa chave (CHAVE_RAIZ = o primeiro nível, sem a pasta Favoritos, que fica sempre no topo).
+function acharPasta(nos, chave) {
+  if (chave === CHAVE_RAIZ) return { filhos: nos.filter((n) => !n.favoritos), raiz: true };
+  for (const no of nos) {
+    if (no.tipo === 'snippet') continue;
+    if (chaveDe(no) === chave) return no;
+    const achado = acharPasta(no.filhos, chave);
+    if (achado) return achado;
+  }
+  return null;
+}
+
+/**
+ * Grava a ordem nova dos filhos de uma pasta. A página manda a chave da pasta e as chaves de TODOS os filhos, na ordem
+ * nova; aqui se confere que são exatamente os filhos de agora (nada some, nada entra, nada muda de pasta).
+ * Na pasta Favoritos, a ordem é a do favoritos.json (os favoritos que não aparecem ficam guardados, no fim).
+ * @param {{pai: string, filhos: string[]}} pedido
+ */
+async function moverNaOrdem(caminhos, pedido, agora = new Date()) {
+  if (!pedido || typeof pedido.pai !== 'string' || !Array.isArray(pedido.filhos)) return { ok: false, mensagem: 'Algo deu errado. Feche e abra a janela e tente de novo.' };
+  const { itens, favoritos } = await montar(caminhos, agora);
+  const snippets = itens.map((i) => i.visivel);
+  const lidaOrdem = lerOrdemDoArquivo(caminhos);
+  const pasta = acharPasta(montarArvore(snippets, favoritos, lidaOrdem.ordem), pedido.pai);
+  if (!pasta) return { ok: false, mensagem: MENSAGEM_ORDEM_MUDOU };
+  const atuais = pasta.filhos.map(chaveDeOrdem);
+  if (!mesmosFilhos(atuais, pedido.filhos)) return { ok: false, mensagem: MENSAGEM_ORDEM_MUDOU };
+
+  if (pasta.favoritos) {
+    const chaveDoFavorito = new Map(pasta.filhos.map((f) => [chaveDeOrdem(f), chaveDoSnippet(f.snippet)]));
+    const novos = pedido.filhos.map((c) => chaveDoFavorito.get(c));
+    const r = await alterarFavoritos(caminhos, (lista) => [...novos, ...lista.filter((f) => !novos.some((n) => mesmaChave(n, f)))]);
+    return r.ok ? { ok: true } : { ok: false, mensagem: `${r.mensagem} Avise o responsável pelo TextCDSP.` };
+  }
+  const r = await alterarOrdem(caminhos, (ordem) => definirOrdemDaPasta(ordem, pedido.pai, pedido.filhos));
+  return r.ok ? { ok: true } : { ok: false, mensagem: `${r.mensagem} Avise o responsável pelo TextCDSP.` };
+}
+
+/** "Voltar à ordem alfabética": esquece a ordem manual (os favoritos não mudam). O .bak guarda a anterior. */
+async function restaurarOrdem(caminhos) {
+  const r = await alterarOrdem(caminhos, (ordem) => (Object.keys(ordem).length === 0 ? ordem : {}));
+  return r.ok ? { ok: true } : { ok: false, mensagem: `${r.mensagem} Avise o responsável pelo TextCDSP.` };
 }
 
 /** Exclui um atalho pessoal (simples ou formatado). */
@@ -401,6 +509,9 @@ module.exports = {
   carregarBiblioteca,
   prepararCopia,
   prepararInsercao,
+  prepararCampos,
+  moverNaOrdem,
+  restaurarOrdem,
   salvarPessoal,
   excluirPessoal,
   corrigirSimbolosPessoais,

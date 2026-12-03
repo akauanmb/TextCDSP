@@ -1,7 +1,9 @@
 /* Painel rápido (Marco 20). Pequeno, por cima de tudo, preso ao ícone. */
 
 :root {
-  --azul: #1f4e79;
+  --azul: #232c77; /* o azul do ícone da CDSP (assets/icon128.png) */
+  --estrela-vazia: #8a96a3;
+  --estrela: #f2b705;
   --borda: #c8d3de;
   --fundo: #ffffff;
   --suave: #f3f6f9;
@@ -37,7 +39,8 @@ body {
   user-select: none;
 }
 .topo button { -webkit-app-region: no-drag; }
-.marca { font-weight: 600; }
+.marca { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.marca-icone { width: 18px; height: 18px; }
 
 #recolher {
   width: 28px;
@@ -108,13 +111,12 @@ body {
   cursor: pointer;
 }
 .lista > li:last-child { border-bottom: 0; }
-.lista > li[aria-selected="true"] { background: #e3edf7; }
+.lista > li[aria-selected="true"] { background: #e6e8f4; }
 .lista > li.vazio { color: var(--fraco); cursor: default; justify-content: center; }
 
 .item-texto { flex: 1; min-width: 0; }
 .item-topo { display: flex; gap: 6px; align-items: baseline; }
 .item-trigger { font-family: Consolas, "Courier New", monospace; font-weight: 600; white-space: nowrap; }
-.item-favorito { color: #c58a00; }
 .item-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-comeco { color: var(--fraco); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -130,6 +132,18 @@ body {
 }
 .item-acoes button.principal { background: var(--azul); border-color: var(--azul); color: #fff; }
 .item-acoes button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Favoritar: só a estrela, sem moldura. Vazia e cinza; marcada, amarela. */
+.item-acoes button.estrela {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--estrela-vazia);
+  font-size: 17px;
+  line-height: 1;
+}
+.item-acoes button.estrela:hover { color: var(--estrela); }
+.item-acoes button.estrela.favorito { color: var(--estrela); }
 
 .mensagem { min-height: 18px; margin: 6px 10px 0; color: var(--fraco); font-size: 12px; }
 .mensagem.erro { color: #a61b1b; }

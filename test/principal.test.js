@@ -112,19 +112,19 @@ test('janelaPrincipal.js: só os canais da Biblioteca, das Configurações e da 
   const codigo = ler('src', 'main', 'janelaPrincipal.js');
   assert.deepEqual(canaisDe(codigo, /ipcMain\.handle\('([^']+)'/g), [
     'atualizacao:analisar', 'atualizacao:instalar',
-    'biblioteca:copiar', 'biblioteca:corrigir-simbolos', 'biblioteca:inserir', 'biblioteca:listar', 'config:ler', 'config:salvar', 'favoritos:alternar', 'fonte:escolher', 'fonte:testar',
-    'janela:minimizar-para-icone', 'janela:minimizar-para-painel', 'oficial:ajustes', 'oficial:ler', 'oficial:remover', 'oficial:restaurar', 'oficial:salvar',
+    'biblioteca:campos', 'biblioteca:copiar', 'biblioteca:corrigir-simbolos', 'biblioteca:inserir', 'biblioteca:listar', 'config:ler', 'config:salvar', 'favoritos:alternar', 'fonte:escolher', 'fonte:testar',
+    'janela:minimizar-para-icone', 'janela:minimizar-para-painel', 'oficial:ajustes', 'oficial:ler', 'oficial:remover', 'oficial:restaurar', 'oficial:salvar', 'ordem:mover', 'ordem:restaurar',
     'pessoal:abrir-arquivo', 'pessoal:excluir', 'pessoal:salvar',
   ]);
   assert.equal(canaisDe(codigo, /ipcMain\.on\('([^']+)'/g).length, 0);
   // Os avisos do processo principal para a página.
-  assert.deepEqual(canaisDe(codigo, /webContents\.send\('([^']+)'/g), ['biblioteca:mudou', 'janela:secao', 'janela:secao']);
+  assert.deepEqual(canaisDe(codigo, /webContents\.send\('([^']+)'/g), ['biblioteca:mudou', 'janela:preencher', 'janela:preencher', 'janela:secao', 'janela:secao']);
 });
 
 test('preload da janela principal: um canal por função, e os mesmos do processo principal', () => {
   const codigo = ler('src', 'preload', 'principal.js');
   assert.deepEqual(canaisDe(codigo, /invoke\('([^']+)'/g), canaisDe(ler('src', 'main', 'janelaPrincipal.js'), /ipcMain\.handle\('([^']+)'/g));
-  assert.deepEqual(canaisDe(codigo, /ipcRenderer\.on\('([^']+)'/g), ['biblioteca:mudou', 'janela:secao']);
+  assert.deepEqual(canaisDe(codigo, /ipcRenderer\.on\('([^']+)'/g), ['biblioteca:mudou', 'janela:preencher', 'janela:secao']);
 });
 
 test('ícone flutuante: só icone:mover, icone:abrir e icone:menu, no processo principal e no preload', () => {
@@ -142,10 +142,10 @@ test('o Inserir: canal só da janela principal; o texto sai do processo principa
   assert.match(codigo, /ipcMain\.handle\('biblioteca:inserir', somenteDaJanela\(/);
   // O tratador usa o id para montar o texto (prepararInsercao) e só passa adiante o que ela devolveu.
   const trecho = codigo.slice(codigo.indexOf("'biblioteca:inserir'"), codigo.indexOf("'pessoal:salvar'"));
-  assert.match(trecho, /prepararInsercao\(caminhos, pedido\)/);
+  assert.match(trecho, /prepararInsercao\(caminhos, pedido, undefined, \{ lerAreaDeTransferencia \}\)/);
   assert.match(trecho, /inserirTexto\(\{ texto: preparo\.texto, html: preparo\.html, trigger: preparo\.trigger \}\)/);
   assert.doesNotMatch(trecho, /pedido\.texto/);
-  // A página manda só { id }.
+  // A página manda só { id } (e, num atalho com campos, as respostas: Marco 21).
   assert.match(ler('src', 'preload', 'principal.js'), /inserir: \(pedido\) => ipcRenderer\.invoke\('biblioteca:inserir', pedido\)/);
   assert.match(ler('src', 'renderer', 'principal', 'biblioteca.js'), /api\.inserir\(\{ id: s\.id \}\)/);
 });
@@ -377,7 +377,10 @@ test('Marco 16: o editor só monta elementos (createElement, setProperty), nunca
 test('Marco 16: o formulário de atalho pessoal usa o editor, e sem formatação grava texto simples', () => {
   const codigo = semComentariosJs(ler('src', 'renderer', 'principal', 'biblioteca.js'));
   assert.match(codigo, /criarEditor\(/);
-  assert.doesNotMatch(codigo, /createElement\('textarea'|el\('textarea'/);
+  // O formulário de atalho (renderFormulario) não tem textarea: o texto vai no editor. (O de preenchimento, Marco 21, tem.)
+  const formularioDeAtalho = codigo.slice(codigo.indexOf('function renderFormulario'), codigo.indexOf('function retratoDoFormulario'));
+  assert.ok(formularioDeAtalho.length > 0);
+  assert.doesNotMatch(formularioDeAtalho, /createElement\('textarea'|el\('textarea'/);
   assert.match(codigo, /editor\.temFormatacao\(\)/);
   assert.match(codigo, /formatado \? \{ html: valores\.html \} : \{ texto: valores\.texto \}/);
 });
@@ -459,4 +462,15 @@ test('Configurações: o cartão "Situação" saiu por completo (HTML, JS da jan
   assert.doesNotMatch(semComentariosJs(jsConfiguracoes), /mostrarEstado|aoEstado/);
   assert.doesNotMatch(ler('src', 'renderer', 'principal', 'principal.js'), /estadoAplicacao|setInterval/);
   assert.doesNotMatch(ler('src', 'preload', 'principal.js'), /sync:estado/);
+});
+test('janela: o ícone da CDSP depois do nome; Expandir e Recolher todos acima da lista; Novo atalho pessoal abaixo dela', () => {
+  const html = ler('src', 'renderer', 'principal', 'index.html');
+  assert.match(html, /<p class="marca">TextCDSP <img class="marca-icone" src="\.\.\/\.\.\/\.\.\/assets\/icon48\.png"/);
+  assert.ok(html.indexOf('id="expandir-todos"') < html.indexOf('id="lista"'));
+  assert.ok(html.indexOf('id="recolher-todos"') < html.indexOf('id="lista"'));
+  assert.ok(html.indexOf('id="novo"') > html.indexOf('id="lista"'));
+  assert.match(ler('src', 'renderer', 'rapido', 'index.html'), /<span class="marca">TextCDSP <img class="marca-icone" src="\.\.\/\.\.\/\.\.\/assets\/icon48\.png"/);
+  const js = ler('src', 'renderer', 'principal', 'biblioteca.js');
+  assert.match(js, /\$\('expandir-todos'\)\.addEventListener\('click', \(\) => expandirOuRecolherTodos\(true\)\)/);
+  assert.match(js, /\$\('recolher-todos'\)\.addEventListener\('click', \(\) => expandirOuRecolherTodos\(false\)\)/);
 });

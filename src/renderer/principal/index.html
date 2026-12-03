@@ -9,7 +9,7 @@
 </head>
 <body>
   <nav class="menu" aria-label="Menu principal">
-    <p class="marca">TextCDSP</p>
+    <p class="marca">TextCDSP <img class="marca-icone" src="../../../assets/icon48.png" alt="" draggable="false"></p>
     <button id="menu-biblioteca" type="button" class="item-menu" data-secao="biblioteca">Biblioteca</button>
     <button id="menu-configuracoes" type="button" class="item-menu" data-secao="configuracoes">Configurações</button>
     <div class="menu-rodape">
@@ -35,8 +35,12 @@
           <div class="busca">
             <input id="busca" type="search" spellcheck="false" autocomplete="off" placeholder="Buscar atalho, nome, pasta ou texto (Ctrl+F)" aria-label="Buscar snippets">
           </div>
-          <button id="novo" type="button" class="principal">Novo atalho pessoal</button>
+          <div class="acoes-lista">
+            <button id="expandir-todos" type="button">Expandir todos</button>
+            <button id="recolher-todos" type="button">Recolher todos</button>
+          </div>
           <ul id="lista" role="tree" aria-label="Snippets"></ul>
+          <button id="novo" type="button" class="principal">Novo atalho pessoal</button>
         </aside>
 
         <main id="painel" class="painel" aria-live="polite"></main>
@@ -88,6 +92,22 @@
             </div>
           </div>
           <p id="ajustes-mensagem" class="ajuda" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="cartao" aria-labelledby="titulo-ordem">
+          <h2 id="titulo-ordem">Ordem da Biblioteca</h2>
+          <p class="ajuda">Na Biblioteca, segure a alça ⠿ à esquerda de uma pasta ou de um atalho e arraste para cima ou para baixo (ou marque-o e use Alt+↑ e Alt+↓). A ordem vale só neste computador, e as atualizações não a apagam. Um atalho novo entra no fim da pasta dele.</p>
+          <div class="linha">
+            <button id="ordem-restaurar" type="button">Voltar à ordem alfabética</button>
+          </div>
+          <div id="ordem-confirmar" class="confirmacao" role="alertdialog" aria-label="Confirmar a ordem alfabética" hidden>
+            <p>Voltar todas as pastas e atalhos à ordem alfabética? A ordem que você montou será desfeita. Os favoritos continuam na ordem deles.</p>
+            <div class="acoes">
+              <button id="ordem-restaurar-confirmar" type="button" class="perigo-forte">Voltar à ordem alfabética</button>
+              <button id="ordem-restaurar-cancelar" type="button">Cancelar</button>
+            </div>
+          </div>
+          <p id="ordem-mensagem" class="ajuda" role="status" aria-live="polite"></p>
         </section>
 
         <div class="acoes-config">

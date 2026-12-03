@@ -286,6 +286,29 @@
     }),
   );
 
+  // Ordem manual da Biblioteca (Marco 22): voltar à ordem alfabética, com confirmação.
+  function mensagemDeOrdem(texto, tipo) {
+    const caixa = $('ordem-mensagem');
+    caixa.textContent = texto || '';
+    caixa.className = `ajuda ${tipo || ''}`.trim();
+  }
+  $('ordem-restaurar').addEventListener('click', () => {
+    mensagemDeOrdem('');
+    $('ordem-confirmar').hidden = false;
+    $('ordem-restaurar-cancelar').focus();
+  });
+  $('ordem-restaurar-cancelar').addEventListener('click', () => {
+    $('ordem-confirmar').hidden = true;
+    $('ordem-restaurar').focus();
+  });
+  $('ordem-restaurar-confirmar').addEventListener('click', () =>
+    comOcupado($('ordem-restaurar-confirmar'), 'Voltando...', async () => {
+      const r = await api.restaurarOrdem();
+      $('ordem-confirmar').hidden = true;
+      mensagemDeOrdem(r.ok ? 'A Biblioteca voltou à ordem alfabética.' : r.mensagem || 'Não foi possível voltar à ordem alfabética.', r.ok ? '' : 'erro');
+    }),
+  );
+
   // A lista muda quando a pessoa edita, remove ou restaura na Biblioteca (aviso do processo principal) e ao abrir a seção.
   api.aoMudar(() => carregarAjustes());
   aoMudarSecao((secao) => {

@@ -1,6 +1,6 @@
 # TextCDSP: regras do projeto
 
-Expansor de texto para Windows usado pela CDSP. O plano completo, com os marcos, está em `docs/PLANO.md`.
+Expansor de texto para Windows usado pela CDSP. Os marcos e o histórico de versões e mudanças estão em `docs/MARCOS.md` (antes `docs/PLANO.md`).
 Leia este arquivo inteiro antes de qualquer tarefa. Se a tarefa contradisser algo aqui, pare e pergunte.
 
 ## Arquitetura (não mude sem pedido explícito)
@@ -26,7 +26,7 @@ Leia este arquivo inteiro antes de qualquer tarefa. Se a tarefa contradisser alg
 
 ```
 CLAUDE.md, package.json, espanso.lock.json, .gitignore
-docs/            PLANO.md, ESPANSO-NOTAS.md, WINDOWS-NOTAS.md, INSTALACAO.md, PILOTO.md, PENDENCIAS.md (o que falta fora dos marcos)
+docs/            MARCOS.md, ESPANSO-NOTAS.md, WINDOWS-NOTAS.md, INSTALACAO.md, PILOTO.md, PENDENCIAS.md (o que falta fora dos marcos)
 scripts/         scripts de desenvolvimento (baixar-espanso.js, validar.js, publicar.js)
 snippets/        exemplos de teste (YAML do Espanso)
 snippets-oficiais/  (gitignored) snippets oficiais embutidos no programa, gerados do Text Blaze
@@ -46,6 +46,7 @@ dist/            (gitignored) saída do build
   - `config.json`: configurações.
   - `ajustes-oficiais.json` (e `.bak`): as edições e remoções que a pessoa fez nos snippets oficiais, só neste computador (Marco 17).
   - `favoritos.json` (e `.bak`): os snippets que a pessoa favoritou, na ordem em que favoritou, só neste computador (Marco 19). Um favorito é um atalho visual para o mesmo snippet: nunca uma cópia nos arquivos do Espanso.
+  - `ordem.json` (e `.bak`): a ordem que a pessoa deu, arrastando, às pastas, arquivos e atalhos da Biblioteca, só neste computador (Marco 22). Nunca muda os arquivos do Espanso; um item novo entra no fim da pasta dele.
   - `engine\`: cópia do Espanso portable em uso.
   - `cache\ultima-valida\`: última versão válida dos snippets oficiais.
   - `cache\instalador\`: cópia temporária do instalador novo, apagada a cada inicialização.
@@ -95,4 +96,5 @@ dist/            (gitignored) saída do build
   - o resultado de cada critério;
   - os arquivos criados ou alterados;
   - o que ficou pendente.
+- Toda correção ou mudança fora de um marco entra em `docs/MARCOS.md`, seção "Correções e mudanças fora dos marcos": data, versão em que entrou ("a publicar" até o Release sair) e o que ela faz para quem usa.
 - Faça commit só ao final, com a mensagem indicada no marco. Não faça push.

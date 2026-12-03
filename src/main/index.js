@@ -18,7 +18,7 @@ const { criarBandeja } = require('./bandeja');
 const { criarJanelaPrincipal } = require('./janelaPrincipal');
 const { criarIconeFlutuante } = require('./iconeFlutuante');
 const { criarPainelRapido } = require('./painelRapido');
-const { carregarBiblioteca, prepararCopia, prepararInsercao } = require('./biblioteca');
+const { carregarBiblioteca, prepararCopia, prepararInsercao, alternarFavorito } = require('./biblioteca');
 const { criarInseridor } = require('./inserir');
 const areaTransferencia = require('./areaTransferencia');
 const { textoStatusOficiais, falhaPassageira } = require('../shared/statusOficiais');
@@ -353,13 +353,24 @@ function iniciarAplicativo() {
     return { ok: true };
   }
 
+  // A estrela do painel: o mesmo favoritar da janela completa (Marco 19), achado pelo id. A janela relê a lista.
+  async function favoritarDoPainel(pedido) {
+    const resposta = await alternarFavorito(caminhos, pedido);
+    if (resposta.ok) {
+      log.info(`${resposta.favorito ? 'Favoritado' : 'Tirado dos favoritos'} pelo painel rápido: ${resposta.trigger}`);
+      janelaPrincipal.notificarMudanca();
+    }
+    return resposta;
+  }
+
   async function inserirDoPainel(pedido) {
-    const preparo = await prepararInsercao(caminhos, pedido);
+    // Atalho só com data ou área de transferência: sem formulário, o texto é montado aqui (Marco 21).
+    const preparo = await prepararInsercao(caminhos, pedido, undefined, { lerAreaDeTransferencia: () => areaTransferencia.lerTexto() });
     if (!preparo.ok) return preparo;
     try {
       return await inseridorDoPainel.inserir({ texto: preparo.texto, html: preparo.html, trigger: preparo.trigger });
     } finally {
-      // Inserir não fecha o painel (docs/PLANO.md, decisão 7): ele volta, sem tirar o foco do programa da pessoa.
+      // Inserir não fecha o painel (docs/MARCOS.md, decisão 7): ele volta, sem tirar o foco do programa da pessoa.
       if (!encerrando) painelRapido.mostrar({ focar: false });
     }
   }
@@ -371,10 +382,13 @@ function iniciarAplicativo() {
     listar: () => carregarBiblioteca(caminhos, { aplicadoEm: aplicador.estadoAtual().aplicadoEm }),
     inserir: inserirDoPainel,
     copiar: copiarDoPainel,
+    favoritar: favoritarDoPainel,
     obterFavoritosExpandidos: () => configuracao.favoritosExpandidos,
     definirFavoritosExpandidos: guardarFavoritosExpandidos,
     aoRecolher: () => iconeFlutuante.mostrar(),
     aoAbrirCompleto: () => janelaPrincipal.abrir(),
+    // Inserir de um atalho com campos (Marco 21): a janela completa abre no formulário de preenchimento.
+    aoPreencher: (id) => janelaPrincipal.abrirParaPreencher(id),
   });
 
   // Uma só janela, com menu lateral: Biblioteca e Configurações. Minimizada, vira o painel rápido ou o ícone flutuante.

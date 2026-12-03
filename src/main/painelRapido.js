@@ -3,7 +3,7 @@
 // Painel rápido (Marco 20): a tela entre o ícone flutuante e a janela completa. Favoritos (recolhidos, expansíveis) em
 // cima, busca embaixo; Inserir e Copiar sem abrir a janela completa.
 //
-// Comportamento (docs/PLANO.md, Marcos 19 e 20, decisões 3 a 7):
+// Comportamento (docs/MARCOS.md, Marcos 19 e 20, decisões 3 a 7):
 //   - abre com o clique no ícone (com o cursor na busca) e ao minimizar a janela completa (sem tirar o foco do programa
 //     em que a pessoa estava);
 //   - clicar fora NÃO o fecha: ele fica parado na tela, por cima; o Esc também não o fecha;
@@ -12,7 +12,8 @@
 //     sem tirar o foco de lá.
 //
 // Canais IPC (só da página do próprio painel):
-//   rapido:listar, rapido:inserir, rapido:copiar, rapido:recolher, rapido:abrir-completo, rapido:favoritos-expandido
+//   rapido:listar, rapido:inserir, rapido:copiar, rapido:favoritar, rapido:recolher, rapido:abrir-completo,
+//   rapido:favoritos-expandido, rapido:preencher (atalho com campos: a janela completa abre no formulário, Marco 21)
 //   rapido:mostrado   (do processo principal para a página: o painel apareceu; `focar` = pôr o cursor na busca)
 // Não carrega conteúdo remoto, não navega, não abre outras janelas e nega qualquer permissão.
 
@@ -32,12 +33,14 @@ const ESPERA_DEPOIS_DE_MINIMIZAR_MS = 60;
  * @param {() => Promise<object>} p.listar           a lista da Biblioteca (carregarBiblioteca)
  * @param {(pedido: {id: string}) => Promise<object>} p.inserir   monta o texto pelo id e insere (o painel some na colagem)
  * @param {(pedido: {id: string}) => Promise<object>} p.copiar    monta o texto pelo id e copia
+ * @param {(pedido: {id: string}) => Promise<object>} p.favoritar favorita ou desfavorita pelo id (a estrela)
  * @param {() => boolean} p.obterFavoritosExpandidos
  * @param {(expandido: boolean) => void} p.definirFavoritosExpandidos
  * @param {() => void} p.aoRecolher        botão "Recolher": o ícone deve aparecer
  * @param {() => void} p.aoAbrirCompleto   "Abrir TextCDSP completo"
+ * @param {(id: string) => void} p.aoPreencher  Inserir de um atalho com campos: a janela completa abre no formulário
  */
-function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, copiar, obterFavoritosExpandidos, definirFavoritosExpandidos, aoRecolher, aoAbrirCompleto }) {
+function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, copiar, favoritar, obterFavoritosExpandidos, definirFavoritosExpandidos, aoRecolher, aoAbrirCompleto, aoPreencher }) {
   let janela = null;
   let paginaPronta = false;
   let focarAoCarregar = false;
@@ -66,6 +69,11 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
     return copiar({ id: pedido.id });
   }));
 
+  ipcMain.handle('rapido:favoritar', somenteDoPainel(async (pedido) => {
+    if (!idValido(pedido)) return { ok: false, mensagem: 'Algo deu errado. Tente de novo.' };
+    return favoritar({ id: pedido.id });
+  }));
+
   ipcMain.handle('rapido:recolher', somenteDoPainel(() => {
     esconder();
     aoRecolher();
@@ -75,6 +83,13 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
   ipcMain.handle('rapido:abrir-completo', somenteDoPainel(() => {
     esconder();
     aoAbrirCompleto();
+    return { ok: true };
+  }));
+
+  ipcMain.handle('rapido:preencher', somenteDoPainel((pedido) => {
+    if (!idValido(pedido)) return { ok: false, mensagem: 'Algo deu errado. Tente de novo.' };
+    esconder();
+    aoPreencher(pedido.id);
     return { ok: true };
   }));
 

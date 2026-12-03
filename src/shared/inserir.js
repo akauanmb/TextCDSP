@@ -10,17 +10,20 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else raiz.CDSPInserir = api;
 })(typeof self !== 'undefined' ? self : this, function () {
-  const MENSAGEM_NAO_INSERIVEL = 'Este atalho tem campos para preencher e não pode ser inserido daqui. Use "Copiar texto" ou digite o atalho no documento.';
+  const MENSAGEM_NAO_INSERIVEL = 'Este atalho usa um recurso que o TextCDSP não sabe preencher e não pode ser inserido daqui. Use "Copiar texto" ou digite o atalho no documento.';
 
   /**
-   * Pode inserir: texto simples (tipo "texto", sem variáveis) e, desde o Marco 15, texto formatado em html SEM variável
-   * nenhuma (sem campos, escolhas, datas...). Markdown não. Vale para snippets oficiais e pessoais. Aceita o snippet
-   * bruto do validador e o que a Biblioteca entrega à janela (ambos trazem tipo, campos, formato e temVariaveis).
+   * Pode inserir: texto simples (tipo "texto", sem variáveis); desde o Marco 15, texto formatado em html sem variável;
+   * e, desde o Marco 21, os atalhos com variáveis que o TextCDSP sabe preencher (formulário, escolha, data e área de
+   * transferência: o Inserir pergunta os campos). Markdown não. Vale para snippets oficiais e pessoais. Aceita o snippet
+   * bruto do validador (chave `preenchimento`) e o que a Biblioteca entrega à janela (chave `preenchivel`).
    */
   function podeInserir(snippet) {
     if (!snippet || typeof snippet !== 'object') return false;
-    if (Array.isArray(snippet.campos) && snippet.campos.length > 0) return false;
     if (snippet.formato === 'markdown') return false;
+    const preenchivel = snippet.preenchivel === true || Boolean(snippet.preenchimento && snippet.preenchimento.possivel === true);
+    if (preenchivel) return snippet.formato === 'replace' || snippet.formato === 'html';
+    if (Array.isArray(snippet.campos) && snippet.campos.length > 0) return false;
     if (snippet.tipo === 'texto') return snippet.formato !== 'html';
     // Formatado: sem a confirmação explícita de que não há variável, não insere.
     if (snippet.tipo === 'formatado') return snippet.formato === 'html' && snippet.temVariaveis === false;

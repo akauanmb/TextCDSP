@@ -57,6 +57,8 @@
       comeco: preview.length > TAMANHO_COMECO ? `${preview.slice(0, TAMANHO_COMECO - 1).trimEnd()}…` : preview,
       favorito: Boolean(s.favorito),
       podeInserir: I.podeInserir(s),
+      // Marco 21: com campos, o Inserir abre a janela completa no formulário de preenchimento.
+      precisaPreencher: Boolean(s.precisaPreencher),
     };
   }
 

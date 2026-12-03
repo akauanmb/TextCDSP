@@ -33,7 +33,7 @@ Para ver quantos snippets estão em uso, olhe o rodapé da **Biblioteca**. Os at
 ## 3. Usar
 
 - Digite o atalho (por exemplo, `/hoje`) em qualquer lugar onde você escreve.
-- Para ver todos os atalhos, dê **dois cliques no ícone da bandeja**, ou escolha **Abrir biblioteca** no menu dele. A seção **Biblioteca** da janela do TextCDSP mostra os atalhos em pastas que abrem e fecham (clique, ou use as setas do teclado: para a direita abre, para a esquerda fecha). Ao digitar na busca, a lista mostra os resultados com o caminho de cada um, e buscar o nome de uma pasta encontra os atalhos dela. Há botões para copiar o atalho ou o texto.
+- Para ver todos os atalhos, dê **dois cliques no ícone da bandeja**, ou escolha **Abrir biblioteca** no menu dele. A seção **Biblioteca** da janela do TextCDSP mostra os atalhos em pastas que abrem e fecham (clique, ou use as setas do teclado: para a direita abre, para a esquerda fecha). Os botões **Expandir todos** e **Recolher todos**, acima da lista, abrem ou fecham todas as pastas de uma vez. Ao digitar na busca, a lista mostra os resultados com o caminho de cada um, e buscar o nome de uma pasta encontra os atalhos dela. Há botões para copiar o atalho ou o texto.
 
 ### Inserir um texto direto no documento
 
@@ -50,11 +50,15 @@ estava escrevendo:
 
 Detalhes que valem saber:
 
-- **Só atalhos sem campos, escolhas ou datas** podem ser inseridos (os oficiais e os seus pessoais), com ou sem
-  formatação: negrito, cor, grifo, fonte e tamanho do texto formatado são mantidos nos programas que aceitam
-  formatação, como o Google Docs (nos outros, entra o texto puro). Atalhos com formulário, escolhas ou datas mostram o
-  botão **Inserir** desabilitado, com o aviso "Só atalhos sem campos, escolhas ou datas (com ou sem formatação) podem
-  ser inseridos. Use Copiar texto." Para esses, use **Copiar texto** ou digite o próprio atalho.
+- Negrito, cor, grifo, fonte e tamanho do texto formatado são mantidos nos programas que aceitam formatação, como o
+  Google Docs (nos outros, entra o texto puro).
+- **Atalhos com campos ou escolhas:** o **Inserir** abre um formulário no lugar dos detalhes, com um campo para cada
+  coisa a preencher e uma lista para cada escolha. Cada escolha começa na primeira opção (nos oficiais, "Não
+  incluir"); cada campo começa no valor padrão dele, se tiver. Preencha e clique em **Inserir** (ou **Ctrl+Enter**). O
+  botão **Copiar texto** do formulário copia o texto já preenchido; **Cancelar** (ou **Esc**) fecha o formulário. O
+  resultado é o mesmo de digitar o atalho no documento e preencher o formulário do próprio atalho.
+- Atalhos com a data de hoje ou com o que você copiou (área de transferência) entram direto, sem formulário.
+- Pelo **painel rápido**, o Inserir de um atalho com campos abre a janela completa já no formulário.
 - **Programas abertos como administrador não recebem o texto.** O Windows não deixa um programa comum mandar teclas a
   um programa elevado. Nesse caso o texto **não entra** e nada avisa. Use **Copiar texto** e cole com Ctrl+V.
 - Se o texto não puder ser colado, aparece a notificação "Não foi possível inserir. O texto foi copiado: use Ctrl+V".
@@ -76,16 +80,26 @@ Ao **minimizar** a janela (o botão da barra de título, o botão **Minimizar pa
 
 ### Favoritos
 
-Para ter à mão os atalhos que você mais usa, abra um deles na Biblioteca e clique em **☆ Favoritar** (ou aperte **Ctrl+D**). Ele aparece na pasta **Favoritos**, no topo da lista, e **continua também na pasta de origem**: é o mesmo atalho nos dois lugares, não uma cópia. Editar, copiar ou inserir por qualquer um dos dois dá no mesmo.
+Para ter à mão os atalhos que você mais usa, clique na **estrela (☆)** ao lado de um deles, na lista da Biblioteca ou no painel rápido (ou marque-o na Biblioteca e aperte **Ctrl+D**). A estrela fica **amarela (★)**. Ele aparece na pasta **Favoritos**, no topo da lista, e **continua também na pasta de origem**: é o mesmo atalho nos dois lugares, não uma cópia. Editar, copiar ou inserir por qualquer um dos dois dá no mesmo.
 
-- Os favoritos ficam na ordem em que você os marcou, e uma ★ aparece ao lado de cada um, na lista e na busca.
-- Para tirar um, abra-o e clique em **★ Remover dos favoritos** (ou **Ctrl+D** de novo). Ele sai só dos Favoritos.
+- Os favoritos ficam na ordem em que você os marcou.
+- Para tirar um, clique de novo na estrela amarela (ou **Ctrl+D** de novo). Ele sai só dos Favoritos.
 - Valem para os snippets oficiais e para os seus atalhos pessoais. Se você mudar o atalho de um deles, ele continua favorito. Um oficial que você remover sai dos Favoritos e volta se você o restaurar.
 - Os favoritos são só deste computador: não chegam às outras pessoas, e as atualizações não os apagam.
 
+### Mudar a ordem das pastas e dos atalhos
+
+À esquerda de cada pasta, arquivo e atalho da Biblioteca há uma alça **⠿**. Segure o botão do mouse sobre ela e arraste para cima ou para baixo: uma linha azul mostra onde o item vai ficar. Pelo teclado, marque o item e use **Alt+↑** e **Alt+↓**.
+
+- A ordem muda só **entre vizinhos** (dentro da mesma pasta ou do mesmo arquivo): não dá para levar um atalho para outra pasta.
+- A pasta **Favoritos** fica sempre no topo, mas os favoritos dentro dela podem ser arrastados.
+- Durante a busca a alça some: a lista de resultados não tem pastas.
+- A ordem vale **só neste computador** e as atualizações não a apagam. Um atalho novo, que chegue numa atualização, entra no **fim** da pasta dele.
+- Para desfazer tudo: **Configurações → Ordem da Biblioteca → Voltar à ordem alfabética**. Os favoritos continuam na ordem deles.
+
 ## 4. Criar um atalho pessoal
 
-1. Abra a seção **Biblioteca** e clique em **Novo atalho pessoal**.
+1. Abra a seção **Biblioteca** e clique em **Novo atalho pessoal**, abaixo da lista.
 2. Preencha:
    - **Atalho:** por exemplo, `/ola` ou `;ola`. Começa com um destes caracteres: `/` `;` `!` `#` `=` `+` `-` `\`, seguido de 2 a 30 letras minúsculas (sem acento) ou números. Se você digitar só `ola`, o programa acrescenta o `/`.
    - **Nome:** como o atalho aparece na lista.

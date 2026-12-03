@@ -352,7 +352,7 @@ Outros subcomandos do `--help` (não usados): `cmd`, `edit`, `env-path`, `log`, 
 
 O app grava o atalho pessoal sempre entre aspas duplas, então o problema só existe em arquivo escrito à mão. O modelo do `pessoal.yml` avisa disso.
 
-**Por que estes seis e não outros** (decisão do Marco 9, ver `docs/PLANO.md`): ficam fora as teclas mortas do teclado ABNT2 e do US-Internacional (`´ ` ~ ^ ¨ ' "`), que esperam a tecla seguinte; `- . , : _ & ? %`, comuns dentro de palavras, números e endereços; `@`, que abre o menu de menções do Google Docs; `\` (caminhos) e `*` (formatação automática). A lista está em `PREFIXOS_TRIGGER`, em `src/shared/validador.js`.
+**Por que estes seis e não outros** (decisão do Marco 9, ver `docs/MARCOS.md`): ficam fora as teclas mortas do teclado ABNT2 e do US-Internacional (`´ ` ~ ^ ¨ ' "`), que esperam a tecla seguinte; `- . , : _ & ? %`, comuns dentro de palavras, números e endereços; `@`, que abre o menu de menções do Google Docs; `\` (caminhos) e `*` (formatação automática). A lista está em `PREFIXOS_TRIGGER`, em `src/shared/validador.js`.
 
 **Para confirmar no teste manual (Google Docs e Bloco de Notas):** criar `;ola`, `!ola`, `#ola`, `=ola` e `+ola` pela Biblioteca e digitar cada um. O que não expandir sai de `PREFIXOS_TRIGGER` e é registrado aqui.
 
@@ -442,7 +442,7 @@ O app grava o atalho pessoal sempre entre aspas duplas, então o problema só ex
 - `text-align` (`left`, `center`, `right`, `justify`) entrou na lista de `src/shared/formatacao.js`, só no `<p>`.
 - Contraste com a P13: um texto digitado num campo de **formulário** (`<teste> & "cia"`) aparece como digitado, ou seja, o valor de um campo é escapado; o de uma `choice` não é.
 
-**NÃO VERIFICADO:** o valor de **várias linhas** dentro de um match `html:`, tanto do `{clipboard}` quanto de um campo de parágrafo (`multiline: true`) de formulário. Num html uma quebra de linha comum colapsa num espaço, e não se sabe se o Espanso a converte em `<br>`. Isso afeta os snippets formatados que usam `{clipboard}` ou campo de parágrafo (a lista está no resultado da importação do Text Blaze, em `docs/PLANO.md`). Testar com um texto de várias linhas na área de transferência.
+**NÃO VERIFICADO:** o valor de **várias linhas** dentro de um match `html:`, tanto do `{clipboard}` quanto de um campo de parágrafo (`multiline: true`) de formulário. Num html uma quebra de linha comum colapsa num espaço, e não se sabe se o Espanso a converte em `<br>`. Isso afeta os snippets formatados que usam `{clipboard}` ou campo de parágrafo (a lista está no resultado da importação do Text Blaze, em `docs/MARCOS.md`). Testar com um texto de várias linhas na área de transferência.
 
 ---
 

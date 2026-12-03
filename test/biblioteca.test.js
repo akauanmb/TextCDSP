@@ -455,8 +455,9 @@ test('copiar: id que não existe mais e pedidos inválidos', async (t) => {
 // prepararInsercao (Marco 12)
 // ---------------------------------------------------------------------------
 
-const { MENSAGEM_NAO_INSERIVEL } = require('../src/shared/inserir');
-const { prepararInsercao } = require('../src/main/biblioteca');
+const { MENSAGEM_NAO_INSERIVEL, podeInserir } = require('../src/shared/inserir');
+const { MENSAGEM_RESPOSTAS } = require('../src/shared/preenchimento');
+const { prepararInsercao, prepararCampos } = require('../src/main/biblioteca');
 
 test('inserir: um snippet de texto simples devolve o texto e o atalho (e só isso)', async (t) => {
   const a = ambiente(t, { oficiais: { 'm.yml': yml(bloco('/ola', 'Saudação', 'Olá, mundo')) } });
@@ -479,28 +480,70 @@ test('inserir: oficial e pessoal podem; o atalho pessoal com caractere especial 
   }
 });
 
-test('inserir: formulário (/qualif) é recusado com a explicação do plano', async (t) => {
+test('inserir (Marco 21): formulário (/qualif) sem as respostas é recusado; com elas, sai o texto preenchido', async (t) => {
   const a = ambiente(t, { oficiais: { 'exemplos.yml': exemplos() } });
   const s = await achar(a, '/qualif');
   assert.equal(s.tipo, 'formulario');
-  assert.deepEqual(await prepararInsercao(a.caminhos, { id: s.id }, hoje), { ok: false, mensagem: MENSAGEM_NAO_INSERIVEL });
+  assert.equal(s.preenchivel, true);
+  assert.equal(s.precisaPreencher, true);
+  assert.deepEqual(await prepararInsercao(a.caminhos, { id: s.id }, hoje), { ok: false, mensagem: MENSAGEM_RESPOSTAS });
+  const respostas = { 'form1.nome': 'Maria', 'form1.cnj': '1000', 'form1.medicamento': 2, 'form1.obs': 'linha 1\nlinha 2' };
+  const r = await prepararInsercao(a.caminhos, { id: s.id, respostas }, hoje);
+  assert.deepEqual(r, {
+    ok: true,
+    texto: 'Processo n. 1000\nParte autora: Maria\nObjeto: fornecimento de medicamento sem registro na ANVISA.\n\nlinha 1\nlinha 2\n\nCuiabá-MT, 26 de novembro de 2026.',
+    trigger: '/qualif',
+  });
 });
 
-test('inserir: data, formulário, escolha e misto dos exemplos são recusados; texto e formatado sem variável, aceitos', async (t) => {
+test('inserir (Marco 21): todos os exemplos com variáveis podem ser inseridos; só a data vai direto, sem formulário', async (t) => {
   const a = ambiente(t, { oficiais: { 'exemplos.yml': exemplos() } });
   const lista = await carregarBiblioteca(a.caminhos, { agora: hoje });
-  const recusados = [];
-  const aceitos = [];
-  for (const s of lista.snippets) {
-    const r = await prepararInsercao(a.caminhos, { id: s.id }, hoje);
-    (r.ok ? aceitos : recusados).push(s.tipo);
-    if (!r.ok) assert.equal(r.mensagem, MENSAGEM_NAO_INSERIVEL, s.trigger);
-  }
-  assert.ok(recusados.length > 0);
-  assert.ok(aceitos.every((tipo) => tipo === 'texto' || tipo === 'formatado'), JSON.stringify(aceitos));
-  assert.ok(aceitos.includes('formatado'), '/estilo (html sem variável) pode ser inserido');
-  assert.ok(recusados.every((tipo) => tipo !== 'texto'));
-  assert.ok(recusados.includes('misto'), '/fmt (html com formulário e data) não pode');
+  for (const s of lista.snippets) assert.equal(podeInserir(s), true, s.trigger);
+  const hojeS = lista.snippets.find((s) => s.trigger === '/hoje');
+  assert.equal(hojeS.precisaPreencher, false);
+  assert.deepEqual(await prepararInsercao(a.caminhos, { id: hojeS.id }, hoje), { ok: true, texto: 'Cuiabá-MT, 26 de novembro de 2026.', trigger: '/hoje' });
+});
+
+test('campos (Marco 21): a janela recebe rótulos, tipos, padrão e os rótulos das opções; nunca os textos das opções', async (t) => {
+  const a = ambiente(t, { oficiais: { 'exemplos.yml': exemplos() } });
+  const qualif = await achar(a, '/qualif');
+  const r = await prepararCampos(a.caminhos, { id: qualif.id }, hoje);
+  assert.equal(r.ok, true);
+  assert.equal(r.trigger, '/qualif');
+  assert.deepEqual(r.campos, [
+    { chave: 'form1.nome', tipo: 'texto', rotulo: 'Nome da parte autora', padrao: '' },
+    { chave: 'form1.cnj', tipo: 'texto', rotulo: 'Número CNJ', padrao: '0000000-00.0000.8.11.0000' },
+    { chave: 'form1.medicamento', tipo: 'lista', rotulo: 'Medicamento', opcoes: ['medicamento incorporado ao SUS', 'medicamento não incorporado ao SUS', 'medicamento sem registro na ANVISA', 'insumo / produto para saúde'] },
+    { chave: 'form1.obs', tipo: 'texto-longo', rotulo: 'Observações', padrao: '' },
+  ]);
+  const prelim = await prepararCampos(a.caminhos, { id: (await achar(a, '/prelim')).id }, hoje);
+  assert.deepEqual(prelim.campos[0].opcoes, ['Incompetência da Justiça Estadual', 'Incompetência do Juizado Especial', 'Ausência de interesse de agir', 'Nenhuma preliminar']);
+  assert.doesNotMatch(JSON.stringify(prelim), /PRELIMINAR - /);
+  for (const pedido of [null, {}, { id: 5 }]) assert.equal((await prepararCampos(a.caminhos, pedido, hoje)).ok, false);
+  assert.equal((await prepararCampos(a.caminhos, { id: 'x::nada::0' }, hoje)).ok, false);
+});
+
+test('inserir e copiar (Marco 21): {{clipboard}} usa o texto lido ANTES, escapado no html', async (t) => {
+  const html = '<p>Colado: {{area}}</p>';
+  const a = ambiente(t, { oficiais: { 'm.yml': yml(blocoHtml('/cola', html, '    vars:\n      - name: area\n        type: clipboard\n')) } });
+  const s = await achar(a, '/cola');
+  assert.equal(s.precisaPreencher, false);
+  const lerAreaDeTransferencia = async () => 'a <b> & c';
+  const r = await prepararInsercao(a.caminhos, { id: s.id }, hoje, { lerAreaDeTransferencia });
+  assert.equal(r.html, '<p>Colado: a &lt;b&gt; &amp; c</p>');
+  assert.equal(r.texto, 'Colado: a <b> & c');
+  const copia = await prepararCopia(a.caminhos, { id: s.id, modo: 'texto', respostas: {} }, hoje, { lerAreaDeTransferencia });
+  assert.equal(copia.html, '<p>Colado: a &lt;b&gt; &amp; c</p>');
+});
+
+test('copiar (Marco 21): com respostas, o texto preenchido; sem respostas, continua [campo]', async (t) => {
+  const a = ambiente(t, { oficiais: { 'exemplos.yml': exemplos() } });
+  const s = await achar(a, '/prelim');
+  assert.equal((await prepararCopia(a.caminhos, { id: s.id, modo: 'texto' }, hoje)).texto, '[paragrafo]');
+  const r = await prepararCopia(a.caminhos, { id: s.id, modo: 'texto', respostas: { paragrafo: 2 } }, hoje);
+  assert.equal(r.texto, 'PRELIMINAR - AUSÊNCIA DE INTERESSE DE AGIR. [Parágrafo de exemplo sobre a falta de requerimento administrativo prévio.]');
+  assert.equal((await prepararCopia(a.caminhos, { id: s.id, modo: 'texto', respostas: { paragrafo: 9 } }, hoje)).ok, false);
 });
 
 test('inserir: id inexistente e pedidos inválidos são recusados', async (t) => {
@@ -586,12 +629,12 @@ test('Marco 15: o html que vai ser colado é o limpo, não o do arquivo (script 
   assert.equal(r.texto, 'oi forte');
 });
 
-test('Marco 15: formatado COM variável (/fmt dos exemplos) continua recusado; markdown também', async (t) => {
+test('Marco 15/21: markdown continua recusado; formatado com variável (/fmt) pede as respostas', async (t) => {
   const a = ambiente(t, { oficiais: { 'exemplos.yml': exemplos(), 'm.yml': yml('  - trigger: "/md"\n    label: "M"\n    markdown: "**a**"\n') } });
-  for (const trigger of ['/fmt', '/md']) {
-    const s = await achar(a, trigger);
-    assert.deepEqual(await prepararInsercao(a.caminhos, { id: s.id }, hoje), { ok: false, mensagem: MENSAGEM_NAO_INSERIVEL }, trigger);
-  }
+  const md = await achar(a, '/md');
+  assert.deepEqual(await prepararInsercao(a.caminhos, { id: md.id }, hoje), { ok: false, mensagem: MENSAGEM_NAO_INSERIVEL });
+  const fmt = await achar(a, '/fmt');
+  assert.deepEqual(await prepararInsercao(a.caminhos, { id: fmt.id }, hoje), { ok: false, mensagem: MENSAGEM_RESPOSTAS });
   const estilo = await achar(a, '/estilo');
   assert.equal((await prepararInsercao(a.caminhos, { id: estilo.id }, hoje)).ok, true);
 });

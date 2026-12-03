@@ -14,7 +14,7 @@ const { conferirHtml, htmlParaTexto, temEntidadeLiteral, htmlTemEntidadeLiteral 
 // comuns em palavras e endereços (. , : _ & ? %), "@" (menu de menções do Google Docs) e "*".
 // "-" e "\" entraram em 27/11/2026, a pedido: os atalhos antigos do Text Blaze (112 de 148) começam por eles e a
 // equipe os digita todo dia. Riscos conhecidos: o "-" aparece no meio de palavras (ex.: médico-legal) e o "\" em
-// caminhos de arquivo, então um atalho como -ale pode disparar no meio de uma palavra com hífen (docs/PLANO.md).
+// caminhos de arquivo, então um atalho como -ale pode disparar no meio de uma palavra com hífen (docs/MARCOS.md).
 const PREFIXOS_TRIGGER = Object.freeze(['/', ';', '!', '#', '=', '+', '-', '\\']);
 const TEXTO_PREFIXOS_TRIGGER = PREFIXOS_TRIGGER.join(' ');
 // Explica o formato nas mensagens de erro (validador e formulário de atalho pessoal).
@@ -283,6 +283,90 @@ function descreverCampos(variaveis) {
   return campos;
 }
 
+// ---------------------------------------------------------------------------
+// Preenchimento pelo TextCDSP (Marco 21): o Inserir pergunta os campos e monta o texto (src/shared/preenchimento.js)
+// ---------------------------------------------------------------------------
+
+const TIPOS_DE_CAMPO_PREENCHIVEIS = [undefined, 'text', 'choice', 'list'];
+
+// "escreva_sua_ideia_central" → "Escreva sua ideia central".
+function rotuloDoNome(nome) {
+  const texto = String(nome).replace(/[_-]+/g, ' ').trim();
+  return texto ? texto[0].toUpperCase() + texto.slice(1) : String(nome);
+}
+
+// O rótulo de um campo de formulário: o que vem antes de [[campo]] na mesma linha do layout ("Data da solicitação:").
+function rotuloDoCampo(layout, campo) {
+  for (const linha of String(layout || '').split(/\r?\n/)) {
+    const marca = [...linha.matchAll(/\[\[\s*([^\][\s]+)\s*\]\]/g)].find((m) => m[1] === campo);
+    if (!marca) continue;
+    const posicao = marca.index;
+    const antes = linha.slice(0, posicao).replace(/\[\[[^\]]*\]\]/g, ' ').replace(/[\s:–-]+$/u, '').trim();
+    if (antes) return antes[0].toUpperCase() + antes.slice(1);
+  }
+  return rotuloDoNome(campo);
+}
+
+// O rótulo de uma escolha. Nos oficiais, as opções são "Não incluir: X" e "Incluir: X": o rótulo é X.
+function rotuloDaEscolha(nome, rotulosDasOpcoes) {
+  const restos = rotulosDasOpcoes.map((r) => {
+    const i = r.indexOf(':');
+    return i === -1 ? null : r.slice(i + 1).trim();
+  });
+  if (restos.length > 0 && restos[0] && restos.every((r) => r === restos[0])) return restos[0];
+  return rotuloDoNome(nome);
+}
+
+/**
+ * O que o TextCDSP precisa para preencher o atalho sozinho, ou { possivel: false } se ele usa algo que não sabe montar.
+ * Sabe montar: formulário (campos de texto, texto longo e lista), escolha, data e área de transferência, todos
+ * declarados no próprio atalho. Não sabe: echo, random, variáveis globais, um valor que cita outra variável.
+ * Os textos das opções ficam aqui (processo principal); a janela só recebe os rótulos (camposParaAJanela).
+ */
+function descreverPreenchimento(variaveis, citadas) {
+  const impossivel = { possivel: false, campos: [], areaDeTransferencia: [] };
+  if (variaveis.length === 0) return impossivel;
+  const locais = new Map(variaveis.map((v) => [v.nome, v]));
+  if (citadas.some((c) => !locais.has(c.nome))) return impossivel;
+  const campos = [];
+  const areaDeTransferencia = [];
+  for (const v of variaveis) {
+    if (coletarTextos(v.params).some((t) => variaveisCitadas(t).length > 0)) return impossivel;
+    if (v.tipo === 'date') continue;
+    if (v.tipo === 'clipboard') {
+      areaDeTransferencia.push(v.nome);
+    } else if (v.tipo === 'choice') {
+      const valores = Array.isArray(v.params.values) ? v.params.values : [];
+      const opcoes = [];
+      for (const opcao of valores) {
+        const valor = ehObjeto(opcao) ? opcao.id : opcao;
+        if (typeof valor !== 'string') return impossivel;
+        opcoes.push({ rotulo: ehObjeto(opcao) && ehTextoNaoVazio(opcao.label) ? String(opcao.label) : valor, valor });
+      }
+      if (opcoes.length === 0) return impossivel;
+      campos.push({ chave: v.nome, tipo: 'escolha', rotulo: rotuloDaEscolha(v.nome, opcoes.map((o) => o.rotulo)), opcoes });
+    } else if (v.tipo === 'form') {
+      const declarados = ehObjeto(v.params.fields) ? v.params.fields : {};
+      for (const nome of v.layoutCampos) {
+        const def = ehObjeto(declarados[nome]) ? declarados[nome] : {};
+        if (!TIPOS_DE_CAMPO_PREENCHIVEIS.includes(def.type)) return impossivel;
+        const campo = { chave: `${v.nome}.${nome}`, tipo: 'texto', rotulo: rotuloDoCampo(v.params.layout, nome), padrao: typeof def.default === 'string' ? def.default : '' };
+        if (def.type === 'choice' || def.type === 'list') {
+          if (!Array.isArray(def.values) || def.values.length === 0 || def.values.some((x) => typeof x !== 'string')) return impossivel;
+          campo.tipo = 'lista';
+          campo.opcoes = def.values.map((x) => ({ rotulo: x, valor: x }));
+        } else if (def.multiline === true) {
+          campo.tipo = 'texto-longo';
+        }
+        campos.push(campo);
+      }
+    } else {
+      return impossivel; // echo, random
+    }
+  }
+  return { possivel: true, campos, areaDeTransferencia };
+}
+
 // "texto" (sem variáveis), "formatado" (html ou markdown), "formulario", "escolha", "data" ou "misto".
 // Formulário, escolha e formatação são os tipos principais: um só dá o próprio nome e dois ou mais
 // dão "misto". Uma data ao lado deles é secundária e não conta; uma data sozinha dá "data".
@@ -441,8 +525,10 @@ function validarMatch(item, lido, globais, problemas, contexto) {
     // Dados para a Biblioteca copiar o texto com as datas resolvidas e os campos como [campo].
     formato,
     saida,
-    // Qualquer variável (campo, escolha, data, echo...): o Inserir só aceita formatado sem nenhuma.
+    // Qualquer variável (campo, escolha, data, echo...): sem preenchimento, o Inserir só aceita formatado sem nenhuma.
     temVariaveis: variaveis.length > 0,
+    // Marco 21: as variáveis que o TextCDSP sabe preencher (o Inserir pergunta os campos). Só no processo principal.
+    preenchimento: descreverPreenchimento(variaveis, citadas),
     datas: variaveis
       .filter((v) => v.tipo === 'date' && ehTextoNaoVazio(v.params.format))
       .map((v) => ({ nome: v.nome, formato: v.params.format, offset: Number(v.params.offset) || 0 })),

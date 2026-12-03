@@ -45,9 +45,14 @@ test('montarListaDoPainel: itens enxutos, favoritos na ordem de favoritar, e se 
   const r = P.montarListaDoPainel(dados);
   assert.deepEqual(r.favoritos.map((i) => i.id), ['p', 'b']);
   assert.equal(r.itens.find((i) => i.id === 'a').podeInserir, true);
-  assert.equal(r.itens.find((i) => i.id === 'b').podeInserir, false, 'com campos não insere: o painel copia');
+  assert.equal(r.itens.find((i) => i.id === 'b').podeInserir, false, 'com campos que o TextCDSP não preenche, não insere: o painel copia');
+  assert.equal(r.itens.find((i) => i.id === 'b').precisaPreencher, false);
   assert.equal(r.itens.find((i) => i.id === 'p').categoria, 'Pessoal');
-  assert.deepEqual(Object.keys(r.itens[0]).sort(), ['categoria', 'comeco', 'favorito', 'id', 'label', 'podeInserir', 'preview', 'trigger']);
+  assert.deepEqual(Object.keys(r.itens[0]).sort(), ['categoria', 'comeco', 'favorito', 'id', 'label', 'podeInserir', 'precisaPreencher', 'preview', 'trigger']);
+  // Marco 21: com campos preenchíveis, insere pelo formulário da janela completa.
+  const comCampos = P.itemDoPainel(snippet('c', '/c', { tipo: 'formulario', formato: 'replace', campos: [{ nome: 'x' }], preenchivel: true, precisaPreencher: true }));
+  assert.equal(comCampos.podeInserir, true);
+  assert.equal(comCampos.precisaPreencher, true);
 });
 
 test('itemDoPainel: o começo do texto é cortado (o texto inteiro não vai ao painel)', () => {

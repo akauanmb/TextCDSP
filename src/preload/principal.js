@@ -3,12 +3,12 @@
 // Ponte entre a janela principal (Biblioteca + Configurações) e o processo principal.
 // Expõe só as funções abaixo, uma por canal IPC; nada além disso chega à página.
 //   biblioteca:listar, biblioteca:copiar, biblioteca:inserir, pessoal:salvar, pessoal:excluir, pessoal:abrir-arquivo,
-//   biblioteca:corrigir-simbolos, favoritos:alternar
+//   biblioteca:corrigir-simbolos, favoritos:alternar, biblioteca:campos, ordem:mover, ordem:restaurar
 //   oficial:ler, oficial:salvar, oficial:remover, oficial:restaurar, oficial:ajustes
 //   config:ler, config:salvar, fonte:escolher, fonte:testar
 //   atualizacao:analisar, atualizacao:instalar
 //   janela:minimizar-para-icone, janela:minimizar-para-painel (da página para o processo principal)
-// e dois avisos do processo principal para a página: biblioteca:mudou e janela:secao.
+// e três avisos do processo principal para a página: biblioteca:mudou, janela:secao e janela:preencher.
 
 const { contextBridge, ipcRenderer } = require('electron');
 
@@ -17,11 +17,15 @@ contextBridge.exposeInMainWorld('textcdsp', {
   listar: () => ipcRenderer.invoke('biblioteca:listar'),
   copiar: (pedido) => ipcRenderer.invoke('biblioteca:copiar', pedido),
   inserir: (pedido) => ipcRenderer.invoke('biblioteca:inserir', pedido),
+  lerCampos: (pedido) => ipcRenderer.invoke('biblioteca:campos', pedido),
   salvarPessoal: (entrada) => ipcRenderer.invoke('pessoal:salvar', entrada),
   excluirPessoal: (pedido) => ipcRenderer.invoke('pessoal:excluir', pedido),
   abrirArquivoPessoal: () => ipcRenderer.invoke('pessoal:abrir-arquivo'),
   corrigirSimbolos: () => ipcRenderer.invoke('biblioteca:corrigir-simbolos'),
   alternarFavorito: (pedido) => ipcRenderer.invoke('favoritos:alternar', pedido),
+  // Ordem manual da Biblioteca (só neste computador)
+  moverOrdem: (pedido) => ipcRenderer.invoke('ordem:mover', pedido),
+  restaurarOrdem: () => ipcRenderer.invoke('ordem:restaurar'),
   // Ajustes locais nos snippets oficiais (só neste computador)
   lerOficial: (pedido) => ipcRenderer.invoke('oficial:ler', pedido),
   salvarOficial: (entrada) => ipcRenderer.invoke('oficial:salvar', entrada),
@@ -47,5 +51,9 @@ contextBridge.exposeInMainWorld('textcdsp', {
   // O processo principal pede para abrir numa seção ("biblioteca" ou "configuracoes").
   aoAbrirSecao: (chamar) => {
     ipcRenderer.on('janela:secao', (_evento, secao) => chamar(secao));
+  },
+  // O processo principal pede o formulário de preenchimento de um atalho (Inserir do painel rápido, Marco 21).
+  aoPreencher: (chamar) => {
+    ipcRenderer.on('janela:preencher', (_evento, id) => chamar(id));
   },
 });

@@ -5,9 +5,13 @@
   --borda: #cbd2d9;
   --fundo: #f5f7fa;
   --branco: #fff;
-  --azul: #1f4e79;
-  --azul-escuro: #173b5c;
-  --azul-claro: #e3eef8;
+  /* O azul do ícone da CDSP (assets/icon128.png). */
+  --azul: #232c77;
+  --azul-escuro: #1a2159;
+  --azul-claro: #e6e8f4;
+  /* Estrela dos favoritos: vazia e cinza; marcada, amarela. */
+  --estrela-vazia: #8a96a3;
+  --estrela: #f2b705;
   --erro: #a61b1b;
   --erro-fundo: #fdecec;
   --aviso: #8a5a00;
@@ -81,7 +85,8 @@ code { padding: 1px 4px; background: var(--fundo); border-radius: 3px; font-fami
   background: var(--azul);
   color: #fff;
 }
-.marca { margin: 0 6px 14px; font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }
+.marca { display: flex; align-items: center; gap: 8px; margin: 0 6px 14px; font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }
+.marca-icone { width: 24px; height: 24px; }
 .item-menu {
   width: 100%;
   padding: 9px 12px;
@@ -130,6 +135,8 @@ code { padding: 1px 4px; background: var(--fundo); border-radius: 3px; font-fami
 }
 
 .busca { display: grid; gap: 6px; }
+.acoes-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.acoes-lista button { padding: 5px 8px; }
 
 /* ---------- lista ---------- */
 #lista { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--borda); border-radius: 6px; }
@@ -138,7 +145,30 @@ code { padding: 1px 4px; background: var(--fundo); border-radius: 3px; font-fami
 #lista li:hover { background: var(--fundo); }
 #lista li[aria-selected="true"] { background: var(--azul-claro); box-shadow: inset 3px 0 0 var(--azul); }
 .item-trigger { display: block; font-family: var(--mono); font-weight: 600; }
-.item-favorito { margin-left: 6px; color: #c58a00; font-family: inherit; }
+#lista li.item-snippet { display: flex; align-items: center; gap: 6px; }
+
+/* Ordem manual (Marco 22): a alça para arrastar e a linha que mostra onde o item vai cair. */
+.alca { flex: none; width: 14px; margin-left: -4px; color: var(--borda); font-size: 14px; line-height: 1; cursor: grab; user-select: none; }
+#lista li:hover .alca { color: var(--suave); }
+#lista li.arrastando { opacity: 0.45; }
+#lista li.soltar-antes { box-shadow: inset 0 3px 0 var(--azul); }
+#lista li.soltar-depois { box-shadow: inset 0 -3px 0 var(--azul); }
+.item-texto { flex: 1; min-width: 0; }
+
+/* Favoritar: só a estrela, sem moldura (lista e detalhes). */
+button.estrela {
+  flex: none;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--estrela-vazia);
+  font-size: 18px;
+  line-height: 1;
+}
+button.estrela:hover:not(:disabled) { background: transparent; color: var(--estrela); }
+button.estrela.favorito { color: var(--estrela); }
+.titulo-snippet { display: flex; align-items: center; gap: 8px; }
+.titulo-snippet button.estrela { font-size: 24px; }
 .item-nome { display: block; overflow-wrap: anywhere; }
 .item-categoria { display: block; color: var(--suave); font-size: 12px; }
 

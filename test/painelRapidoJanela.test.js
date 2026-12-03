@@ -18,8 +18,8 @@ const pagina = ler('src', 'renderer', 'rapido', 'index.html');
 const script = ler('src', 'renderer', 'rapido', 'rapido.js');
 const estilo = ler('src', 'renderer', 'rapido', 'estilo.css');
 
-test('canais: só os seis do painel, todos conferindo a origem, e os mesmos no preload', () => {
-  const canais = ['rapido:abrir-completo', 'rapido:copiar', 'rapido:favoritos-expandido', 'rapido:inserir', 'rapido:listar', 'rapido:recolher'];
+test('canais: só os oito do painel, todos conferindo a origem, e os mesmos no preload', () => {
+  const canais = ['rapido:abrir-completo', 'rapido:copiar', 'rapido:favoritar', 'rapido:favoritos-expandido', 'rapido:inserir', 'rapido:listar', 'rapido:preencher', 'rapido:recolher'];
   assert.deepEqual(canaisDe(principal, /ipcMain\.handle\('([^']+)'/g), canais);
   assert.equal(canaisDe(principal, /ipcMain\.on\('([^']+)'/g).length, 0);
   assert.equal((principal.match(/somenteDoPainel\(/g) || []).length, canais.length, 'cada canal passa por somenteDoPainel');
@@ -69,6 +69,27 @@ test('página: CSP sem conteúdo remoto, nada de innerHTML, e os ids que o scrip
   assert.ok(pagina.indexOf('id="favoritos"') < pagina.indexOf('id="busca"'));
   // favoritos começam recolhidos
   assert.match(pagina, /id="favoritos" class="lista" role="listbox" aria-label="Favoritos" hidden/);
+});
+
+test('favoritar: só a estrela (☆ vazia, ★ amarela) em cada linha, e a janela completa relê a lista', () => {
+  assert.match(script, /classe: `estrela\$\{item\.favorito \? ' favorito' : ''\}`/);
+  assert.match(script, /item\.favorito \? '★' : '☆'/);
+  assert.match(script, /api\.favoritar\(\{ id: item\.id \}\)/);
+  assert.match(estilo, /button\.estrela\.favorito \{ color: var\(--estrela\); \}/);
+  assert.match(ler('src', 'main', 'index.js'), /favoritar: favoritarDoPainel/);
+  assert.match(ler('src', 'main', 'index.js'), /janelaPrincipal\.notificarMudanca\(\)/);
+});
+
+test('janela completa: a estrela de favoritar fica em cada linha da lista e nos detalhes', () => {
+  const js = ler('src', 'renderer', 'principal', 'biblioteca.js');
+  assert.match(js, /botaoEstrela\(s, \{ tabindex: '-1' \}\)/);
+  assert.match(js, /botaoEstrela\(s, \{ id: 'favoritar' \}\)/);
+  assert.doesNotMatch(js, /Remover dos favoritos'|☆ Favoritar/);
+});
+
+test('cores: o azul da interface é o do ícone da CDSP', () => {
+  assert.match(estilo, /--azul: #232c77;/);
+  assert.match(ler('src', 'renderer', 'principal', 'estilo.css'), /--azul: #232c77;/);
 });
 
 test('Esc: o painel não trata o Esc (ele não recolhe nem fecha o painel)', () => {

@@ -6,7 +6,7 @@
 // Escrito para rodar no Node (validador e testes) e também na janela, que o carrega por <script>: no navegador, as
 // funções ficam em window.CDSPFormatacao (mesmo padrão de src/shared/inserir.js).
 //
-// O que vale (decisão 4 de "Marcos 14 a 17" em docs/PLANO.md; verificado no Google Docs, ESPANSO-NOTAS P13):
+// O que vale (decisão 4 de "Marcos 14 a 17" em docs/MARCOS.md; verificado no Google Docs, ESPANSO-NOTAS P13):
 //   tags      p br b i u s span ol ul li   (strong vira b e em vira i ao limpar)
 //   atributo  só `style`, e só no span e no p
 //   estilos   no span: color e background-color (grifo), sempre #rrggbb; font-family só da lista FONTES; font-size
