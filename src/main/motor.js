@@ -14,7 +14,10 @@ const path = require('node:path');
 const { spawn, execFile } = require('node:child_process');
 const { TEXTO_PREFIXOS_TRIGGER, exemplosDeAtalho } = require('../shared/validador');
 
-const DEFAULT_YML = 'show_icon: false\nshow_notifications: false\n';
+// Ícone e notificações próprios do Espanso desligados (P5). backspace_limit (P15): quantas teclas o motor lembra para
+// desfazer com Backspace. O padrão do Espanso é 5: quem digitava um atalho errado, apagava até a "/" e completava com
+// outro, não via o atalho funcionar. Com 50, apagar até 49 teclas mantém o começo do atalho na memória do motor.
+const DEFAULT_YML = 'show_icon: false\nshow_notifications: false\nbackspace_limit: 50\n';
 
 // O motor recria o base.yml padrão (com um snippet :shell) a cada partida em que ele não existe (P1).
 // Um base.yml nosso, vazio, impede isso.

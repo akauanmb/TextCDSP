@@ -446,6 +446,26 @@ O app grava o atalho pessoal sempre entre aspas duplas, então o problema só ex
 
 ---
 
+## P15. Backspace e `backspace_limit`
+
+**O problema (relatado em 03/12/2026):** a pessoa digita `/comandoimaginario123`, apaga até sobrar só a `/` e completa com um atalho que existe (`/pres`). Nada acontece.
+
+**Resposta: o motor não lê a tela; ele guarda um histórico das últimas teclas e o Backspace volta um passo nesse histórico. O tamanho do histórico é a chave `backspace_limit` de `config\default.yml`, padrão 5.** Depois de 5 Backspaces o histórico fica vazio e os seguintes não fazem nada. A `/` continua na tela, mas o motor não a tem mais, e `pres` sozinho não forma `/pres`.
+
+- **Código-fonte da v2.4.1 (tag `v2.4.1` no GitHub, lido em 03/12/2026):**
+  - `espanso-engine/src/process/middleware/matcher.rs`: cada tecla empilha um estado (`matcher_states.push_back`) e, passando de `max_history_size`, descarta o mais antigo (`pop_front`). O Backspace só faz `matcher_states.pop_back()`; com o histórico vazio, não faz nada. Setas, Home, End, PageUp, PageDown, Esc e clique do mouse apagam o histórico inteiro (`matcher_states.clear()`). O Enter não está nessa lista.
+  - `espanso/src/cli/worker/config.rs`: `max_history_size()` devolve `self.default().backspace_limit()`, ou seja, o valor do `default.yml` (um config por aplicativo não muda isso).
+  - `espanso-config/src/config/resolve.rs`: `self.parsed.backspace_limit.unwrap_or(5)` (padrão 5). Em `mod.rs`: "Maximum number of backspace presses espanso keeps track of."
+- **VERIFICADO:** a cadeia `backspace_limit` existe no `espansod.exe` da 2.4.1 (busca no binário, 4 ocorrências), assim como a mensagem `popping the last matcher state` do trecho acima.
+- **Conta:** para apagar N teclas e manter o que vem antes, o histórico precisa ter N + 1 estados. Com `backspace_limit: 50`, apagar até 49 teclas funciona.
+- **Limite que não muda:** clique, setas, Home, End etc. entre a `/` e o resto continuam apagando o histórico. Nesses casos, a pessoa precisa digitar o atalho inteiro de novo.
+
+**No projeto:** `src/main/motor.js` grava `backspace_limit: 50` no `default.yml` a cada partida.
+
+**NÃO VERIFICADO:** o efeito ao digitar com o motor rodando (o TextCDSP instalado estava aberto nesta máquina, P4). Teste manual: com a versão nova instalada, digitar `/comandoimaginario123`, apagar até sobrar a `/`, digitar `pres` e conferir que `/pres` expande; conferir também que o log do motor não tem `WARN` ou `ERROR` sobre a chave.
+
+---
+
 ## Roteiro de teste manual (a partir do zero)
 
 Use uma **cópia**, para não sujar `vendor\`: qualquer comando rodado de dentro de `vendor\` (até `service status`) grava log e pastas em `.espanso\` e `.espanso-runtime\`. Se isso acontecer, apague `vendor\` e rode `npm run baixar-espanso`. Não funciona com outro Espanso rodando (feche o instalado, se houver).
@@ -457,7 +477,7 @@ Copy-Item -Recurse vendor\espanso\espanso-portable $T
 
 # 1) configuração mínima (obrigatória; a pasta do zip vem vazia)
 New-Item -ItemType Directory "$T\.espanso\config","$T\.espanso\match" -Force | Out-Null
-Set-Content "$T\.espanso\config\default.yml" "show_icon: false`nshow_notifications: false"
+Set-Content "$T\.espanso\config\default.yml" "show_icon: false`nshow_notifications: false`nbackspace_limit: 50"
 # sem este arquivo, o motor cria um base.yml com os exemplos do Espanso, inclusive o :shell (P1)
 Set-Content -Encoding utf8 "$T\.espanso\match\base.yml" "# reservado`nmatches: []"
 

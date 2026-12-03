@@ -20,6 +20,8 @@ Procure o ícone azul do TextCDSP (um escudo com uma cruz) perto do relógio. Se
 
 Passe o mouse sobre o ícone: deve aparecer **TextCDSP - ativo**.
 
+Quando você abre o TextCDSP (depois de instalar ou atualizar, ou pelo menu Iniciar), a janela do programa abre na **Biblioteca**. Quando ele abre sozinho, ao ligar o computador, a janela não aparece: fica só o **ícone flutuante** na tela (ou só o ícone perto do relógio, se você desligou o ícone flutuante nas Configurações).
+
 > Se já houver outro Espanso instalado no computador, o TextCDSP avisa e não inicia. Feche ou desinstale o outro Espanso e escolha **Retomar** no menu do ícone.
 
 ## 2. Os snippets já vêm no programa

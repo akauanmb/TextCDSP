@@ -23,6 +23,7 @@ const { criarInseridor } = require('./inserir');
 const areaTransferencia = require('./areaTransferencia');
 const { textoStatusOficiais, falhaPassageira } = require('../shared/statusOficiais');
 const { deveVerificarAgora } = require('../shared/agendaAtualizacao');
+const { ARGUMENTO_INICIO_WINDOWS, iniciadoPeloWindows } = require('../shared/inicioWindows');
 
 const INTERVALO_VIGIA_MS = 30 * 1000;
 // Procura automática por versão nova: a primeira um pouco depois de abrir (não atrasa a partida); depois o app confere
@@ -262,7 +263,13 @@ function iniciarAplicativo() {
   function aplicarInicioComWindows() {
     if (app.isPackaged) {
       // O nome fixo é o da entrada no registro do Windows; o desinstalador remove exatamente essa (build/installer.nsh).
-      app.setLoginItemSettings({ openAtLogin: Boolean(configuracao.iniciarComWindows), name: NOME_DA_ENTRADA_DE_INICIO });
+      // O argumento diz ao programa que foi o Windows que o abriu: começa só no ícone flutuante, sem a janela.
+      // Uma entrada antiga, sem o argumento, é regravada aqui na primeira abertura depois da atualização.
+      app.setLoginItemSettings({
+        openAtLogin: Boolean(configuracao.iniciarComWindows),
+        name: NOME_DA_ENTRADA_DE_INICIO,
+        args: [ARGUMENTO_INICIO_WINDOWS],
+      });
     } else {
       // Em desenvolvimento isso registraria o electron.exe avulso para abrir com o Windows.
       log.info('Início com o Windows ignorado em desenvolvimento');
@@ -605,6 +612,16 @@ function iniciarAplicativo() {
     // de pasta saiu da interface, então não há o que configurar. Para reativar, descomente (e veja
     // src/renderer/principal/configuracoes.js e index.html):
     // if (!configuracao.fonteSnippets) janelaPrincipal.abrir('configuracoes');
+
+    // Aberto pelo Windows ao ligar o computador: só o ícone flutuante (ou só a bandeja, se a pessoa desligou o ícone
+    // flutuante nas Configurações). Aberto pela pessoa ou pelo instalador (primeira instalação e atualização): a
+    // janela principal. Antes de o motor subir, para aparecer logo; a Biblioteca se completa quando os oficiais chegam.
+    if (iniciadoPeloWindows(process.argv)) {
+      log.info('Iniciado com o Windows: sem a janela principal');
+      if (configuracao.minimizarParaIcone) iconeFlutuante.mostrar();
+    } else {
+      janelaPrincipal.abrir('biblioteca');
+    }
 
     await exclusivo(arrancar);
     vigia = setInterval(() => vigiar().catch((erro) => log.erro('Falha na verificação periódica', erro)), INTERVALO_VIGIA_MS);
