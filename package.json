@@ -1,7 +1,7 @@
 {
   "name": "textcdsp",
   "productName": "TextCDSP",
-  "version": "0.2.3",
+  "version": "0.8.0",
   "private": true,
   "description": "Expansor de texto da CDSP para Windows (Espanso portable + Electron).",
   "author": "CDSP/PGE-MT",
