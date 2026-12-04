@@ -217,7 +217,8 @@ test('as páginas têm Content-Security-Policy e nenhuma carrega conteúdo remot
     const html = fs.readFileSync(path.join(pasta, 'index.html'), 'utf8');
     assert.match(html, /Content-Security-Policy" content="default-src 'none'/);
     for (const nome of fs.readdirSync(pasta)) {
-      assert.doesNotMatch(fs.readFileSync(path.join(pasta, nome), 'utf8'), /https?:\/\//, nome);
+      // Nenhum endereço de site. (Marco 24: "https://" sozinho, como dica do campo de link, não é um endereço.)
+      assert.doesNotMatch(fs.readFileSync(path.join(pasta, nome), 'utf8'), /https?:\/\/[a-z0-9]/i, nome);
     }
   }
 });
@@ -473,4 +474,33 @@ test('janela: o ícone da CDSP depois do nome; Expandir e Recolher todos acima d
   const js = ler('src', 'renderer', 'principal', 'biblioteca.js');
   assert.match(js, /\$\('expandir-todos'\)\.addEventListener\('click', \(\) => expandirOuRecolherTodos\(true\)\)/);
   assert.match(js, /\$\('recolher-todos'\)\.addEventListener\('click', \(\) => expandirOuRecolherTodos\(false\)\)/);
+});
+
+// ---------------------------------------------------------------------------
+// Marco 24: links na prévia e no editor
+// ---------------------------------------------------------------------------
+
+test('Marco 24: na prévia da Biblioteca e no editor, o link é um span (nada navega na janela)', () => {
+  const biblioteca = semComentariosJs(ler('src', 'renderer', 'principal', 'biblioteca.js'));
+  assert.match(biblioteca, /no\.tag === 'a'\) \{[\s\S]{0,200}document\.createElement\('span'\);\s*e\.className = 'link';/);
+  assert.match(biblioteca, /normalizarEndereco\(no\.atributos\.href\)/);
+  const editor = semComentariosJs(ler('src', 'renderer', 'principal', 'editor.js'));
+  assert.match(editor, /link\.className = 'editor-link';/);
+  assert.match(editor, /setAttribute\('data-href', endereco\)/);
+  assert.match(editor, /getAttribute\('data-href'\)/);
+  for (const codigo of [biblioteca, editor]) {
+    assert.doesNotMatch(codigo, /createElement\('a'\)/);
+    assert.doesNotMatch(codigo, /\bprompt\(/);
+    assert.doesNotMatch(codigo, /openExternal|window\.open\(/);
+  }
+});
+
+test('Marco 24: o editor tem o botão Link (Ctrl+K) com a caixa do endereço, que confere o endereço antes de aplicar', () => {
+  const editor = semComentariosJs(ler('src', 'renderer', 'principal', 'editor.js'));
+  assert.match(editor, /criarBotao\('link', 'Link'/);
+  assert.match(editor, /comando === 'k'/);
+  assert.match(editor, /const endereco = F\.normalizarEndereco\(campoLink\.value\);/);
+  assert.match(editor, /M\.aplicarFormato\(modelo, ini, fim, \{ link: endereco \}\)/);
+  assert.match(editor, /M\.aplicarFormato\(modelo, ini, fim, \{ link: null \}\)/);
+  assert.match(editor, /M\.intervaloDoLink\(modelo, ini\)/);
 });

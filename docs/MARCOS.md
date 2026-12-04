@@ -60,6 +60,7 @@ Toda correção ou mudança feita fora de um marco entra aqui, **mais recente pr
 
 | Data | Versão | Mudança | O que faz |
 |---|---|---|---|
+| 04/12/2026 | a publicar | Painel rápido mais baixo | A altura mínima do painel rápido passa de 400 para 360 px (`src/main/painelRapido.js`), a medida exata do conteúdo com os Favoritos abertos (3 linhas). Antes, no menor tamanho, sobravam cerca de 40 px em branco acima do rodapé. |
 | 04/12/2026 | 0.8.0 | Nenhum instalador sem os snippets oficiais | O `npm run dist` confere a pasta `snippets-oficiais\` antes do build (existe, tem `.yml`, passa no validador) e, antes de criar o `.exe`, que os mesmos arquivos entraram no programa (`scripts/conferir-oficiais.js`, gancho `afterPack`). Antes, sem a pasta (ela fica fora do git), o electron-builder só mostrava o aviso "file source doesn't exist" e gerava um instalador sem nenhum snippet oficial. Agora o build para com "BUILD INTERROMPIDO". Para quem usa: todo instalador publicado traz os snippets oficiais. |
 | 04/12/2026 | 0.8.0 | Painel rápido: busca em cima, favoritos embaixo | No painel rápido, o campo de busca passa para o topo e os **Favoritos** ficam embaixo dele (continuam recolhíveis). Enquanto há texto na busca, o bloco dos Favoritos some e os resultados ocupam o espaço até o rodapé, sem o mesmo atalho aparecer duas vezes na tela. Nos resultados, os favoritos que combinam com a busca vêm primeiro, na ordem em que foram favoritados, e cada atalho aparece uma vez só (`resultadosDaBusca`, `src/shared/painelRapido.js`). |
 | 04/12/2026 | 0.8.0 | Alt+Espaço abre o painel rápido | De qualquer programa, **Alt+Espaço** abre o painel rápido do TextCDSP com o cursor na busca, como o clique no ícone, em vez da busca do Espanso. Com o painel já aberto, devolve o cursor à busca (não o fecha). O motor grava `search_shortcut: off` no `default.yml` (`docs/ESPANSO-NOTAS.md`, P16) e o app registra a combinação (`src/main/atalhoGlobal.js`). Se outro programa já a usa, fica um aviso no log e o painel continua abrindo pelo ícone. O menu do ícone mostra "Alt+Space" ao lado de **Busca rápida**. Teste de foco no Windows ainda pendente (`docs/WINDOWS-NOTAS.md`, W8). |
@@ -1255,6 +1256,101 @@ Commit: "Marco 20: painel rápido"
 - Testes: `test/ordem.test.js`.
 
 **Critérios de aceite (teste manual, pendente):** arrastar uma pasta, um arquivo, um atalho dentro de um arquivo, um favorito e um atalho pessoal; fechar e abrir o programa e a ordem continua; Alt+↑ e Alt+↓ fazem o mesmo; "Voltar à ordem alfabética" desfaz tudo; o painel rápido mostra os favoritos na ordem nova.
+
+---
+
+## Marco 23: formatação no começo do texto (painel rápido)
+
+**Feito em 04/12/2026, a publicar.** Primeiro de três marcos de marcações HTML (os outros, a planejar: hyperlinks; títulos e tabelas). Antes, a linha de cada atalho no painel rápido mostrava o começo do texto só em texto puro, mesmo nos snippets formatados.
+
+**Decisões (04/12/2026):**
+1. Vale onde existe resumo em texto puro: **o painel rápido**. A lista da Biblioteca não tem linha de resumo (só atalho, nome e pasta), e o detalhe dela já mostra a formatação desde o Marco 15.
+2. No resumo de uma linha só entram as marcas que não mudam a altura da linha: negrito, itálico, sublinhado, tachado, cor e grifo. Fonte, tamanho e alinhamento ficam de fora; parágrafos, itens de lista e quebras viram um espaço.
+3. A busca continua sobre o texto puro. Snippet sem nenhuma dessas marcas mostra o começo em texto puro, como antes.
+4. O construtor da prévia da Biblioteca (`montarFormatado`) não foi mexido; o painel tem o dele, menor, só para essas marcas.
+
+**O que foi feito:**
+- `src/shared/painelRapido.js`: `resumoFormatado(arvore, maximo)` achata a árvore limpa da Biblioteca (`previewFormatado`) numa linha, com no máximo 120 caracteres (o mesmo corte e o mesmo "…" do `comeco`), o espaço antes de uma marca fora dela, e null quando não sobra marca. `itemDoPainel` traz `comecoFormatado` (só nos snippets `html:`). `MARCAS_DO_RESUMO` e `ESTILOS_DO_RESUMO` são a lista única do que vale no resumo.
+- Página do painel: carrega `formatacao.js`; `montarResumo` cria um elemento por vez, confere de novo a tag e a cor (`normalizarCor`) e aplica a cor com `elemento.style.setProperty`. O texto inteiro do começo fica no `title` (passar o mouse).
+- Testes: `test/painelRapido.test.js` e `test/painelRapidoJanela.test.js`.
+- Conferido com os 257 snippets oficiais: 62 formatados, 26 com marcas no começo (negrito em 22, cor em 6, itálico em 4, sublinhado em 1). Captura do painel com cor, grifo, itálico e sublinhado sem mudar a altura das linhas.
+
+**Critérios de aceite:** `npm test` passa (876). Teste manual com o programa instalado (pendente): no painel rápido, buscar `!rel` e `!tab` e ver o começo com cor e grifo; um atalho sem formatação continua em cinza; Inserir e Copiar sem mudança.
+
+---
+
+## Marco 24: hyperlinks nos textos formatados
+
+**Feito em 04/12/2026, a publicar.** Antes, um link colado perdia o endereço (ficava só o texto), o validador recusava `<a>` e os links dos snippets oficiais tinham se perdido na importação do Text Blaze.
+
+**O que foi feito (resumo; o prompt original está logo abaixo):**
+- **Passo 0 (P17):** VERIFICADO pelo usuário que o link chega clicável no Google Docs. PJe, Word e Bloco de Notas não foram informados.
+- `src/shared/formatacao.js`: `a` na lista, só com `href`; `normalizarEndereco` (http/https completo, até 2000 caracteres, sem espaço, controle, usuário/senha ou `{{variável}}`); `<a>` sem endereço válido, ou dentro de outro link, vira só o texto; `href` escapado ao gravar; `conferirHtml` acusa link sem endereço, endereço recusado, atributo a mais e link dentro de link (vale também para as opções `choice`); `htmlParaTexto` dá "texto (endereço)", ou só o endereço quando o texto já é ele.
+- `src/shared/editorModelo.js`: o formato do trecho ganha `link`; trechos vizinhos com o mesmo endereço viram um `<a>` só, por fora das outras marcas; `intervaloDoLink` (o link inteiro em volta do cursor); digitar depois de um link ou dar Enter não estica o link.
+- Editor (`src/renderer/principal/editor.js`): botão **Link** e **Ctrl+K**, com uma caixa na própria janela (endereço, Aplicar, Remover link, Cancelar; Enter aplica, Esc fecha). O endereço é conferido antes de aplicar. Na área, o link é um `span` com `data-href`.
+- Prévia da Biblioteca e resumo do painel rápido (Marco 23): o link aparece azul e sublinhado, com o endereço no `title`; é um `span`, nunca um `<a>` navegável.
+- `scripts/extrair-docx-textblaze.js`: lê `<w:hyperlink r:id>` e `word/_rels/document.xml.rels`; âncora interna e endereço recusado ficam como texto, com aviso.
+- **Mudança em relação ao plano (item 5):** o usuário mandou a exportação do Text Blaze em **JSON** (`Text Blaze Export.json`), não o `.docx`. Ela traz cada link como `<a href>` no html do snippet. Em vez de gerar os oficiais de novo, o novo `scripts/aplicar-links-textblaze.js` põe esses links nos `snippets-oficiais/` atuais: acha o mesmo texto no html e nos valores das opções do snippet de mesmo atalho e envolve só esse trecho com `<a href>` (nada mais muda no arquivo; conferido). Resultado: **10 links aplicados em 5 snippets** (`\textrepet`, um deles dentro de uma opção; `\medper` 4; `!jvmul` 1; `!rel` 2; `!demonstracao` 2), 4 âncoras vazias da exportação ignoradas, o validador com 257 snippets e 0 erros antes e depois. Cópia de antes em `snippets-oficiais-copia-20261204-120915\` (fora do git). A exportação em JSON e as cópias entraram no `.gitignore`.
+- CLAUDE.md (regra da formatação e o comando novo), `docs/INSTALACAO.md` (como criar um link), `docs/ESPANSO-NOTAS.md` (P17), `docs/PENDENCIAS.md` (item concluído).
+- Testes: `test/formatacao.test.js`, `test/editorModelo.test.js`, `test/extrairDocx.test.js`, `test/aplicarLinks.test.js` (novo), `test/painelRapido.test.js`, `test/painelRapidoJanela.test.js`, `test/principal.test.js`. Os testes antigos que usavam `<a href="http://x">` como exemplo de html perigoso passaram a usar `javascript:`.
+
+**Critérios de aceite:**
+- `npm test`: passa (900).
+- P17: registrada (Google Docs VERIFICADO; o resto NÃO VERIFICADO).
+- Editor real (página de teste com o `editor.js` da janela, num Electron à parte): o endereço `javascript:` é recusado com aviso; o link é aplicado só ao trecho marcado; clicar no link não navega; com o cursor no link, a caixa abre com o endereço dele e "Remover link" tira só ele.
+- Oficiais: `npm run validar -- snippets-oficiais` sem erro (257); `node scripts/conferir-oficiais.js` aceita.
+- **Pendentes (teste manual com o programa instalado):** um atalho pessoal com link, digitado no Google Docs e inserido pelo painel, chega clicável; os oficiais com link (`!rel`, `\medper`) chegam clicáveis; `match list -t` do Espanso real continua com 257 atalhos (P12).
+
+**Plano original:**
+
+**Decisões (do usuário, 04/12/2026):**
+1. **Clicar num link dentro do TextCDSP não faz nada.** Na prévia da Biblioteca e no painel rápido, o link aparece azul e sublinhado, com o endereço ao passar o mouse. Ele só é clicável depois de inserido no documento. Nenhuma exceção nova à regra de rede.
+2. **Só `http://` e `https://`.** `javascript:`, `data:`, `file:`, `mailto:`, endereço relativo e qualquer outro são recusados.
+3. **Em texto puro** (Bloco de Notas, `htmlParaTexto`): "texto (endereço)"; se o texto já é o próprio endereço, só o endereço. (Recomendação adotada; o usuário não respondeu esta.)
+4. **Os links dos snippets oficiais são recuperados neste marco**, pelo extrator do `.docx` do Text Blaze. Muda o conteúdo oficial: só chega às pessoas num Release novo.
+5. **Nada de variável no endereço.** O `href` precisa estar completo no snippet, para o validador conferir o começo `https://`.
+
+````text
+Leia o CLAUDE.md, o docs/MARCOS.md (este marco), docs/ESPANSO-NOTAS.md (P13 e P14), src/shared/formatacao.js,
+src/shared/editorModelo.js, src/renderer/principal/editor.js e scripts/extrair-docx-textblaze.js. Execute o MARCO 24.
+
+Objetivo: links clicáveis nos snippets formatados (oficiais e pessoais), do validador ao documento.
+
+Entregas:
+0. Verificação primeiro (seção P17 de docs/ESPANSO-NOTAS.md), feita pelo usuário com o kit preparado (motor de teste
+   com ;la a ;le, e o script copiar-link.js para o caminho do Inserir/Copiar): o link chega clicável no Google Docs,
+   pelo atalho e pelo Ctrl+V? E no PJe, no Word e no Bloco de Notas (texto puro)? Se não chegar clicável no Google
+   Docs, PARE e registre.
+1. src/shared/formatacao.js: `a` na lista, com um atributo só, `href`; normalizarEndereco (só http/https, até 2000
+   caracteres, sem espaço nem caractere de controle, sem usuário/senha, sem {{variável}}); href escapado ao gravar;
+   <a> sem href válido vira só o texto (com aviso, como as outras tags removidas). conferirHtml acusa o <a> inválido;
+   o validador aplica a mesma regra às opções (choice) de um html:. htmlParaTexto: "texto (endereço)".
+2. CLAUDE.md: a lista de formatação permitida ganha `<a href>` (só http/https).
+3. Prévia (Biblioteca, montarFormatado) e painel rápido (Marco 23, resumoFormatado/montarResumo): o link aparece como
+   texto azul sublinhado, com o endereço no title. NÃO é um <a> navegável na janela (span com classe "link"); a
+   janela continua bloqueando navegação.
+4. Editor (editorModelo + editor.js): o formato de um trecho ganha `link` (o endereço). Botão "Link" na barra: pede o
+   endereço (campo na própria janela, nunca prompt()), aplica ao trecho selecionado; com o cursor num link, permite
+   trocar ou remover. Colar mantém o link quando o endereço é válido; senão fica só o texto, com o aviso de sempre.
+5. scripts/extrair-docx-textblaze.js: lê <w:hyperlink r:id> e o word/_rels/document.xml.rels (Target, TargetMode
+   External), e os trechos de dentro ganham `link` quando o endereço é válido; âncoras internas (w:anchor) e endereços
+   inválidos ficam como texto, com aviso. Depois, com o .docx do usuário: extrair, converter (snippets-oficiais/) e
+   conferir que o validador aceita tudo e que match list -t traz o mesmo número de atalhos (257).
+6. Documentos: docs/INSTALACAO.md (como criar um link no editor) e a linha deste marco.
+
+Testes: endereços aceitos e recusados (javascript:, data:, file:, relativo, com espaço, com {{x}}, longo demais); escape
+do href; <a> sem href; htmlParaTexto; choice com <a>; ida e volta pelo editor (aplicar, trocar, remover, colar);
+prévia sem <a> navegável; extrator com um .docx mínimo de teste (hyperlink externo, âncora interna, endereço inválido).
+
+Critérios de aceite:
+- npm test passa.
+- P17 registrada (Google Docs obrigatório; PJe, Word e Bloco de Notas registrados como VERIFICADO ou NÃO VERIFICADO).
+- Um atalho pessoal criado no editor com um link: digitado no Google Docs e pelo Inserir, o link chega clicável.
+- Na janela, clicar no link da prévia não abre nada.
+- Os oficiais gerados de novo trazem os links; npm run validar -- snippets-oficiais sem erro; match list -t igual.
+
+Commit: "Marco 24: hyperlinks nos textos formatados"
+````
 
 ---
 

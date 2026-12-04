@@ -321,6 +321,15 @@ dd { margin: 0; }
 .editor-area li { white-space: pre-wrap; }
 .editor-aviso { margin: 0; padding: 6px 10px; border-top: 1px solid #ecd08e; background: var(--aviso-fundo); color: var(--aviso); font-size: 13px; overflow-wrap: anywhere; }
 .editor-aviso[hidden] { display: none; }
+/* ---------- links (Marco 24): aparecem como link, mas na janela nada navega ---------- */
+.texto-formatado .link, .editor-area .editor-link { color: #1155cc; text-decoration: underline; }
+.texto-formatado .link { cursor: help; }
+.editor-link-caixa { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--borda); background: var(--azul-claro); }
+.editor-link-caixa[hidden] { display: none; }
+.editor-link-rotulo { font-size: 13px; }
+.editor-link-endereco { flex: 1 1 220px; min-width: 0; padding: 4px 6px; border: 1px solid var(--borda); border-radius: 4px; font: inherit; }
+.editor-link-erro { flex-basis: 100%; color: var(--erro, #a61b1b); font-size: 13px; }
+.editor-link-erro:empty { display: none; }
 /* ---------- ajustes nos snippets oficiais (Marco 17) ---------- */
 .aviso-local { margin: 8px 0; padding: 8px 12px; border: 1px solid #ecd08e; border-radius: 6px; background: var(--aviso-fundo); color: var(--aviso); font-size: 13px; }
 .aviso-local p { margin: 0 0 4px; }

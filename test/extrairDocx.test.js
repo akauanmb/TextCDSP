@@ -6,7 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const zlib = require('node:zlib');
-const { lerZip, lerFormatacao, extrairSnippets, ehNeutroEscuro } = require('../scripts/extrair-docx-textblaze');
+const { lerZip, lerFormatacao, lerRelacoes, extrairSnippets, ehNeutroEscuro } = require('../scripts/extrair-docx-textblaze');
 const F = require('../src/shared/formatacao');
 
 // ---------------------------------------------------------------------------
@@ -293,4 +293,42 @@ test('todo html gerado passa na lista permitida (src/shared/formatacao.js)', () 
   );
   assert.deepEqual(F.conferirHtml(s.html), []);
   assert.equal(F.limparHtml(s.html).html, s.html, 'limpar o html gerado não muda nada');
+});
+
+// ---------------------------------------------------------------------------
+// Marco 24: links do .docx (w:hyperlink + word/_rels/document.xml.rels)
+// ---------------------------------------------------------------------------
+
+const RELS = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>
+  <Relationship Id="rId8" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://www.gov.br/saude?a=1&amp;b=2" TargetMode="External"/>
+  <Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="javascript:alert(1)" TargetMode="External"/>
+</Relationships>`;
+const docxComLinks = (...partes) => zip([
+  ['word/document.xml', `<w:document><w:body>${partes.join('')}</w:body></w:document>`, true],
+  ['word/numbering.xml', NUMERACAO, false],
+  ['word/_rels/document.xml.rels', RELS, false],
+]);
+
+test('Marco 24: lerRelacoes lê só os links externos, com o endereço decodificado', () => {
+  const rel = lerRelacoes(RELS);
+  assert.equal(rel.get('rId8'), 'https://www.gov.br/saude?a=1&b=2');
+  assert.equal(rel.has('rId1'), false);
+});
+
+test('Marco 24: o texto dentro de <w:hyperlink> externo vira link no html; âncora e endereço recusado ficam texto, com aviso', () => {
+  const s = extrairSnippets(docxComLinks(snippet({},
+    p(`${r('Veja o ')}<w:hyperlink r:id="rId8">${r('portal', '<w:b/>')}${r(' da saúde')}</w:hyperlink>${r('.')}`),
+    p(`<w:hyperlink w:anchor="_Toc1">${r('ir ao índice')}</w:hyperlink> e <w:hyperlink r:id="rId9">${r('perigoso')}</w:hyperlink>`))))[0];
+  assert.equal(s.html.split('</p>')[0], '<p>Veja o <a href="https://www.gov.br/saude?a=1&amp;b=2"><b>portal</b> da saúde</a>.');
+  assert.ok(!s.html.includes('javascript'));
+  assert.ok(s.html.includes('ir ao índice') && s.html.includes('perigoso'));
+  assert.ok(s.avisos.some((a) => /âncora/.test(a)));
+  assert.ok(s.avisos.some((a) => /não aceita/.test(a)));
+  assert.deepEqual(F.conferirHtml(s.html), []);
+});
+
+test('Marco 24: um snippet só com link (sem outra formatação) sai como html', () => {
+  const s = extrairSnippets(docxComLinks(snippet({}, p(`<w:hyperlink r:id="rId8">${r('portal')}</w:hyperlink>`))))[0];
+  assert.equal(s.html, '<p><a href="https://www.gov.br/saude?a=1&amp;b=2">portal</a></p>');
 });

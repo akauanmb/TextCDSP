@@ -244,7 +244,7 @@ test('recusa: nome vazio, texto vazio e atalho vazio', async (t) => {
 test('o processo principal não confia na página: html perigoso é limpo; id inexistente, de um pessoal ou sem id é recusado; caminhos mandados são ignorados', async (t) => {
   const a = await ambiente(t);
   const id = await a.idDe('/cont');
-  const sujo = '<p onclick="mal()">oi <script>alert(1)</script><a href="http://x">l</a><img src="x.png"><span style="position:fixed;color:#c00000">c</span></p>';
+  const sujo = '<p onclick="mal()">oi <script>alert(1)</script><a href="javascript:alert(1)">l</a><img src="x.png"><span style="position:fixed;color:#c00000">c</span></p>';
   const r = await salvarOficial(a.caminhos, { id, trigger: '/cont', label: 'Contestação', html: sujo, arquivo: '../../fora.yml', caminho: 'C:\\Windows\\x.yml' }, a.deps);
   assert.equal(r.ok, true);
   const gravado = fs.readFileSync(a.caminhos.ajustesOficiais, 'utf8');

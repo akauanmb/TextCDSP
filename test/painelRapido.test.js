@@ -48,7 +48,7 @@ test('montarListaDoPainel: itens enxutos, favoritos na ordem de favoritar, e se 
   assert.equal(r.itens.find((i) => i.id === 'b').podeInserir, false, 'com campos que o TextCDSP não preenche, não insere: o painel copia');
   assert.equal(r.itens.find((i) => i.id === 'b').precisaPreencher, false);
   assert.equal(r.itens.find((i) => i.id === 'p').categoria, 'Pessoal');
-  assert.deepEqual(Object.keys(r.itens[0]).sort(), ['categoria', 'comeco', 'favorito', 'id', 'label', 'podeInserir', 'precisaPreencher', 'preview', 'trigger']);
+  assert.deepEqual(Object.keys(r.itens[0]).sort(), ['categoria', 'comeco', 'comecoFormatado', 'favorito', 'id', 'label', 'podeInserir', 'precisaPreencher', 'preview', 'trigger']);
   // Marco 21: com campos preenchíveis, insere pelo formulário da janela completa.
   const comCampos = P.itemDoPainel(snippet('c', '/c', { tipo: 'formulario', formato: 'replace', campos: [{ nome: 'x' }], preenchivel: true, precisaPreencher: true }));
   assert.equal(comCampos.podeInserir, true);
@@ -93,4 +93,66 @@ test('resultadosDaBusca: o limite não corta um favorito que combina', () => {
   const r = P.resultadosDaBusca(lista.itens, 'texto', { favoritos: lista.favoritos });
   assert.equal(r.length, 50);
   assert.equal(r[0].id, 'fav');
+});
+
+// ---------------------------------------------------------------------------
+// Marco 23: o começo do texto com a formatação
+// ---------------------------------------------------------------------------
+
+const { limparArvore } = require('../src/shared/formatacao');
+const arvoreDe = (html) => limparArvore(html).arvore;
+// O texto do resumo, sem as marcas.
+const textoDe = (nos) => (nos || []).map((n) => (n.tipo === 'texto' ? n.valor : textoDe(n.filhos))).join('');
+
+test('resumoFormatado: mantém negrito, itálico, sublinhado, tachado, cor e grifo numa linha só', () => {
+  const r = P.resumoFormatado(arvoreDe('<p><b>Excelentíssimo</b> Senhor <span style="color:#c00000;background-color:#ffff00">Juiz</span></p><p><i>de</i> <u>Direito</u> <s>da</s></p>'));
+  assert.equal(textoDe(r), 'Excelentíssimo Senhor Juiz de Direito da');
+  assert.deepEqual(r.filter((n) => n.tipo === 'elemento').map((n) => n.tag), ['b', 'span', 'i', 'u', 's']);
+  assert.deepEqual(r.find((n) => n.tag === 'span').estilo, { color: '#c00000', 'background-color': '#ffff00' });
+});
+
+test('resumoFormatado: fonte, tamanho e alinhamento não entram (a linha não muda de altura)', () => {
+  const r = P.resumoFormatado(arvoreDe('<p style="text-align:center"><span style="font-family:Arial;font-size:18pt;color:#0070c0">azul</span> e <b>negrito</b></p>'));
+  assert.deepEqual(r[0], { tipo: 'elemento', tag: 'span', estilo: { color: '#0070c0' }, filhos: [{ tipo: 'texto', valor: 'azul' }] });
+  assert.ok(!JSON.stringify(r).includes('font-'));
+  assert.ok(!JSON.stringify(r).includes('text-align'));
+});
+
+test('resumoFormatado: parágrafos, listas, quebras e linhas em branco viram um espaço só; o espaço fica fora da marca', () => {
+  const r = P.resumoFormatado(arvoreDe('<p>um</p><p>&nbsp;</p><p>dois<br>três</p><ol><li><u>quatro</u></li><li>cinco</li></ol>'));
+  assert.equal(textoDe(r), 'um dois três quatro cinco');
+  const u = r.find((n) => n.tag === 'u');
+  assert.equal(textoDe([u]), 'quatro');
+});
+
+test('resumoFormatado: corta no tamanho do começo, termina em "…" e não deixa marca aberta', () => {
+  const longo = `<p><b>${'palavra '.repeat(40)}</b></p>`;
+  const r = P.resumoFormatado(arvoreDe(longo));
+  const texto = textoDe(r);
+  assert.equal(texto.length, P.TAMANHO_COMECO);
+  assert.ok(texto.endsWith('…'));
+  assert.equal(r[0].tag, 'b', 'o corte cai dentro do negrito e ele continua fechado na árvore');
+  assert.equal(textoDe(P.resumoFormatado(arvoreDe('<p><b>Excelentíssimo</b> Senhor</p>'), 20)), 'Excelentíssimo Senh…');
+});
+
+test('resumoFormatado: sem marca que valha no resumo (ou árvore inválida), devolve null', () => {
+  assert.equal(P.resumoFormatado(arvoreDe('<p>só texto <span style="font-size:14pt">grande</span></p>')), null);
+  assert.equal(P.resumoFormatado(null), null);
+  assert.equal(P.resumoFormatado(arvoreDe('<p><b> </b></p>')), null);
+});
+
+test('itemDoPainel: comecoFormatado só nos formatados (html); texto simples fica null', () => {
+  const html = P.itemDoPainel(snippet('h', '/h', { formato: 'html', tipo: 'formatado', previewFormatado: arvoreDe('<p><b>Oi</b> você</p>') }));
+  assert.equal(textoDe(html.comecoFormatado), 'Oi você');
+  assert.equal(P.itemDoPainel(snippet('t', '/t')).comecoFormatado, null);
+  // Um replace com previewFormatado por engano não vira formatado.
+  assert.equal(P.itemDoPainel(snippet('x', '/x', { previewFormatado: arvoreDe('<b>x</b>') })).comecoFormatado, null);
+});
+
+test('Marco 24: o link entra no resumo (com o endereço), sem as outras marcas virarem link', () => {
+  const r = P.resumoFormatado(arvoreDe('<p>Veja o <a href="https://gov.br/saude"><b>portal</b></a>.</p>'));
+  assert.equal(textoDe(r), 'Veja o portal.');
+  const a = r.find((n) => n.tag === 'a');
+  assert.equal(a.href, 'https://gov.br/saude');
+  assert.equal(a.filhos[0].tag, 'b');
 });

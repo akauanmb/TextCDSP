@@ -9,7 +9,7 @@
   const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, chaveDeOrdem, caminhoDoSnippet, NOME_FAVORITOS, SEPARADOR, CHAVE_RAIZ } = window.CDSPArvore;
   const { podeInserir, MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { criarEditor } = window.CDSPEditor;
-  const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, PROPRIEDADES_PARAGRAFO, normalizarCor, normalizarAlinhamento, normalizarFonte, normalizarTamanho } = window.CDSPFormatacao;
+  const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, PROPRIEDADES_PARAGRAFO, normalizarCor, normalizarAlinhamento, normalizarFonte, normalizarTamanho, normalizarEndereco } = window.CDSPFormatacao;
 
   const ROTULO_TIPO = {
     texto: 'Texto',
@@ -45,6 +45,15 @@
       if (!no || typeof no !== 'object') continue;
       if (no.tipo === 'texto') {
         pai.append(document.createTextNode(String(no.valor)));
+      } else if (no.tipo === 'elemento' && no.tag === 'a') {
+        // Marco 24: o link aparece (azul, sublinhado, endereço ao passar o mouse), mas na janela não abre nada:
+        // é um span, não um <a> navegável.
+        const e = document.createElement('span');
+        e.className = 'link';
+        const endereco = no.atributos ? normalizarEndereco(no.atributos.href) : null;
+        if (endereco) e.title = endereco;
+        montarFormatado(no.filhos, e);
+        pai.append(e);
       } else if (no.tipo === 'elemento' && TAGS_PERMITIDAS.includes(no.tag)) {
         const e = document.createElement(no.tag);
         if ((no.tag === 'span' || no.tag === 'p') && no.estilo && typeof no.estilo === 'object') {

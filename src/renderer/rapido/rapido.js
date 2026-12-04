@@ -9,8 +9,9 @@
 
 (function () {
   const api = window.textcdspRapido;
-  const { resultadosDaBusca } = window.CDSPPainelRapido;
+  const { resultadosDaBusca, MARCAS_DO_RESUMO, ESTILOS_DO_RESUMO } = window.CDSPPainelRapido;
   const { MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
+  const { normalizarCor, normalizarEndereco } = window.CDSPFormatacao;
   const $ = (id) => document.getElementById(id);
 
   let itens = [];
@@ -50,6 +51,44 @@
   // Desenho
   // ---------------------------------------------------------------------
 
+  // Marco 23: o começo de um snippet formatado, com negrito, itálico, sublinhado, tachado, cor e grifo. Monta elemento
+  // por elemento (nunca como texto HTML), confere de novo as tags e as cores na página e aplica a cor pelo CSSOM
+  // (elemento.style), que a Content-Security-Policy da janela permite.
+  function montarResumo(nos, pai) {
+    for (const no of nos || []) {
+      if (!no || typeof no !== 'object') continue;
+      if (no.tipo === 'texto') {
+        pai.append(document.createTextNode(String(no.valor)));
+      } else if (no.tipo === 'elemento' && no.tag === 'a') {
+        // Marco 24: o link aparece, mas é um span (no painel, nada navega).
+        const e = document.createElement('span');
+        e.className = 'link';
+        const endereco = normalizarEndereco(no.href);
+        if (endereco) e.title = endereco;
+        montarResumo(no.filhos, e);
+        pai.append(e);
+      } else if (no.tipo === 'elemento' && (MARCAS_DO_RESUMO.includes(no.tag) || no.tag === 'span')) {
+        const e = document.createElement(no.tag);
+        if (no.tag === 'span' && no.estilo && typeof no.estilo === 'object') {
+          for (const propriedade of ESTILOS_DO_RESUMO) {
+            const cor = typeof no.estilo[propriedade] === 'string' ? normalizarCor(no.estilo[propriedade]) : null;
+            if (cor) e.style.setProperty(propriedade, cor);
+          }
+        }
+        montarResumo(no.filhos, e);
+        pai.append(e);
+      }
+    }
+    return pai;
+  }
+
+  function comecoDoItem(item) {
+    if (Array.isArray(item.comecoFormatado) && item.comecoFormatado.length > 0) {
+      return montarResumo(item.comecoFormatado, el('div', { classe: 'item-comeco formatado', title: item.comeco }));
+    }
+    return el('div', { classe: 'item-comeco', texto: item.comeco });
+  }
+
   function linha(item) {
     const li = el('li', {
       role: 'option',
@@ -65,7 +104,7 @@
       el('div', { classe: 'item-topo' },
         el('span', { classe: 'item-trigger', texto: item.trigger }),
         el('span', { classe: 'item-nome', texto: item.label })),
-      el('div', { classe: 'item-comeco', texto: item.comeco })),
+      comecoDoItem(item)),
     el('div', { classe: 'item-acoes' },
       // Favoritar: só a estrela. Vazia (☆) quando não é favorito; amarela (★) quando é.
       el('button', {

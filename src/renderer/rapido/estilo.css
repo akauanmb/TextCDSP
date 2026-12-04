@@ -123,6 +123,8 @@ body.buscando #resultados { flex: 1 1 auto; min-height: 0; max-height: none; }
 .item-trigger { font-family: Consolas, "Courier New", monospace; font-weight: 600; white-space: nowrap; }
 .item-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-comeco { color: var(--fraco); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Marco 24: link no começo do texto (aparece como link, mas não navega). */
+.item-comeco .link { color: #1155cc; text-decoration: underline; }
 
 .item-acoes { display: flex; gap: 4px; }
 .item-acoes button {

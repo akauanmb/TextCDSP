@@ -45,6 +45,123 @@
     return { x: Math.round(x), y: Math.round(y) };
   }
 
+  // ---------------------------------------------------------------------------
+  // Marco 23: o começo do texto COM a formatação (snippets formatados)
+  // ---------------------------------------------------------------------------
+
+  // No resumo de uma linha só valem as marcas que não mudam a altura da linha: negrito, itálico, sublinhado, tachado,
+  // cor e grifo. Fonte, tamanho e alinhamento ficam de fora; parágrafos, itens de lista e quebras viram um espaço.
+  const MARCAS_DO_RESUMO = Object.freeze(['b', 'i', 'u', 's']);
+  const ESTILOS_DO_RESUMO = Object.freeze(['color', 'background-color']);
+
+  /**
+   * O começo de um snippet formatado numa linha só, a partir da árvore limpa da Biblioteca (previewFormatado).
+   * Devolve nós { tipo: 'texto', valor } e { tipo: 'elemento', tag: b|i|u|s|span, estilo, filhos }, com no máximo
+   * `maximo` caracteres (o corte termina em "…", como o `comeco`). Sem nenhuma marca que valha no resumo, devolve null
+   * (a página mostra o `comeco` em texto puro).
+   */
+  function resumoFormatado(arvore, maximo = TAMANHO_COMECO) {
+    if (!Array.isArray(arvore)) return null;
+    let restante = maximo;
+    let cortou = false;
+    let espacoPendente = false; // um espaço que só entra se vier mais texto depois
+    let algumTexto = false;
+    let temMarca = false;
+
+    function escrever(destino, texto) {
+      for (const parte of String(texto).split(/(\s+)/)) {
+        if (parte === '') continue;
+        if (/^\s+$/.test(parte)) {
+          if (algumTexto) espacoPendente = true;
+          continue;
+        }
+        if (restante <= 0) {
+          cortou = true;
+          return;
+        }
+        let valor = (espacoPendente ? ' ' : '') + parte;
+        espacoPendente = false;
+        if (valor.length > restante) {
+          valor = valor.slice(0, restante);
+          cortou = true;
+        }
+        restante -= valor.length;
+        algumTexto = true;
+        const ultimo = destino[destino.length - 1];
+        if (ultimo && ultimo.tipo === 'texto') ultimo.valor += valor;
+        else destino.push({ tipo: 'texto', valor });
+      }
+    }
+
+    function percorrer(nos, destino) {
+      for (const no of nos || []) {
+        if (cortou) return;
+        if (!no || typeof no !== 'object') continue;
+        if (no.tipo === 'texto') {
+          escrever(destino, no.valor);
+          continue;
+        }
+        if (no.tipo !== 'elemento') continue;
+        const tag = no.tag;
+        if (tag === 'br' || tag === 'p' || tag === 'li' || tag === 'ol' || tag === 'ul') {
+          if (algumTexto) espacoPendente = true;
+          percorrer(no.filhos, destino);
+          if (algumTexto) espacoPendente = true;
+          continue;
+        }
+        let elemento = null;
+        if (MARCAS_DO_RESUMO.includes(tag)) {
+          elemento = { tipo: 'elemento', tag, estilo: {}, filhos: [] };
+        } else if (tag === 'a' && no.atributos && typeof no.atributos.href === 'string') {
+          // Marco 24: o link (a página o mostra azul e sublinhado, sem navegar). O endereço vai em `href`.
+          elemento = { tipo: 'elemento', tag: 'a', estilo: {}, href: no.atributos.href, filhos: [] };
+        } else if (tag === 'span') {
+          const estilo = {};
+          for (const p of ESTILOS_DO_RESUMO) if (no.estilo && typeof no.estilo[p] === 'string') estilo[p] = no.estilo[p];
+          if (Object.keys(estilo).length > 0) elemento = { tipo: 'elemento', tag: 'span', estilo, filhos: [] };
+        }
+        if (!elemento) {
+          percorrer(no.filhos, destino); // tag sem efeito no resumo: só o texto de dentro
+          continue;
+        }
+        // O espaço antes da marca fica fora dela (um sublinhado não começa num espaço).
+        if (espacoPendente && restante > 0) {
+          espacoPendente = false;
+          restante -= 1;
+          const ultimo = destino[destino.length - 1];
+          if (ultimo && ultimo.tipo === 'texto') ultimo.valor += ' ';
+          else destino.push({ tipo: 'texto', valor: ' ' });
+        }
+        percorrer(no.filhos, elemento.filhos);
+        if (elemento.filhos.length > 0) {
+          temMarca = true;
+          destino.push(elemento);
+        }
+      }
+    }
+
+    const saida = [];
+    percorrer(arvore, saida);
+    if (!temMarca) return null;
+    // Uma marca vazia no fim pode ter deixado um espaço sobrando.
+    const fim = saida[saida.length - 1];
+    if (fim && fim.tipo === 'texto') {
+      fim.valor = fim.valor.trimEnd();
+      if (fim.valor === '') saida.pop();
+    }
+    if (cortou) {
+      // O "…" entra no fim do último texto (dentro da marca em que o corte caiu), tirando o espaço antes dele.
+      const ultimoTexto = (nos) => {
+        const ultimo = nos[nos.length - 1];
+        if (!ultimo) return null;
+        return ultimo.tipo === 'texto' ? ultimo : ultimoTexto(ultimo.filhos);
+      };
+      const t = ultimoTexto(saida);
+      if (t) t.valor = `${t.valor.slice(0, Math.max(0, t.valor.length - 1)).trimEnd()}…`;
+    }
+    return saida;
+  }
+
   /** O que a página do painel precisa de cada snippet (sem o texto inteiro: só o começo, para mostrar e buscar). */
   function itemDoPainel(s) {
     const preview = String(s.preview || '');
@@ -55,6 +172,8 @@
       categoria: s.origem === 'pessoal' ? 'Pessoal' : s.categoria || '',
       preview,
       comeco: preview.length > TAMANHO_COMECO ? `${preview.slice(0, TAMANHO_COMECO - 1).trimEnd()}…` : preview,
+      // Marco 23: o mesmo começo com negrito, itálico, cor e grifo (null em texto simples ou sem essas marcas).
+      comecoFormatado: s.formato === 'html' ? resumoFormatado(s.previewFormatado) : null,
       favorito: Boolean(s.favorito),
       podeInserir: I.podeInserir(s),
       // Marco 21: com campos, o Inserir abre a janela completa no formulário de preenchimento.
@@ -95,5 +214,5 @@
     return [...primeiro, ...resto].filter((i) => !vistos.has(i.id) && vistos.add(i.id)).slice(0, limite);
   }
 
-  return { LARGURA_PAINEL, ALTURA_PAINEL, ITENS_VISIVEIS, LIMITE_RESULTADOS, posicaoDoPainel, itemDoPainel, montarListaDoPainel, resultadosDaBusca };
+  return { LARGURA_PAINEL, ALTURA_PAINEL, ITENS_VISIVEIS, LIMITE_RESULTADOS, TAMANHO_COMECO, MARCAS_DO_RESUMO, ESTILOS_DO_RESUMO, posicaoDoPainel, resumoFormatado, itemDoPainel, montarListaDoPainel, resultadosDaBusca };
 });

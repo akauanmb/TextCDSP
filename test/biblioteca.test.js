@@ -660,7 +660,7 @@ test('Marco 16: criar com html grava html:, a Biblioteca mostra a prévia format
 
 test('Marco 16: o processo principal não confia na página: html perigoso é limpo antes de gravar', async (t) => {
   const a = ambiente(t);
-  const sujo = '<p onclick="mal()">oi <script>alert(1)</script><a href="http://x">l</a><img src="x.png"><span style="position:fixed;color:#c00000">c</span></p>';
+  const sujo = '<p onclick="mal()">oi <script>alert(1)</script><a href="javascript:alert(1)">l</a><img src="x.png"><span style="position:fixed;color:#c00000">c</span></p>';
   assert.equal((await salvarPessoal(a.caminhos, entrada({ trigger: '/sujo', texto: undefined, html: sujo }))).ok, true);
   const gravado = a.lerPessoal();
   assert.doesNotMatch(gravado, /script|onclick|href|img|position/);

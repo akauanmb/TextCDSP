@@ -566,7 +566,7 @@ test('Marco 16: um pessoal.yml editado à mão com html: continua lido, e é edi
 });
 
 test('Marco 16: validarCamposPessoais com html: limpa o html (script, link, imagem e eventos saem) e confere o texto', () => {
-  const { valor, erros } = validarCamposPessoais({ trigger: '/neg', label: 'x', html: '<p onclick="x()">oi <b>tu</b><script>alert(1)</script><a href="http://x">link</a><img src="x.png"></p>' });
+  const { valor, erros } = validarCamposPessoais({ trigger: '/neg', label: 'x', html: '<p onclick="x()">oi <b>tu</b><script>alert(1)</script><a href="javascript:alert(1)">link</a><img src="x.png"></p>' });
   assert.deepEqual(erros, {});
   assert.equal(valor.html, '<p>oi <b>tu</b>link</p>');
   assert.doesNotMatch(valor.html, /script|onclick|href|img/);

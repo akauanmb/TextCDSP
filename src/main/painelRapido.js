@@ -105,11 +105,12 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
       height: ALTURA_PAINEL,
       show: false,
       frame: false,
-      // A pessoa pode ajustar o painel ao espaço de trabalho dela. A altura mínima comporta favoritos expandidos e mantém
-      // o campo de busca clicável, mesmo com as três linhas visíveis.
+      // A pessoa pode ajustar o painel ao espaço de trabalho dela. A altura mínima é a do conteúdo com os favoritos
+      // expandidos (três linhas visíveis), sem sobra embaixo: barra 36 + busca 47 + favoritos 200 + mensagem 18 +
+      // rodapé 51 + bordas = 360 px (medido em 04/12/2026; mude junto se o estilo do painel mudar).
       resizable: true,
       minWidth: 280,
-      minHeight: 400,
+      minHeight: 360,
       maximizable: false,
       minimizable: true, // necessário para devolver o foco ao inserir (minimizar é o que o Windows respeita)
       fullscreenable: false,

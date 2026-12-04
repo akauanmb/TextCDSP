@@ -65,7 +65,7 @@ test('o formato escolhido atravessa blocos e a quebra entre eles não é formata
 
 test('resumirFormato: valor igual em todo o texto, "" se ninguém tem, null se for misto', () => {
   const m = doHtml('<p><b>a</b><span style="color:#ff0000">b</span></p>');
-  assert.deepEqual(M.resumirFormato(m, 0, 1), { b: true, i: false, u: false, s: false, cor: '', fundo: '', fonte: '', tamanho: '' });
+  assert.deepEqual(M.resumirFormato(m, 0, 1), { b: true, i: false, u: false, s: false, cor: '', fundo: '', fonte: '', tamanho: '', link: '' });
   assert.equal(M.resumirFormato(m, 0, 2).b, false);
   assert.equal(M.resumirFormato(m, 1, 2).cor, '#ff0000');
   assert.equal(M.resumirFormato(doHtml('<p><span style="color:#ff0000">a</span>b</p>'), 0, 2).cor, null);
@@ -240,7 +240,7 @@ test('html: um <br> no fim do parágrafo (marcador do navegador) não é uma que
 });
 
 test('colar: html perigoso chega limpo; {{...}} fica intacto', () => {
-  const m = doHtml('<p onclick="x()">ok <script>alert(1)</script><a href="http://x">link</a><img src="x.png"> {{nome}}</p>');
+  const m = doHtml('<p onclick="x()">ok <script>alert(1)</script><a href="javascript:alert(1)">link</a><img src="x.png"> {{nome}}</p>');
   assert.equal(M.modeloParaTexto(m), 'ok link {{nome}}');
   assert.doesNotMatch(html(m), /script|onclick|href|img/);
 });
@@ -321,4 +321,49 @@ test('inserirFragmento: um item de lista colado numa linha vazia continua item d
   // num item de lista vazio, um parágrafo colado continua dentro da lista
   const vazioNaLista = M.quebrarBloco(doHtml('<ul><li>a</li></ul>'), 1);
   assert.equal(M.inserirFragmento(vazioNaLista.modelo, vazioNaLista.pos, vazioNaLista.pos, texto('b')).modelo[1].tipo, 'li');
+});
+
+// ---------------------------------------------------------------------------
+// Marco 24: link como formato do trecho
+// ---------------------------------------------------------------------------
+
+test('Marco 24: o link é um formato do trecho; trechos vizinhos com o mesmo endereço viram um <a> só', () => {
+  const m = doHtml('<p>Veja o <a href="https://gov.br/saude"><b>portal</b> da saúde</a> agora.</p>');
+  assert.deepEqual(m[0].runs.map((r) => r.f.link || ''), ['', 'https://gov.br/saude', 'https://gov.br/saude', '']);
+  assert.equal(html(m), '<p>Veja o <a href="https://gov.br/saude"><b>portal</b> da saúde</a> agora.</p>');
+  assert.equal(M.temFormatacao(doHtml('<p><a href="https://a.com">x</a></p>')), true);
+});
+
+test('Marco 24: aplicar, trocar e remover o link pelo intervalo', () => {
+  let m = doHtml('<p>um dois três</p>');
+  m = M.aplicarFormato(m, 3, 7, { link: 'https://a.com' });
+  assert.equal(html(m), '<p>um <a href="https://a.com">dois</a> três</p>');
+  m = M.aplicarFormato(m, 3, 7, { link: 'https://b.com' });
+  assert.equal(html(m), '<p>um <a href="https://b.com">dois</a> três</p>');
+  m = M.aplicarFormato(m, 3, 7, { link: null });
+  assert.equal(html(m), '<p>um dois três</p>');
+});
+
+test('Marco 24: intervaloDoLink acha o link inteiro em volta do cursor (e null fora dele)', () => {
+  const m = doHtml('<p>Veja o <a href="https://gov.br/saude"><b>portal</b> da saúde</a> agora.</p>');
+  const esperado = { ini: 7, fim: 22, link: 'https://gov.br/saude' };
+  assert.deepEqual(M.intervaloDoLink(m, 7), esperado); // começo do link
+  assert.deepEqual(M.intervaloDoLink(m, 10), esperado); // meio
+  assert.deepEqual(M.intervaloDoLink(m, 22), esperado); // logo depois do fim
+  assert.equal(M.intervaloDoLink(m, 2), null);
+  assert.equal(M.intervaloDoLink(doHtml('<p>a</p><p><a href="https://a.com">b</a></p>'), 0), null);
+  assert.deepEqual(M.intervaloDoLink(doHtml('<p>a</p><p><a href="https://a.com">b</a></p>'), 2), { ini: 2, fim: 3, link: 'https://a.com' });
+});
+
+test('Marco 24: digitar depois de um link (ou dar Enter) não estica o link', () => {
+  const m = doHtml('<p><a href="https://a.com"><b>x</b></a></p>');
+  assert.deepEqual(M.formatoNoCursor(m, 1), { b: true });
+  assert.equal(M.resumirFormato(m, 0, 1).link, 'https://a.com');
+});
+
+test('Marco 24: colar do Google Docs mantém o link (e a cor que o Docs põe)', () => {
+  const docs = '<meta charset="utf-8"><b id="docs-internal-guid-1"><p><a href="https://www.gov.br/saude" style="text-decoration:none"><span style="color:#1155cc;font-family:Arial;font-size:11pt;text-decoration:underline">portal</span></a></p></b>';
+  const m = doHtml(docs, { padroesDoGoogleDocs: true });
+  assert.equal(m[0].runs[0].f.link, 'https://www.gov.br/saude');
+  assert.equal(m[0].runs[0].f.cor, '#1155cc');
 });

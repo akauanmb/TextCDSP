@@ -38,6 +38,18 @@
   // Monta o elemento de um nó da árvore do modelo (só tags e estilos da lista permitida). O estilo vai pelo CSSOM.
   function construir(no) {
     if (no.tipo === 'texto') return document.createTextNode(no.valor);
+    // Marco 24: na área, o link é um span (azul, sublinhado) com o endereço em data-href: nada nele navega.
+    if (no.tag === 'a') {
+      const link = document.createElement('span');
+      link.className = 'editor-link';
+      const endereco = F.normalizarEndereco(no.atributos && no.atributos.href);
+      if (endereco) {
+        link.setAttribute('data-href', endereco);
+        link.title = endereco;
+      }
+      for (const filho of no.filhos || []) link.append(construir(filho));
+      return link;
+    }
     const e = document.createElement(no.tag);
     for (const [nome, valor] of Object.entries(no.atributos || {})) e.setAttribute(nome, valor);
     for (const [nome, valor] of Object.entries(no.estilo || {})) e.style.setProperty(nome, valor);
@@ -64,7 +76,13 @@
             estilo[nome] = valor;
           }
         }
-        nos.push({ tipo: 'elemento', tag: filho.tagName.toLowerCase(), atributos: {}, estilo, filhos: arvoreDoDom(filho) });
+        // Marco 24: o span de link (data-href) volta a ser um <a>; limparHtml confere o endereço de novo.
+        const endereco = filho.tagName === 'SPAN' ? filho.getAttribute('data-href') : null;
+        if (endereco) {
+          nos.push({ tipo: 'elemento', tag: 'a', atributos: { href: endereco }, estilo: {}, filhos: [{ tipo: 'elemento', tag: 'span', atributos: {}, estilo, filhos: arvoreDoDom(filho) }] });
+        } else {
+          nos.push({ tipo: 'elemento', tag: filho.tagName.toLowerCase(), atributos: {}, estilo, filhos: arvoreDoDom(filho) });
+        }
       }
     }
     return nos;
@@ -167,6 +185,7 @@
       criarSelecao('tamanho', 'Tamanho da letra (pt)', 'Tamanho', F.TAMANHOS_PT, (valor) => mudarFormato({ tamanho: valor ? Number(valor) : null })),
       criarBotao('ol', '1.', 'Lista numerada', '', () => lista('ol')),
       criarBotao('ul', '•', 'Lista com marcadores', '', () => lista('ul')),
+      criarBotao('link', 'Link', 'Link (Ctrl+K): o texto marcado vira um link', 'editor-botao-link', abrirLink),
       criarBotao('limpar', 'Limpar', 'Limpar formatação', '', limparFormatacao));
 
     conteiner.classList.add('editor');
@@ -177,7 +196,20 @@
       aviso.hidden = !mensagem;
     }
 
-    conteiner.append(barra, area, aviso);
+    // Marco 24: a caixa do link, na própria janela (nunca prompt()). Aplica, troca ou remove o link do trecho guardado
+    // em `faixaDoLink` (a seleção de quando o botão foi clicado; com o cursor parado num link, o link inteiro).
+    const campoLink = el('input', { type: 'url', classe: 'editor-link-endereco', spellcheck: 'false', autocomplete: 'off', placeholder: 'https://', 'aria-label': 'Endereço do link' });
+    const erroLink = el('span', { classe: 'editor-link-erro', role: 'alert' });
+    const botaoRemoverLink = el('button', { type: 'button', aoClicar: () => removerLink() }, 'Remover link');
+    const caixaLink = el('div', { classe: 'editor-link-caixa', role: 'group', 'aria-label': 'Link', hidden: true },
+      el('label', { classe: 'editor-link-rotulo', texto: 'Endereço do link' }), campoLink,
+      el('button', { type: 'button', classe: 'principal', aoClicar: () => aplicarLink() }, 'Aplicar'),
+      botaoRemoverLink,
+      el('button', { type: 'button', aoClicar: () => fecharLink() }, 'Cancelar'),
+      erroLink);
+    let faixaDoLink = null;
+
+    conteiner.append(barra, caixaLink, area, aviso);
 
     // -------------------------------------------------------------------------
     // Desenho e leitura
@@ -379,6 +411,78 @@
       aplicar(M.limparFormatacao(modelo, ini, fim), ini, fim);
     }
 
+    // ---- Marco 24: link ----
+
+    function abrirLink() {
+      fecharPaletas();
+      const { ini, fim } = comecarOperacao();
+      let faixa = { ini, fim };
+      const noCursor = M.intervaloDoLink(modelo, ini);
+      if (fim === ini) {
+        if (!noCursor) {
+          avisar('Marque o texto que vai virar link e clique em Link de novo.');
+          area.focus();
+          return;
+        }
+        faixa = { ini: noCursor.ini, fim: noCursor.fim };
+      }
+      avisar('');
+      const atual = M.resumirFormato(modelo, faixa.ini, faixa.fim).link;
+      faixaDoLink = faixa;
+      definirSelecao(faixa.ini, faixa.fim);
+      campoLink.value = atual || (noCursor && noCursor.link) || '';
+      botaoRemoverLink.hidden = !(atual || (fim === ini && noCursor));
+      erroLink.textContent = '';
+      caixaLink.hidden = false;
+      botoes.link.setAttribute('aria-expanded', 'true');
+      campoLink.focus();
+      campoLink.select();
+    }
+
+    function fecharLink(voltarAoTexto = true) {
+      if (caixaLink.hidden) return;
+      caixaLink.hidden = true;
+      botoes.link.setAttribute('aria-expanded', 'false');
+      erroLink.textContent = '';
+      const faixa = faixaDoLink;
+      faixaDoLink = null;
+      if (voltarAoTexto && faixa) {
+        area.focus();
+        definirSelecao(faixa.ini, faixa.fim);
+      }
+    }
+
+    function aplicarLink() {
+      if (!faixaDoLink) return;
+      const endereco = F.normalizarEndereco(campoLink.value);
+      if (!endereco) {
+        erroLink.textContent = 'Use um endereço completo, começando por https:// (ou http://), sem espaços.';
+        campoLink.focus();
+        return;
+      }
+      const { ini, fim } = faixaDoLink;
+      fecharLink(false);
+      aplicar(M.aplicarFormato(modelo, ini, fim, { link: endereco }), ini, fim);
+    }
+
+    function removerLink() {
+      if (!faixaDoLink) return;
+      const { ini, fim } = faixaDoLink;
+      fecharLink(false);
+      aplicar(M.aplicarFormato(modelo, ini, fim, { link: null }), ini, fim);
+    }
+
+    campoLink.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        aplicarLink();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        fecharLink();
+      }
+    });
+
     function pressionouEnter() {
       const { ini, fim } = comecarOperacao();
       let base = modelo;
@@ -407,6 +511,9 @@
         f = M.resumirFormato(modelo, sel.ini, sel.fim);
       }
       for (const chave of ['b', 'i', 'u']) botoes[chave].setAttribute('aria-pressed', f[chave] ? 'true' : 'false');
+      // Marco 24: o botão Link fica marcado com o cursor (ou a seleção inteira) num link.
+      const noLink = sel.fim === sel.ini ? Boolean(M.intervaloDoLink(modelo, sel.ini)) : Boolean(f.link);
+      botoes.link.setAttribute('aria-pressed', noLink ? 'true' : 'false');
       botoes.ul.setAttribute('aria-pressed', 'false');
       botoes.ol.setAttribute('aria-pressed', 'false');
       const { i } = M.localizar(modelo, sel.ini);
@@ -550,6 +657,9 @@
       } else if (comando === 'y' || (comando === 'z' && e.shiftKey)) {
         e.preventDefault();
         irPara(indice + 1);
+      } else if (comando === 'k') {
+        e.preventDefault();
+        abrirLink();
       }
     });
     // Esc fecha a paleta aberta (e só isso: o Esc da janela, que fecha o formulário, não chega a ver este).
@@ -611,6 +721,7 @@
         area.setAttribute('contenteditable', desativado ? 'false' : 'true');
         for (const controle of Object.values(botoes)) controle.disabled = Boolean(desativado);
         fecharPaletas();
+        if (desativado) fecharLink(false);
       },
       marcarInvalido: (invalido) => {
         conteiner.classList.toggle('invalido', Boolean(invalido));

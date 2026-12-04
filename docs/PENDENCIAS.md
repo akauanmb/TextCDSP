@@ -12,20 +12,7 @@ Lista do que falta decidir ou fazer, fora dos marcos de `docs/MARCOS.md`. Prazo:
 | Abrir já com interface | CP | A detalhar. |
 | Vídeo no YouTube / manual, com acesso pela própria interface do aplicativo | — | A detalhar: onde fica o botão e se o vídeo é público. Abrir um endereço da internet a partir do app é uma exceção nova à regra de rede do CLAUDE.md. |
 | Publicar na Microsoft Store, para atualização automática e homologação institucional | CP/MP | A detalhar. Muda o instalador (hoje NSIS, por usuário) e a forma de atualizar (hoje pelo GitHub). |
-| Aceitar hyperlinks (a tag `<a>`) nos textos formatados | — | Ver a seção abaixo. |
 | Trocar a combinação do atalho do painel rápido (hoje fixa em Alt+Espaço) nas Configurações | — | A detalhar. Útil para quem usa o PowerToys Run, que também usa Alt+Espaço. |
-
-## Aceitar hyperlinks nos textos formatados
-
-Hoje um link colado perde o endereço e fica só o texto, e o validador recusa `<a>` nos oficiais. A lista do que um texto formatado pode ter está no CLAUDE.md (`p br b i u s span ol ul li`), então ampliá-la é decisão de quem mantém o projeto.
-
-Passos, nesta ordem:
-
-1. **Verificar o Espanso.** Num ambiente de teste (roteiro do fim de `docs/ESPANSO-NOTAS.md`), conferir se um `html:` com `<a href="https://...">` chega clicável no Google Docs, no Word e no PJe. Registrar como uma seção nova das notas. Se não funcionar, parar aqui.
-2. **Segurança.** Aceitar só endereços `http://` e `https://` (nunca `javascript:` nem outros), e só o atributo `href`.
-3. **Lista permitida.** Acrescentar `<a href>` em `src/shared/formatacao.js` e na regra do CLAUDE.md, com teste.
-4. **Editor.** Botão "Link" (com o campo do endereço) e manter o link ao colar.
-5. **Testes** do validador, da colagem e da ida e volta pelo editor.
 
 ## Pendências técnicas
 

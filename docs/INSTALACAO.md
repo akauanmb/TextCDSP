@@ -107,6 +107,8 @@ Para ter à mão os atalhos que você mais usa, clique na **estrela (☆)** ao l
    - **Texto:** o que será inserido. Pode ter várias linhas.
 3. Clique em **Salvar**. Em poucos segundos o atalho já funciona.
 
+**Link no texto:** marque o trecho que vai virar link e clique em **Link** na barra de formatação (ou aperte **Ctrl+K**). Digite o endereço completo, começando por `https://` (ou `http://`), e aperte **Enter** ou **Aplicar**. Para trocar ou tirar um link, ponha o cursor nele, clique em **Link** e mude o endereço ou clique em **Remover link**. Colar um texto com link (do Google Docs, por exemplo) mantém o link. Dentro do TextCDSP o link aparece azul e sublinhado, mas não abre nada; ele vira um link clicável no documento em que você inserir o texto. Onde não há formatação (o Bloco de Notas, por exemplo), ele entra como "texto (endereço)".
+
 Outros caracteres, como `@`, `.` ou as teclas de acento (`´` `` ` `` `~` `^`), não podem abrir um atalho: o Google Docs e o teclado dão outro uso a eles. A janela recusa e mostra a lista dos permitidos.
 
 **Cuidado com o `-` e o `\`:** os atalhos antigos da equipe usam os dois (`-ot`, `\triag`), por isso eles são aceitos. Mas o `-` aparece no meio de palavras com hífen e o `\` em caminhos de arquivo, então um atalho como `-ale` pode disparar no meio de uma palavra (por exemplo, "extra-alegre"), e um `\` num caminho como `C:\pasta\ale` também. Se isso atrapalhar, troque o atalho.

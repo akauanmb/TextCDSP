@@ -18,7 +18,7 @@ const limpo = (html) => F.limparHtml(html).html;
 test('as listas da decisão: fontes, tamanhos, tags e estilos', () => {
   assert.deepEqual([...F.FONTES], ['Arial', 'Times New Roman', 'Calibri', 'Verdana', 'Courier New']);
   assert.deepEqual([...F.TAMANHOS_PT], [10, 11, 12, 14, 16, 18]);
-  assert.deepEqual([...F.TAGS_PERMITIDAS], ['p', 'br', 'b', 'i', 'u', 's', 'span', 'ol', 'ul', 'li']);
+  assert.deepEqual([...F.TAGS_PERMITIDAS], ['p', 'br', 'b', 'i', 'u', 's', 'span', 'ol', 'ul', 'li', 'a']); // a: Marco 24
   assert.deepEqual([...F.PROPRIEDADES_PERMITIDAS], ['color', 'background-color', 'font-family', 'font-size']);
 });
 
@@ -115,10 +115,11 @@ test('limparHtml: strong vira b e em vira i', () => {
 });
 
 test('limparHtml: tag desconhecida perde a tag e mantém o texto', () => {
-  const r = F.limparHtml('<div><h1>Título</h1><a href="http://x">link</a><img src="x.png"><font color="red">f</font></div>');
+  const r = F.limparHtml('<div><h1>Título</h1><a href="javascript:alert(1)">link</a><img src="x.png"><font color="red">f</font></div>');
   // <div> e <h1> não estão na lista, mas separam linhas: a quebra fica (o título vira negrito), a quebra do fim não.
   assert.equal(r.html, '<b>Título</b><br>linkf');
-  assert.ok(r.removidos.includes('<a>') && r.removidos.includes('<img>'));
+  // Marco 24: o <a> está na lista; sai porque o endereço (javascript:) não é aceito.
+  assert.ok(r.removidos.includes('link com endereço que o TextCDSP não aceita') && r.removidos.includes('<img>'));
 });
 
 test('limparHtml: todo atributo sai, exceto o style do span e do p (onclick, href, class, id...)', () => {
@@ -258,7 +259,8 @@ test('conferirHtml: html dentro da lista não tem problema', () => {
 test('conferirHtml: tags fora da lista, com o nome da tag na mensagem', () => {
   assert.deepEqual(tipos('<script>x</script>'), ['tag']);
   assert.match(F.conferirHtml('<img src="x">')[0].mensagem, /<img>/);
-  assert.deepEqual(tipos('<div>a</div><h1>b</h1><a href="x">c</a>'), ['tag', 'tag', 'tag', 'atributo']);
+  // Marco 24: <a> está na lista; o endereço "x" não é um endereço completo (atributo recusado).
+  assert.deepEqual(tipos('<div>a</div><h1>b</h1><a href="x">c</a>'), ['tag', 'tag', 'atributo']);
   // strong e em não estão na lista: o validador pede b e i.
   assert.deepEqual(tipos('<strong>a</strong>'), ['tag']);
 });
@@ -403,4 +405,52 @@ test('repararEntidadesLiterais e repararHtml: consertam o que foi gravado com o 
   assert.equal(F.htmlTemEntidadeLiteral('<p>&amp;ldquo;tese&amp;rdquo;</p>'), true);
   assert.equal(F.htmlTemEntidadeLiteral('<p>&ldquo;tese&rdquo; Fulano &amp; Cia</p>'), false);
   assert.equal(F.repararHtml('<p><b>&amp;ldquo;tese&amp;rdquo;</b> {{campo}}</p>'), '<p><b>“tese”</b> {{campo}}</p>');
+});
+// ---------------------------------------------------------------------------
+// Marco 24: links
+// ---------------------------------------------------------------------------
+
+test('Marco 24: normalizarEndereco aceita só http:// e https:// completos', () => {
+  for (const ok of ['https://www.gov.br/saude', 'http://tjmt.jus.br', 'https://x.com/a?b=1&c=2#d', '  https://a.com  ']) {
+    assert.equal(F.normalizarEndereco(ok), ok.trim(), ok);
+  }
+  for (const ruim of ['javascript:alert(1)', 'JAVASCRIPT:x', 'data:text/html,x', 'file:///C:/x', 'ftp://x.com', 'mailto:a@b.com',
+    '/relativo', 'www.gov.br', 'https://', 'https://a .com', 'https://a.com/{{campo}}', 'https://user:senha@a.com', 'https://a.com/\u0007',
+    `https://a.com/${'x'.repeat(F.TAMANHO_MAXIMO_ENDERECO)}`, '', null, undefined, 123]) {
+    assert.equal(F.normalizarEndereco(ruim), null, String(ruim));
+  }
+});
+
+test('Marco 24: limparHtml mantém o link válido (só o href) e tira o resto', () => {
+  const r = F.limparHtml('<p>Veja <a href="https://www.gov.br/saude" target="_blank" style="color:red" onclick="x()"><b>o portal</b></a>.</p>');
+  assert.equal(r.html, '<p>Veja <a href="https://www.gov.br/saude"><b>o portal</b></a>.</p>');
+  assert.ok(r.removidos.includes('atributo target') && r.removidos.includes('atributo onclick'));
+});
+
+test('Marco 24: link sem endereço, com endereço recusado ou dentro de outro link vira só o texto', () => {
+  assert.equal(limpo('<a href="javascript:alert(1)">a</a> <a>b</a> <a href="https://a.com/{{x}}">c</a>'), 'a b c');
+  assert.equal(limpo('<a href="https://a.com">x <a href="https://b.com">y</a></a>'), '<a href="https://a.com">x y</a>');
+  assert.equal(limpo('<a href="https://a.com"></a>fim'), 'fim');
+});
+
+test('Marco 24: o endereço sai escapado (aspas e & não quebram o atributo)', () => {
+  assert.equal(limpo('<a href="https://x.com/?a=1&amp;b=&quot;2&quot;">q</a>'), '<a href="https://x.com/?a=1&amp;b=&quot;2&quot;">q</a>');
+  const arvore = [{ tipo: 'elemento', tag: 'a', atributos: { href: 'https://x.com/"><script>' }, estilo: {}, filhos: [{ tipo: 'texto', valor: 't' }] }];
+  assert.equal(F.serializarArvore(arvore), '<a href="https://x.com/&quot;&gt;&lt;script&gt;">t</a>');
+});
+
+test('Marco 24: conferirHtml aceita o link válido e acusa o inválido', () => {
+  assert.deepEqual(F.conferirHtml('<p><a href="https://www.gov.br">ok</a></p>'), []);
+  assert.match(F.conferirHtml('<a href="javascript:x">a</a>')[0].mensagem, /endereço que o TextCDSP não aceita/);
+  assert.match(F.conferirHtml('<a>a</a>')[0].mensagem, /sem endereço/);
+  assert.match(F.conferirHtml('<a href="https://a.com" target="_blank">a</a>')[0].mensagem, /"target" em <a>/);
+  assert.ok(F.conferirHtml('<a href="https://a.com"><a href="https://b.com">x</a></a>').some((p) => /dentro de outro link/.test(p.mensagem)));
+});
+
+test('Marco 24: em texto puro o link vira "texto (endereço)"; só o endereço se o texto já for ele', () => {
+  assert.equal(F.htmlParaTexto('<p>Veja o <a href="https://gov.br/saude"><b>portal</b></a>.</p>'), 'Veja o portal (https://gov.br/saude).\n');
+  assert.equal(F.htmlParaTexto('<a href="https://tjmt.jus.br">https://tjmt.jus.br</a>'), 'https://tjmt.jus.br');
+  assert.equal(F.htmlParaTexto('<a href="https://tjmt.jus.br/">https://tjmt.jus.br</a>'), 'https://tjmt.jus.br/');
+  assert.equal(F.htmlParaTexto('<a href="https://x.com/?a=1&amp;b=2">x &amp; y</a>'), 'x & y (https://x.com/?a=1&b=2)');
+  assert.equal(F.htmlParaTexto('<a href="javascript:x">ruim</a>'), 'ruim');
 });

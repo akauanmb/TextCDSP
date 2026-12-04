@@ -482,6 +482,18 @@ O app grava o atalho pessoal sempre entre aspas duplas, então o problema só ex
 
 ---
 
+## P17. Links (`<a href>`) em matches `html` (Marco 24)
+
+**Resposta (VERIFICADO em 04/12/2026, Google Docs, por relato do usuário): o link chega clicável.** Foi a condição para fazer o Marco 24.
+
+**Como foi testado:** motor de teste numa cópia em `%TEMP%` (o TextCDSP instalado fechado, P4), com `search_shortcut: off` e cinco matches `html:`: `;la` link simples, `;lb` link em negrito e link dentro de um `span` com cor, `;lc` link num item de lista, `;ld` texto igual ao endereço, `;le` dois links separados por `<p>&nbsp;</p>`. Os endereços eram `https://www.gov.br/saude/pt-br` e `https://www.tjmt.jus.br`. O caminho do Inserir e do Copiar foi testado com um script Electron temporário que chama `areaTransferencia.escreverFormatado` com um html com dois links (um deles em negrito) e o texto puro "texto (endereço)", colado com Ctrl+V.
+
+**Resultado relatado:** "sim", o link chega clicável no Google Docs.
+
+**NÃO VERIFICADO (o usuário não informou):** cada um dos cinco casos separadamente; o PJe, o Word e o Bloco de Notas; o que o próprio Espanso põe como texto puro de um link (no Bloco de Notas, P13). O texto puro do Inserir e do Copiar é o do TextCDSP ("texto (endereço)", `htmlParaTexto`).
+
+---
+
 ## Roteiro de teste manual (a partir do zero)
 
 Use uma **cópia**, para não sujar `vendor\`: qualquer comando rodado de dentro de `vendor\` (até `service status`) grava log e pastas em `.espanso\` e `.espanso-runtime\`. Se isso acontecer, apague `vendor\` e rode `npm run baixar-espanso`. Não funciona com outro Espanso rodando (feche o instalado, se houver).

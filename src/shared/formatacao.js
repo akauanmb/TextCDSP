@@ -7,8 +7,9 @@
 // funções ficam em window.CDSPFormatacao (mesmo padrão de src/shared/inserir.js).
 //
 // O que vale (decisão 4 de "Marcos 14 a 17" em docs/MARCOS.md; verificado no Google Docs, ESPANSO-NOTAS P13):
-//   tags      p br b i u s span ol ul li   (strong vira b e em vira i ao limpar)
-//   atributo  só `style`, e só no span e no p
+//   tags      p br b i u s span ol ul li a   (strong vira b e em vira i ao limpar)
+//   atributo  `style`, só no span e no p; `href`, só no a (Marco 24, ESPANSO-NOTAS P17): endereço completo http:// ou
+//             https://, sem variável (normalizarEndereco). Um <a> sem endereço válido vira só o texto.
 //   estilos   no span: color e background-color (grifo), sempre #rrggbb; font-family só da lista FONTES; font-size
 //             só da lista TAMANHOS_PT, em pt
 //             no p: text-align (left, center, right ou justify), verificado em ESPANSO-NOTAS P14
@@ -20,7 +21,9 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const FONTES = Object.freeze(['Arial', 'Times New Roman', 'Calibri', 'Verdana', 'Courier New']);
   const TAMANHOS_PT = Object.freeze([10, 11, 12, 14, 16, 18]);
-  const TAGS_PERMITIDAS = Object.freeze(['p', 'br', 'b', 'i', 'u', 's', 'span', 'ol', 'ul', 'li']);
+  const TAGS_PERMITIDAS = Object.freeze(['p', 'br', 'b', 'i', 'u', 's', 'span', 'ol', 'ul', 'li', 'a']);
+  // Marco 24: o tamanho máximo de um endereço de link.
+  const TAMANHO_MAXIMO_ENDERECO = 2000;
   // Estilos do <span> (texto) e do <p> (parágrafo).
   const PROPRIEDADES_PERMITIDAS = Object.freeze(['color', 'background-color', 'font-family', 'font-size']);
   const PROPRIEDADES_PARAGRAFO = Object.freeze(['text-align']);
@@ -137,9 +140,49 @@
     return String(valor).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
+  /**
+   * Marco 24: o endereço de um link, se o TextCDSP o aceita; senão null. Só http:// e https://, completo (com o nome
+   * do site), até TAMANHO_MAXIMO_ENDERECO caracteres, sem espaço, sem caractere de controle, sem usuário e senha e sem
+   * {{variável}} (o validador precisa conferir o endereço inteiro antes de o programa inserir). Devolve o endereço como
+   * foi escrito (sem os espaços das pontas).
+   */
+  function normalizarEndereco(valor) {
+    if (typeof valor !== 'string') return null;
+    const v = valor.trim();
+    if (v === '' || v.length > TAMANHO_MAXIMO_ENDERECO) return null;
+    if (!/^https?:\/\//i.test(v)) return null;
+    if (/[\s\u0000-\u001f\u007f]/.test(v) || v.includes('{{') || v.includes('}}')) return null;
+    let url;
+    try {
+      url = new URL(v);
+    } catch {
+      return null;
+    }
+    if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !url.hostname || url.username || url.password) return null;
+    return v;
+  }
+
+  // "texto (endereço)" para um link em texto puro; só o endereço se o texto já for ele.
+  function linkEmTexto(texto, endereco) {
+    const t = texto.trim();
+    if (t === '' || t === endereco || t.replace(/\/+$/, '') === endereco.replace(/\/+$/, '')) return endereco;
+    return `${texto} (${endereco})`;
+  }
+
   // Texto puro de um html (as quebras de </p>, </li> e <br> viram linha). Usado na prévia e na cópia.
+  // Marco 24: um link vira "texto (endereço)" (só o endereço quando o texto já é ele).
   function htmlParaTexto(html) {
     return String(html)
+      .replace(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi, (todo, atributos, dentro) => {
+        const href = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(atributos);
+        const endereco = href ? normalizarEndereco(decodificarEntidades(href[1] !== undefined ? href[1] : href[2])) : null;
+        if (!endereco) return dentro;
+        const textoDentro = decodificarEntidades(dentro.replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, ' '));
+        // O texto de dentro continua com as tags (negrito...), que saem logo abaixo; o endereço entra escapado.
+        return textoDentro.trim() === '' || linkEmTexto(textoDentro, endereco) === endereco
+          ? escaparTexto(endereco)
+          : `${dentro} (${escaparTexto(endereco)})`;
+      })
       .replace(/<\s*br\s*\/?>/gi, '\n')
       .replace(/<\/\s*(p|li|div|h[1-6]|tr)\s*>/gi, '\n')
       // Sublista logo depois do texto de um item (<li>texto<ul>...): o texto do item termina ali.
@@ -448,7 +491,7 @@
 
   const novoElemento = (tag, filhos = [], estilo = {}) => ({ tipo: 'elemento', tag, atributos: {}, estilo, filhos });
 
-  function limparNos(nos, removidos) {
+  function limparNos(nos, removidos, dentroDeLink = false) {
     const saida = [];
     // Quebra feita por nós, entre blocos que a lista não tem (o <br> do html original nunca leva essa marca).
     const quebra = () => ({ ...novoElemento('br'), gerado: true });
@@ -469,7 +512,21 @@
       if (tag === 'strong') tag = 'b';
       else if (tag === 'em') tag = 'i';
 
-      const filhos = limparNos(no.filhos, removidos);
+      // Marco 24: link. Só com endereço que normalizarEndereco aceita, e nunca um link dentro de outro.
+      if (tag === 'a') {
+        const filhosDoLink = limparNos(no.filhos, removidos, true);
+        const href = dentroDeLink ? null : normalizarEndereco(no.atributos.href);
+        if (!href) {
+          if (!dentroDeLink) removidos.push(no.atributos.href === undefined ? 'link sem endereço' : 'link com endereço que o TextCDSP não aceita');
+          saida.push(...filhosDoLink);
+          continue;
+        }
+        for (const atributo of Object.keys(no.atributos)) if (atributo !== 'href') removidos.push(`atributo ${atributo}`);
+        if (filhosDoLink.length > 0) saida.push({ ...novoElemento('a', filhosDoLink), atributos: { href } });
+        continue;
+      }
+
+      const filhos = limparNos(no.filhos, removidos, dentroDeLink);
       if (BLOCOS_COMO_QUEBRA.includes(tag)) {
         removidos.push(`<${no.tag}>`);
         if (!terminaEmBloco()) saida.push(quebra());
@@ -540,7 +597,9 @@
       }
       if (no.tipo !== 'elemento') continue;
       const estilo = no.estilo ? serializarEstilo(no.estilo) : '';
-      const atributo = estilo ? ` style="${escaparAtributo(estilo)}"` : '';
+      let atributo = estilo ? ` style="${escaparAtributo(estilo)}"` : '';
+      // Marco 24: o endereço do link (a árvore limpa só tem endereço aceito; o escape vale para qualquer outro).
+      if (no.tag === 'a' && no.atributos && typeof no.atributos.href === 'string') atributo = ` href="${escaparAtributo(no.atributos.href)}"${atributo}`;
       if (SEM_FECHAMENTO.includes(no.tag)) {
         html += `<${no.tag}${atributo}>`;
       } else {
@@ -628,6 +687,7 @@
     const ou = (lista) => (lista.length > 1 ? `${lista.slice(0, -1).join(', ')} ou ${lista[lista.length - 1]}` : lista.join(''));
     const listaFontes = ou(FONTES);
     const listaTamanhos = ou(TAMANHOS_PT.map(String));
+    const dentroDeLink = (nos) => (nos || []).some((n) => n.tipo === 'elemento' && (n.tag === 'a' || dentroDeLink(n.filhos)));
 
     function percorrer(nos) {
       for (const no of nos) {
@@ -635,11 +695,22 @@
         // Texto para quem usa (o validador o põe depois de "tem uma formatação que o TextCDSP não aceita: "). O código
         // (<tag>, nome do estilo) vai entre parênteses no fim, para quem mantém os snippets achar o trecho.
         if (!TAGS_PERMITIDAS.includes(no.tag)) {
-          relatar('tag', `tag:${no.tag}`, `um elemento que não é texto formatado, como tabela, imagem, link ou título (<${no.tag}>). Só valem negrito, itálico, sublinhado, tachado, cor, grifo, fonte, tamanho, listas e alinhamento`);
+          relatar('tag', `tag:${no.tag}`, `um elemento que não é texto formatado, como tabela, imagem ou título (<${no.tag}>). Só valem negrito, itálico, sublinhado, tachado, cor, grifo, fonte, tamanho, listas, alinhamento e links`);
           if (REMOVER_COM_CONTEUDO.includes(no.tag)) continue;
+        }
+        // Marco 24: o link precisa de um endereço completo http:// ou https://, sem variável.
+        if (no.tag === 'a') {
+          const href = no.atributos.href;
+          if (href === undefined) {
+            relatar('atributo', 'link:sem-endereco', 'um link sem endereço (<a> sem href)');
+          } else if (!normalizarEndereco(href)) {
+            relatar('atributo', `link:${href}`, `um link com um endereço que o TextCDSP não aceita ("${String(href).slice(0, 80)}"). Use um endereço completo, começando por https://, sem campos`);
+          }
+          if (dentroDeLink(no.filhos)) relatar('tag', 'link:dentro-de-link', 'um link dentro de outro link');
         }
         for (const atributo of Object.keys(no.atributos)) {
           if (atributo === 'style' && (no.tag === 'span' || no.tag === 'p')) continue;
+          if (atributo === 'href' && no.tag === 'a') continue;
           relatar('atributo', `atributo:${no.tag}:${atributo}`, `uma marcação que o TextCDSP não usa ("${atributo}" em <${no.tag}>)`);
         }
         if (no.tag === 'span' || no.tag === 'p') {
@@ -676,6 +747,9 @@
     PROPRIEDADES_PERMITIDAS,
     PROPRIEDADES_PARAGRAFO,
     ALINHAMENTOS,
+    TAMANHO_MAXIMO_ENDERECO,
+    normalizarEndereco,
+    linkEmTexto,
     analisarHtml,
     limparHtml,
     limparArvore,

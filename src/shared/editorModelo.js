@@ -9,7 +9,8 @@
 // O modelo é uma lista de BLOCOS; cada bloco tem TRECHOS (runs) de texto com um formato:
 //   bloco   { tipo: 'p' | 'li', lista?: 'ul' | 'ol', nivel?: 0 | 1, alinhamento?: 'left'|'center'|'right'|'justify', runs }
 //   trecho  { t: texto (um "\n" dentro dele é uma quebra de linha do mesmo parágrafo), f: formato }
-//   formato { b, i, u, s: true; cor, fundo: '#rrggbb'; fonte: nome da lista FONTES; tamanho: número da lista TAMANHOS_PT }
+//   formato { b, i, u, s: true; cor, fundo: '#rrggbb'; fonte: nome da lista FONTES; tamanho: número da lista TAMANHOS_PT;
+//             link: endereço aceito por F.normalizarEndereco (Marco 24) }
 // POSIÇÕES são números: os caracteres de todos os blocos em ordem, com 1 a mais entre um bloco e o seguinte (a "quebra
 // de parágrafo"). 0 é o começo do primeiro bloco. Um intervalo [ini, fim) vai de uma posição a outra.
 
@@ -20,7 +21,7 @@
   else raiz.CDSPEditorModelo = api;
 })(typeof self !== 'undefined' ? self : this, function (F) {
   const CHAVES_LIGA_DESLIGA = Object.freeze(['b', 'i', 'u', 's']);
-  const CHAVES_DE_VALOR = Object.freeze(['cor', 'fundo', 'fonte', 'tamanho']);
+  const CHAVES_DE_VALOR = Object.freeze(['cor', 'fundo', 'fonte', 'tamanho', 'link']);
   const NBSP = String.fromCharCode(160);
 
   // ---------------------------------------------------------------------------
@@ -33,7 +34,7 @@
     for (const k of CHAVES_DE_VALOR) if (f && f[k]) r[k] = f[k];
     return r;
   }
-  const chaveDoFormato = (f) => JSON.stringify([!!f.b, !!f.i, !!f.u, !!f.s, f.cor || '', f.fundo || '', f.fonte || '', f.tamanho || 0]);
+  const chaveDoFormato = (f) => JSON.stringify([!!f.b, !!f.i, !!f.u, !!f.s, f.cor || '', f.fundo || '', f.fonte || '', f.tamanho || 0, f.link || '']);
   const semFormato = (f) => chaveDoFormato(f) === chaveDoFormato({});
 
   const novoBloco = (extra = {}) => ({ tipo: 'p', runs: [], ...extra });
@@ -204,8 +205,37 @@
     const f = resumirFormato(modelo, pos, pos);
     const r = {};
     for (const k of CHAVES_LIGA_DESLIGA) if (f[k]) r[k] = true;
-    for (const k of CHAVES_DE_VALOR) if (f[k]) r[k] = f[k];
+    // O próximo caractere digitado (e a linha nova do Enter) não herda o link: digitar depois de um link não o estica.
+    for (const k of CHAVES_DE_VALOR) if (f[k] && k !== 'link') r[k] = f[k];
     return r;
+  }
+
+  /**
+   * Marco 24: o link em que a posição está (os trechos vizinhos com o mesmo endereço em volta dela), para trocar ou
+   * remover com o cursor parado nele. null se não houver link ali.
+   * @returns {{ini: number, fim: number, link: string}|null}
+   */
+  function intervaloDoLink(modelo, pos) {
+    const { i, d } = localizar(modelo, pos);
+    const bloco = modelo[i];
+    if (!bloco) return null;
+    const comeco = inicios(modelo)[i];
+    let p = 0;
+    const trechos = bloco.runs.map((r) => {
+      const t = { a: p, z: p + r.t.length, link: r.f.link || '' };
+      p = t.z;
+      return t;
+    });
+    // O caractere depois do cursor; se ele não for link, o de antes.
+    let k = trechos.findIndex((t) => d >= t.a && d < t.z);
+    if (k === -1 || !trechos[k].link) k = trechos.findIndex((t) => d > t.a && d <= t.z);
+    if (k === -1 || !trechos[k].link) return null;
+    const link = trechos[k].link;
+    let a = k;
+    let z = k;
+    while (a > 0 && trechos[a - 1].link === link) a -= 1;
+    while (z < trechos.length - 1 && trechos[z + 1].link === link) z += 1;
+    return { ini: comeco + trechos[a].a, fim: comeco + trechos[z].z, link };
   }
 
   /** Tira todo o formato do texto do intervalo e o alinhamento dos blocos que ele toca. As listas ficam. */
@@ -485,7 +515,10 @@
           else if (tag === 'i') n.i = true;
           else if (tag === 'u') n.u = true;
           else if (tag === 's') n.s = true;
-          else if (tag === 'span' && no.estilo) {
+          else if (tag === 'a') {
+            const link = no.atributos ? F.normalizarEndereco(no.atributos.href) : null;
+            if (link) n.link = link;
+          } else if (tag === 'span' && no.estilo) {
             if (no.estilo.color) n.cor = no.estilo.color;
             if (no.estilo['background-color']) n.fundo = no.estilo['background-color'];
             if (no.estilo['font-family']) n.fonte = no.estilo['font-family'];
@@ -558,7 +591,21 @@
       ? bloco.runs.map((r, k) => (k === 0 ? { ...r, t: r.t.replace(/^\s+/, '') } : r)).filter((r) => r.t !== '')
       : bloco.runs;
     const nos = [];
-    runs.forEach((run, k) => nos.push(...nosDoTrecho(run, k === 0, editor)));
+    // Marco 24: trechos vizinhos com o mesmo endereço ficam num <a> só, por fora das outras marcas.
+    let link = null;
+    runs.forEach((run, k) => {
+      const endereco = run.f.link ? F.normalizarEndereco(run.f.link) : null;
+      const folhas = nosDoTrecho(run, k === 0, editor);
+      if (!endereco) {
+        link = null;
+        nos.push(...folhas);
+      } else if (link && link.atributos.href === endereco) {
+        link.filhos.push(...folhas);
+      } else {
+        link = { ...noElemento('a', folhas), atributos: { href: endereco } };
+        nos.push(link);
+      }
+    });
     return nos;
   }
 
@@ -642,6 +689,7 @@
     alternarFormato,
     resumirFormato,
     formatoNoCursor,
+    intervaloDoLink,
     limparFormatacao,
     alternarLista,
     apagar,

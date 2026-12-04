@@ -29,7 +29,7 @@ test('canais: só os oito do painel, todos conferindo a origem, e os mesmos no p
 });
 
 test('janela: sem moldura, redimensionável, fora da barra de tarefas, sempre por cima e com o tamanho do módulo puro', () => {
-  for (const trecho of ['frame: false', 'resizable: true', 'minWidth: 280', 'minHeight: 400', 'skipTaskbar: true', 'alwaysOnTop: true', 'width: LARGURA_PAINEL', 'height: ALTURA_PAINEL', 'preload: caminhos.preloadRapido']) {
+  for (const trecho of ['frame: false', 'resizable: true', 'minWidth: 280', 'minHeight: 360', 'skipTaskbar: true', 'alwaysOnTop: true', 'width: LARGURA_PAINEL', 'height: ALTURA_PAINEL', 'preload: caminhos.preloadRapido']) {
     assert.ok(principal.includes(trecho), trecho);
   }
 });
@@ -46,7 +46,7 @@ test('listas: favoritos e resultados mostram três itens por vez', () => {
 test('tamanho mínimo: a busca não encolhe atrás do rodapé', () => {
   assert.match(estilo, /\.bloco\.busca\s*\{\s*flex: 0 0 auto;/);
   assert.match(estilo, /\.bloco\.favoritos \{ flex: 1 0 auto; \}/);
-  assert.match(principal, /minHeight: 400/);
+  assert.match(principal, /minHeight: 360/);
 });
 
 test('com texto na busca, os favoritos somem e os resultados ocupam o espaço deles', () => {
@@ -118,4 +118,22 @@ test('ícone: o clique abre o painel com o cursor na busca; o menu tem "Busca r�
   assert.match(icone, /label: 'Busca rápida', accelerator: ATALHO_PAINEL, registerAccelerator: false, click: \(\) => aoAbrir\(\)/);
   assert.match(icone, /label: 'Abrir TextCDSP', click: \(\) => aoAbrirCompleto\(\)/);
   assert.match(ler('src', 'main', 'index.js'), /painelRapido\.mostrar\(\{ focar: true \}\)/);
+});
+
+test('Marco 23: o começo formatado é montado por createElement e style.setProperty, conferindo tags e cores na página', () => {
+  assert.ok(pagina.indexOf('shared/formatacao.js') > -1 && pagina.indexOf('shared/formatacao.js') < pagina.indexOf('rapido.js'));
+  const codigo = semComentarios(script);
+  assert.match(codigo, /document\.createElement\(no\.tag\)/);
+  assert.match(codigo, /MARCAS_DO_RESUMO\.includes\(no\.tag\) \|\| no\.tag === 'span'/);
+  assert.match(codigo, /normalizarCor\(no\.estilo\[propriedade\]\)/);
+  assert.match(codigo, /e\.style\.setProperty\(propriedade, cor\)/);
+  assert.doesNotMatch(codigo, /setAttribute\(\s*['"]style['"]/);
+  assert.match(codigo, /comecoDoItem\(item\)/);
+});
+
+test('Marco 24: no painel o link é um span (não navega), com o endereço conferido no title', () => {
+  const codigo = semComentarios(script);
+  assert.match(codigo, /no\.tag === 'a'\) \{\s*const e = document\.createElement\('span'\);\s*e\.className = 'link';/);
+  assert.match(codigo, /normalizarEndereco\(no\.href\)/);
+  assert.doesNotMatch(codigo, /createElement\('a'\)/);
 });

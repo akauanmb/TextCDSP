@@ -137,12 +137,50 @@ function lerFormatacao(rPr) {
   return f;
 }
 
-const chaveDe = (f) => JSON.stringify([f.b, f.i, f.u, f.s, f.cor, f.fundo, f.fonte, f.tamanho]);
-const temFormatacao = (f) => Boolean(f.b || f.i || f.u || f.s || f.cor || f.fundo || f.fonte || f.tamanho);
+const chaveDe = (f) => JSON.stringify([f.b, f.i, f.u, f.s, f.cor, f.fundo, f.fonte, f.tamanho, f.link]);
+const temFormatacao = (f) => Boolean(f.b || f.i || f.u || f.s || f.cor || f.fundo || f.fonte || f.tamanho || f.link);
+
+/**
+ * Marco 24: os endereços dos links externos (word/_rels/document.xml.rels): Id -> Target, só os de TargetMode="External".
+ * @returns {Map<string, string>}
+ */
+function lerRelacoes(xml) {
+  const relacoes = new Map();
+  for (const m of String(xml || '').matchAll(/<Relationship\b([^>]*?)\/?>/g)) {
+    const atributo = (nome) => {
+      const a = new RegExp(`\\b${nome}="([^"]*)"`).exec(m[1]);
+      return a ? decodificar(a[1]) : '';
+    };
+    if (atributo('TargetMode') === 'External' && atributo('Id')) relacoes.set(atributo('Id'), atributo('Target'));
+  }
+  return relacoes;
+}
+
+/**
+ * Marco 24: os links de um parágrafo, como faixas do xml: [{ a, z, link }]. `link` é o endereço aceito por
+ * F.normalizarEndereco, ou null (âncora interna, relação que não existe, endereço recusado), com o motivo em `avisos`.
+ */
+function lerLinks(xmlDoParagrafo, relacoes, avisos) {
+  const faixas = [];
+  for (const m of xmlDoParagrafo.matchAll(/<w:hyperlink\b([^>]*)>[\s\S]*?<\/w:hyperlink>/g)) {
+    const id = (/\br:id="([^"]*)"/.exec(m[1]) || [])[1];
+    const destino = id && relacoes ? relacoes.get(id) : undefined;
+    const link = destino ? F.normalizarEndereco(destino) : null;
+    if (!link && avisos) {
+      if (!id) avisos.push('link para outra parte do documento (âncora) ficou como texto');
+      else if (!destino) avisos.push('link sem endereço no arquivo ficou como texto');
+      else avisos.push(`link com endereço que o TextCDSP não aceita ficou como texto (${destino.slice(0, 60)})`);
+    }
+    faixas.push({ a: m.index, z: m.index + m[0].length, link });
+  }
+  return faixas;
+}
 
 // Os "runs" de um parágrafo: [{ texto, f }]. Tab vira \t e quebra de linha dentro do parágrafo vira \n.
-function lerRuns(xmlDoParagrafo) {
+// Marco 24: com `relacoes`, os runs dentro de um <w:hyperlink> externo ganham f.link.
+function lerRuns(xmlDoParagrafo, relacoes = null, avisos = null) {
   const runs = [];
+  const links = relacoes ? lerLinks(xmlDoParagrafo, relacoes, avisos) : [];
   for (const r of xmlDoParagrafo.matchAll(/<w:r(?:\s[^>]*)?>[\s\S]*?<\/w:r>/g)) {
     let texto = '';
     for (const t of r[0].matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\/>|<w:br(?:\s[^>]*)?\/>|<w:noBreakHyphen\/>/g)) {
@@ -151,7 +189,11 @@ function lerRuns(xmlDoParagrafo) {
       else if (t[0].startsWith('<w:noBreak')) texto += '-';
       else texto += decodificar(t[1] === undefined ? '' : t[1]);
     }
-    if (texto !== '') runs.push({ texto, f: lerFormatacao((/<w:rPr>[\s\S]*?<\/w:rPr>/.exec(r[0]) || [''])[0]) });
+    if (texto === '') continue;
+    const f = lerFormatacao((/<w:rPr>[\s\S]*?<\/w:rPr>/.exec(r[0]) || [''])[0]);
+    const faixa = links.find((l) => r.index >= l.a && r.index < l.z);
+    if (faixa && faixa.link) f.link = faixa.link;
+    runs.push({ texto, f });
   }
   return runs;
 }
@@ -206,6 +248,7 @@ function extrairSnippets(buffer) {
   if (!documento) throw new Error('word/document.xml não existe no arquivo.');
   const xml = documento.toString('utf8');
   const numeracao = lerNumeracao((zip.ler('word/numbering.xml') || Buffer.alloc(0)).toString('utf8'));
+  const relacoes = lerRelacoes((zip.ler('word/_rels/document.xml.rels') || Buffer.alloc(0)).toString('utf8'));
 
   const tabelas = [...xml.matchAll(/<w:tbl>[\s\S]*?<\/w:tbl>/g)].map((m) => [m.index, m.index + m[0].length]);
   const dentroDeTabela = (posicao) => tabelas.some(([a, b]) => posicao >= a && posicao < b);
@@ -247,7 +290,9 @@ function extrairSnippets(buffer) {
     if (dentroDeTabela(m.index) && !atual.avisos.includes('tabela achatada em parágrafos (a grade não coube)')) {
       atual.avisos.push('tabela achatada em parágrafos (a grade não coube)');
     }
-    atual.paragrafos.push({ runs: unificarComandos(lerRuns(p)), lista, alinhamento });
+    const avisosDeLink = [];
+    atual.paragrafos.push({ runs: unificarComandos(lerRuns(p, relacoes, avisosDeLink)), lista, alinhamento });
+    for (const aviso of avisosDeLink) if (!atual.avisos.includes(aviso)) atual.avisos.push(aviso);
   }
 
   return snippets.map((s) => {
@@ -296,4 +341,4 @@ function principal() {
 
 if (require.main === module) principal();
 
-module.exports = { lerZip, lerNumeracao, lerFormatacao, extrairSnippets, ehNeutroEscuro };
+module.exports = { lerZip, lerNumeracao, lerFormatacao, lerRelacoes, extrairSnippets, ehNeutroEscuro };
