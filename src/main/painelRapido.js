@@ -13,7 +13,7 @@
 //
 // Canais IPC (só da página do próprio painel):
 //   rapido:listar, rapido:inserir, rapido:copiar, rapido:favoritar, rapido:recolher, rapido:abrir-completo,
-//   rapido:favoritos-expandido, rapido:preencher (atalho com campos: a janela completa abre no formulário, Marco 21)
+//   rapido:favoritos-expandido, rapido:campos (atalho com campos: o formulário de preenchimento abre no próprio painel)
 //   rapido:mostrado   (do processo principal para a página: o painel apareceu; `focar` = pôr o cursor na busca)
 // Não carrega conteúdo remoto, não navega, não abre outras janelas e nega qualquer permissão.
 
@@ -38,9 +38,9 @@ const ESPERA_DEPOIS_DE_MINIMIZAR_MS = 60;
  * @param {(expandido: boolean) => void} p.definirFavoritosExpandidos
  * @param {() => void} p.aoRecolher        botão "Recolher": o ícone deve aparecer
  * @param {() => void} p.aoAbrirCompleto   "Abrir TextCDSP completo"
- * @param {(id: string) => void} p.aoPreencher  Inserir de um atalho com campos: a janela completa abre no formulário
+ * @param {(pedido: {id: string}) => Promise<object>} p.campos  os campos que o formulário pergunta (prepararCampos)
  */
-function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, copiar, favoritar, obterFavoritosExpandidos, definirFavoritosExpandidos, aoRecolher, aoAbrirCompleto, aoPreencher }) {
+function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, copiar, favoritar, obterFavoritosExpandidos, definirFavoritosExpandidos, aoRecolher, aoAbrirCompleto, campos }) {
   let janela = null;
   let paginaPronta = false;
   let focarAoCarregar = false;
@@ -53,6 +53,11 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
     return tratador(...argumentos);
   };
   const idValido = (pedido) => pedido && typeof pedido.id === 'string';
+  // As respostas do formulário (preenchidas no painel): só um objeto simples passa; o processo principal confere cada
+  // resposta de novo (validarRespostas) antes de montar o texto.
+  const comRespostas = (pedido) => (pedido.respostas && typeof pedido.respostas === 'object' && !Array.isArray(pedido.respostas)
+    ? { id: pedido.id, respostas: pedido.respostas }
+    : { id: pedido.id });
 
   ipcMain.handle('rapido:listar', somenteDoPainel(async () => {
     const lista = montarListaDoPainel(await listar());
@@ -61,12 +66,12 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
 
   ipcMain.handle('rapido:inserir', somenteDoPainel(async (pedido) => {
     if (!idValido(pedido)) return { ok: false, mensagem: 'Algo deu errado. Tente de novo.' };
-    return inserir({ id: pedido.id });
+    return inserir(comRespostas(pedido));
   }));
 
   ipcMain.handle('rapido:copiar', somenteDoPainel(async (pedido) => {
     if (!idValido(pedido)) return { ok: false, mensagem: 'Algo deu errado. Tente de novo.' };
-    return copiar({ id: pedido.id });
+    return copiar(comRespostas(pedido));
   }));
 
   ipcMain.handle('rapido:favoritar', somenteDoPainel(async (pedido) => {
@@ -86,11 +91,11 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
     return { ok: true };
   }));
 
-  ipcMain.handle('rapido:preencher', somenteDoPainel((pedido) => {
+  // Atalho com campos: o formulário de preenchimento abre no próprio painel (os textos das opções ficam no processo
+  // principal; o painel recebe rótulos, tipos e valores padrão).
+  ipcMain.handle('rapido:campos', somenteDoPainel(async (pedido) => {
     if (!idValido(pedido)) return { ok: false, mensagem: 'Algo deu errado. Tente de novo.' };
-    esconder();
-    aoPreencher(pedido.id);
-    return { ok: true };
+    return campos({ id: pedido.id });
   }));
 
   ipcMain.handle('rapido:favoritos-expandido', somenteDoPainel((expandido) => {

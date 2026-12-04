@@ -20,7 +20,7 @@ const { criarIconeFlutuante } = require('./iconeFlutuante');
 const { criarPainelRapido } = require('./painelRapido');
 const { criarAtalhoGlobal } = require('./atalhoGlobal');
 const { acaoDoAtalho } = require('../shared/atalhoGlobal');
-const { carregarBiblioteca, prepararCopia, prepararInsercao, alternarFavorito } = require('./biblioteca');
+const { carregarBiblioteca, prepararCopia, prepararInsercao, prepararCampos, alternarFavorito } = require('./biblioteca');
 const { criarInseridor } = require('./inserir');
 const areaTransferencia = require('./areaTransferencia');
 const { textoStatusOficiais, falhaPassageira } = require('../shared/statusOficiais');
@@ -348,7 +348,8 @@ function iniciarAplicativo() {
 
   // Copiar e Inserir do painel montam o texto AQUI, pelo id, como os da janela completa (src/main/biblioteca.js).
   async function copiarDoPainel(pedido) {
-    const preparo = await prepararCopia(caminhos, { id: pedido.id, modo: 'texto' });
+    // Com as respostas do formulário do painel, o texto sai preenchido (e a área de transferência só é lida antes).
+    const preparo = await prepararCopia(caminhos, { ...pedido, modo: 'texto' }, undefined, { lerAreaDeTransferencia: () => areaTransferencia.lerTexto() });
     if (!preparo.ok) return preparo;
     if (preparo.html) await areaTransferencia.escreverFormatado({ texto: preparo.texto, html: preparo.html });
     else await areaTransferencia.escreverTexto(preparo.texto);
@@ -389,8 +390,8 @@ function iniciarAplicativo() {
     definirFavoritosExpandidos: guardarFavoritosExpandidos,
     aoRecolher: () => iconeFlutuante.mostrar(),
     aoAbrirCompleto: () => janelaPrincipal.abrir(),
-    // Inserir de um atalho com campos (Marco 21): a janela completa abre no formulário de preenchimento.
-    aoPreencher: (id) => janelaPrincipal.abrirParaPreencher(id),
+    // Atalho com campos: o formulário de preenchimento abre no próprio painel.
+    campos: (pedido) => prepararCampos(caminhos, pedido),
   });
 
   // Uma só janela, com menu lateral: Biblioteca e Configurações. Minimizada, vira o painel rápido ou o ícone flutuante.

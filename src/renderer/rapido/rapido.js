@@ -19,6 +19,8 @@
   let favoritosExpandidos = false;
   let selecionadoId = null;
   let ocupado = false;
+  // Atalho com campos: o formulário aberto no painel. { item, campos, valores } ou null.
+  let preenchendo = null;
 
   function el(tag, atributos, ...filhos) {
     const e = document.createElement(tag);
@@ -168,9 +170,9 @@
       await copiar(item);
       return;
     }
-    // Atalho com campos (Marco 21): o formulário fica na janela completa, que abre nele.
+    // Atalho com campos: o formulário de preenchimento abre aqui mesmo, no painel.
     if (item.precisaPreencher) {
-      api.preencher({ id: item.id }).catch(() => mensagem('Não foi possível abrir o formulário. Abra o TextCDSP completo.', 'erro'));
+      await abrirFormulario(item);
       return;
     }
     ocupado = true;
@@ -217,7 +219,124 @@
     await carregar();
   }
 
-  // Enter: insere o marcado (com campos, abre o formulário na janela completa; sem Inserir possível, copia).
+  // ---------------------------------------------------------------------
+  // Formulário de preenchimento (atalho com campos), no próprio painel
+  // ---------------------------------------------------------------------
+
+  // Os campos vêm do processo principal (rótulos, tipos, valor padrão e os rótulos das opções; os textos das opções
+  // ficam lá). Cada escolha começa na primeira opção; cada campo de texto, no valor padrão dele.
+  async function abrirFormulario(item) {
+    let r;
+    try {
+      r = await api.campos({ id: item.id });
+    } catch {
+      r = { ok: false, mensagem: 'Não foi possível abrir o formulário. Tente de novo.' };
+    }
+    if (!r || !r.ok) {
+      mensagem((r && r.mensagem) || 'Não foi possível abrir o formulário.', 'erro');
+      return;
+    }
+    const valores = {};
+    for (const c of r.campos) valores[c.chave] = c.tipo === 'escolha' || c.tipo === 'lista' ? 0 : c.padrao || '';
+    preenchendo = { item, trigger: r.trigger, label: r.label, campos: r.campos, valores };
+    mensagem('');
+    desenharFormulario();
+    focarFormulario();
+  }
+
+  function controleDoCampo(c, id) {
+    const p = preenchendo;
+    if (c.tipo === 'escolha' || c.tipo === 'lista') {
+      const lista = el('select', { id, 'data-chave': c.chave }, c.opcoes.map((rotulo, i) => el('option', { value: String(i), texto: rotulo })));
+      lista.value = String(p.valores[c.chave]);
+      lista.addEventListener('change', () => { p.valores[c.chave] = Number(lista.value); });
+      return lista;
+    }
+    const caixa = c.tipo === 'texto-longo'
+      ? el('textarea', { id, 'data-chave': c.chave, rows: '3' })
+      : el('input', { id, 'data-chave': c.chave, type: 'text', autocomplete: 'off', spellcheck: 'false' });
+    caixa.value = p.valores[c.chave];
+    caixa.addEventListener('input', () => { p.valores[c.chave] = caixa.value; });
+    return caixa;
+  }
+
+  function desenharFormulario() {
+    const aberto = Boolean(preenchendo);
+    $('formulario').hidden = !aberto;
+    document.body.classList.toggle('preenchendo', aberto);
+    if (!aberto) {
+      $('formulario-campos').replaceChildren();
+      return;
+    }
+    $('formulario-trigger').textContent = preenchendo.trigger;
+    $('formulario-nome').textContent = preenchendo.label;
+    $('formulario-campos').replaceChildren(...preenchendo.campos.map((c, i) => {
+      const id = `campo-${i}`;
+      return el('div', { classe: 'formulario-campo' }, el('label', { for: id, texto: c.rotulo }), controleDoCampo(c, id));
+    }));
+  }
+
+  function focarFormulario() {
+    const primeiro = document.querySelector('#formulario-campos [data-chave]');
+    if (primeiro) primeiro.focus();
+  }
+
+  function fecharFormulario() {
+    preenchendo = null;
+    desenharFormulario();
+    desenhar();
+    $('busca').focus();
+  }
+
+  // Manda só o id e as respostas: o texto é montado no processo principal, que confere as respostas de novo.
+  async function enviarFormulario(modo) {
+    const p = preenchendo;
+    if (!p || ocupado) return;
+    ocupado = true;
+    mensagem('');
+    const respostas = { ...p.valores };
+    try {
+      const r = modo === 'copiar' ? await api.copiar({ id: p.item.id, respostas }) : await api.inserir({ id: p.item.id, respostas });
+      if (!r || !r.ok) {
+        mensagem((r && r.mensagem) || (modo === 'copiar' ? 'Não foi possível copiar. Tente de novo.' : 'Não foi possível inserir. Use Copiar e cole com Ctrl+V.'), 'erro');
+        return;
+      }
+      // Inserido ou copiado: o formulário fecha e o painel volta para a lista.
+      if (preenchendo === p) {
+        preenchendo = null;
+        desenharFormulario();
+        desenhar();
+      }
+      mensagem(modo === 'copiar' ? 'Copiado: cole com Ctrl+V.' : `${p.trigger} inserido.`, 'ok');
+    } catch {
+      mensagem(modo === 'copiar' ? 'Não foi possível copiar. Tente de novo.' : 'Não foi possível inserir. Use Copiar e cole com Ctrl+V.', 'erro');
+    } finally {
+      ocupado = false;
+    }
+  }
+
+  $('formulario-inserir').addEventListener('click', () => enviarFormulario('inserir'));
+  $('formulario-copiar').addEventListener('click', () => enviarFormulario('copiar'));
+  $('formulario-voltar').addEventListener('click', fecharFormulario);
+  $('formulario').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      // No formulário, o Esc só volta para a lista (o painel continua aberto: decisão 7 do Marco 20).
+      e.preventDefault();
+      fecharFormulario();
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      enviarFormulario('inserir');
+    } else if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT') {
+      // Enter num campo de uma linha: vai para o próximo campo; no último, insere.
+      e.preventDefault();
+      const controles = Array.from(document.querySelectorAll('#formulario-campos [data-chave]'));
+      const proximo = controles[controles.indexOf(e.target) + 1];
+      if (proximo) proximo.focus();
+      else enviarFormulario('inserir');
+    }
+  });
+
+  // Enter: insere o marcado (com campos, abre o formulário no painel; sem Inserir possível, copia).
   function agirNoMarcado() {
     const item = listaAtiva().find((i) => i.id === selecionadoId);
     if (item) inserir(item);
@@ -288,10 +407,14 @@
   // põe o cursor na busca.
   api.aoMostrar((focar) => {
     carregar().then(() => {
-      if (focar) {
-        $('busca').focus();
-        $('busca').select();
+      if (!focar) return;
+      // Com o formulário de um atalho aberto, o cursor vai para o primeiro campo dele.
+      if (preenchendo) {
+        focarFormulario();
+        return;
       }
+      $('busca').focus();
+      $('busca').select();
     });
   });
 

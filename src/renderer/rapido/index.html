@@ -29,6 +29,21 @@
     <ul id="favoritos" class="lista" role="listbox" aria-label="Favoritos" hidden></ul>
   </section>
 
+  <!-- Atalho com campos: o formulário de preenchimento aparece aqui, no lugar da busca e dos favoritos. -->
+  <section id="formulario" class="bloco formulario" aria-labelledby="formulario-nome" hidden>
+    <div class="formulario-topo">
+      <span id="formulario-trigger" class="item-trigger"></span>
+      <span id="formulario-nome" class="formulario-nome"></span>
+    </div>
+    <div id="formulario-campos" class="formulario-campos"></div>
+    <div class="formulario-acoes">
+      <button id="formulario-inserir" type="button" class="principal">Inserir</button>
+      <button id="formulario-copiar" type="button">Copiar</button>
+      <button id="formulario-voltar" type="button">Voltar</button>
+    </div>
+    <p class="formulario-dica">Ctrl+Enter insere. Esc volta para a lista.</p>
+  </section>
+
   <p id="mensagem" class="mensagem" role="status" aria-live="polite"></p>
 
   <footer class="rodape">

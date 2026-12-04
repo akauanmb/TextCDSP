@@ -19,7 +19,8 @@ const script = ler('src', 'renderer', 'rapido', 'rapido.js');
 const estilo = ler('src', 'renderer', 'rapido', 'estilo.css');
 
 test('canais: só os oito do painel, todos conferindo a origem, e os mesmos no preload', () => {
-  const canais = ['rapido:abrir-completo', 'rapido:copiar', 'rapido:favoritar', 'rapido:favoritos-expandido', 'rapido:inserir', 'rapido:listar', 'rapido:preencher', 'rapido:recolher'];
+  // rapido:campos no lugar de rapido:preencher: o formulário de um atalho com campos abre no próprio painel.
+  const canais = ['rapido:abrir-completo', 'rapido:campos', 'rapido:copiar', 'rapido:favoritar', 'rapido:favoritos-expandido', 'rapido:inserir', 'rapido:listar', 'rapido:recolher'];
   assert.deepEqual(canaisDe(principal, /ipcMain\.handle\('([^']+)'/g), canais);
   assert.equal(canaisDe(principal, /ipcMain\.on\('([^']+)'/g).length, 0);
   assert.equal((principal.match(/somenteDoPainel\(/g) || []).length, canais.length, 'cada canal passa por somenteDoPainel');
@@ -101,8 +102,34 @@ test('cores: o azul da interface é o do ícone da CDSP', () => {
   assert.match(ler('src', 'renderer', 'principal', 'estilo.css'), /--azul: #232c77;/);
 });
 
-test('Esc: o painel não trata o Esc (ele não recolhe nem fecha o painel)', () => {
-  assert.doesNotMatch(semComentarios(script), /Escape/);
+test('Esc: não recolhe nem fecha o painel; só volta do formulário de preenchimento para a lista', () => {
+  const codigo = semComentarios(script);
+  assert.equal(codigo.split('Escape').length - 1, 1, 'o Esc aparece uma vez só, no formulário');
+  const formulario = codigo.slice(codigo.indexOf("$('formulario').addEventListener('keydown'"));
+  assert.ok(formulario.startsWith("$('formulario').addEventListener('keydown'"));
+  assert.ok(formulario.indexOf("e.key === 'Escape'") < formulario.indexOf('fecharFormulario()'));
+  const fechar = codigo.slice(codigo.indexOf('function fecharFormulario'), codigo.indexOf('async function enviarFormulario'));
+  assert.ok(!fechar.includes('recolher') && !fechar.includes('abrirCompleto'));
+});
+
+test('atalho com campos: o formulário abre no próprio painel (rapido:campos) e as respostas vão no Inserir e no Copiar', () => {
+  const codigo = semComentarios(script);
+  for (const trecho of [
+    'if (item.precisaPreencher) {',
+    'await abrirFormulario(item);',
+    'api.campos({ id: item.id })',
+    'api.copiar({ id: p.item.id, respostas })',
+    'api.inserir({ id: p.item.id, respostas })',
+  ]) assert.ok(codigo.includes(trecho), trecho);
+  assert.ok(!codigo.includes('api.preencher') && !codigo.includes('innerHTML'));
+  for (const id of ['formulario', 'formulario-campos', 'formulario-inserir', 'formulario-copiar', 'formulario-voltar']) assert.ok(pagina.includes(`id="${id}"`), id);
+  // No processo principal: as respostas só passam como objeto simples, e o texto é montado lá (prepararCampos/Insercao/Copia).
+  for (const trecho of ['const comRespostas = (pedido) =>', 'return inserir(comRespostas(pedido));', 'return copiar(comRespostas(pedido));']) {
+    assert.ok(principal.includes(trecho), trecho);
+  }
+  const index = ler('src', 'main', 'index.js');
+  assert.ok(index.includes('campos: (pedido) => prepararCampos(caminhos, pedido)'));
+  assert.ok(!index.includes('aoPreencher'));
 });
 
 test('janela completa: dois botões ("Minimizar para o painel" e "Minimizar para ícone"); o Esc vai para o painel', () => {

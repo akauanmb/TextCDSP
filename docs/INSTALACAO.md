@@ -58,7 +58,7 @@ Detalhes que valem saber:
   botão **Copiar texto** do formulário copia o texto já preenchido; **Cancelar** (ou **Esc**) fecha o formulário. O
   resultado é o mesmo de digitar o atalho no documento e preencher o formulário do próprio atalho.
 - Atalhos com a data de hoje ou com o que você copiou (área de transferência) entram direto, sem formulário.
-- Pelo **painel rápido**, o Inserir de um atalho com campos abre a janela completa já no formulário.
+- Pelo **painel rápido**, o Inserir de um atalho com campos abre o formulário **no próprio painel**: preencha os campos e as escolhas e clique em **Inserir** (ou aperte **Ctrl+Enter**; num campo de uma linha, o **Enter** passa para o próximo e, no último, insere). **Copiar** copia o texto já preenchido; **Voltar** (ou **Esc**) volta para a lista.
 - **Programas abertos como administrador não recebem o texto.** O Windows não deixa um programa comum mandar teclas a
   um programa elevado. Nesse caso o texto **não entra** e nada avisa. Use **Copiar texto** e cole com Ctrl+V.
 - Se o texto não puder ser colado, aparece a notificação "Não foi possível inserir. O texto foi copiado: use Ctrl+V".

@@ -3,7 +3,7 @@
 // Ponte entre a página do painel rápido (Marco 20) e o processo principal.
 // Expõe só as funções abaixo, uma por canal IPC; nada além disso chega à página.
 //   rapido:listar, rapido:inserir, rapido:copiar, rapido:favoritar, rapido:recolher, rapido:abrir-completo,
-//   rapido:favoritos-expandido, rapido:preencher
+//   rapido:favoritos-expandido, rapido:campos
 // e um aviso do processo principal para a página: rapido:mostrado.
 
 const { contextBridge, ipcRenderer } = require('electron');
@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('textcdspRapido', {
   inserir: (pedido) => ipcRenderer.invoke('rapido:inserir', pedido),
   copiar: (pedido) => ipcRenderer.invoke('rapido:copiar', pedido),
   favoritar: (pedido) => ipcRenderer.invoke('rapido:favoritar', pedido),
-  preencher: (pedido) => ipcRenderer.invoke('rapido:preencher', pedido),
+  campos: (pedido) => ipcRenderer.invoke('rapido:campos', pedido),
   recolher: () => ipcRenderer.invoke('rapido:recolher'),
   abrirCompleto: () => ipcRenderer.invoke('rapido:abrir-completo'),
   definirFavoritosExpandidos: (expandido) => ipcRenderer.invoke('rapido:favoritos-expandido', expandido === true),

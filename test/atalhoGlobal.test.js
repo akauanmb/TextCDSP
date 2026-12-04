@@ -37,7 +37,10 @@ test('processo principal: abre o painel com o foco na busca, registra depois do 
   assert.match(indice, /atalhoGlobal\.liberar\(\);/);
 });
 
-test('a página do painel põe o cursor na busca e seleciona o texto quando recebe focar', () => {
+test('a página do painel põe o cursor na busca e seleciona o texto quando recebe focar (ou no 1º campo do formulário aberto)', () => {
   const script = ler('src', 'renderer', 'rapido', 'rapido.js');
-  assert.match(script, /if \(focar\) \{\s*\$\('busca'\)\.focus\(\);\s*\$\('busca'\)\.select\(\);/);
+  const trecho = script.slice(script.indexOf('if (!focar) return;'));
+  assert.ok(trecho.startsWith('if (!focar) return;'));
+  assert.ok(trecho.indexOf('focarFormulario();') < trecho.indexOf("$('busca').focus();"));
+  assert.ok(trecho.indexOf("$('busca').focus();") < trecho.indexOf("$('busca').select();"));
 });

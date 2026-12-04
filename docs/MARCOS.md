@@ -53,6 +53,7 @@ Os **marcos 13 a 20** vieram depois (as seções de cada um estão mais abaixo).
 | 0.2.0 e 0.2.1 | 01/12/2026 | Marcos 1 a 7 e 9 a 16 (as duas tags apontam para o mesmo commit). O Marco 8 não foi feito: o editor de formatação do Marco 16 ocupou o lugar dele. |
 | 0.2.2 | 02/12/2026 | Marcos 17 a 20 e as mudanças de 02/12/2026 da tabela abaixo. |
 | 0.8.0 | 04/12/2026 | Marcos 21 e 22 e as mudanças de 03/12/2026 e 04/12/2026 da tabela abaixo. (Ia sair como 0.2.3; o número passou para 0.8.0 antes da publicação.) |
+| 0.8.5 (a publicar) | 04/12/2026 | Marcos 23, 24 e 25 e as mudanças "0.8.5" da tabela abaixo. Os snippets oficiais desta versão trazem os links (Marco 24) e os recuos recuperados do Text Blaze. |
 
 ### Correções e mudanças fora dos marcos
 
@@ -60,8 +61,9 @@ Toda correção ou mudança feita fora de um marco entra aqui, **mais recente pr
 
 | Data | Versão | Mudança | O que faz |
 |---|---|---|---|
-| 04/12/2026 | a publicar | Recuo dos parágrafos (tabulação) | O recuo do começo dos parágrafos, como no Text Blaze, volta a aparecer. A importação pelo `.docx` tinha perdido as tabulações; `scripts/aplicar-recuos-textblaze.js` as recuperou da exportação em JSON: **31 parágrafos em 9 snippets formatados** (entre eles o `\ms`, Parecer do Ministério da Saúde). Ficaram de fora o `!ptfd` (texto simples: lá a tabulação não dá recuo no Google Docs, P19) e o `(...)` do `\ms` (curto demais para achar com segurança). A tabulação passa a ser gravada como `&#9;`, e o editor deixou de trocá-la por quatro espaços (no Docs dá o recuo de um Tab, P19). Cópia dos oficiais de antes em `snippets-oficiais-copia-20261204-123613\` (fora do git). |
-| 04/12/2026 | a publicar | Painel rápido mais baixo | A altura mínima do painel rápido passa de 400 para 360 px (`src/main/painelRapido.js`), a medida exata do conteúdo com os Favoritos abertos (3 linhas). Antes, no menor tamanho, sobravam cerca de 40 px em branco acima do rodapé. |
+| 04/12/2026 | 0.8.5 (a publicar) | Formulário de preenchimento no painel rápido | No painel rápido, o **Inserir** de um atalho com campos (formulário ou escolhas) abre o formulário **no próprio painel**, no lugar da busca e dos favoritos, em vez de abrir a janela completa. Os campos têm rolagem; Ctrl+Enter insere; Enter num campo de uma linha passa para o próximo (no último, insere); Copiar copia o texto preenchido; Voltar ou Esc volta para a lista (o painel continua aberto). Canal novo `rapido:campos` no lugar de `rapido:preencher`; `rapido:inserir` e `rapido:copiar` levam as respostas, que o processo principal confere de novo (`validarRespostas`) antes de montar o texto. A janela completa continua com o formulário dela (Biblioteca). |
+| 04/12/2026 | 0.8.5 (a publicar) | Recuo dos parágrafos (tabulação) | O recuo do começo dos parágrafos, como no Text Blaze, volta a aparecer. A importação pelo `.docx` tinha perdido as tabulações; `scripts/aplicar-recuos-textblaze.js` as recuperou da exportação em JSON: **31 parágrafos em 9 snippets formatados** (entre eles o `\ms`, Parecer do Ministério da Saúde). Ficaram de fora o `!ptfd` (texto simples: lá a tabulação não dá recuo no Google Docs, P19) e o `(...)` do `\ms` (curto demais para achar com segurança). A tabulação passa a ser gravada como `&#9;`, e o editor deixou de trocá-la por quatro espaços (no Docs dá o recuo de um Tab, P19). Cópia dos oficiais de antes em `snippets-oficiais-copia-20261204-123613\` (fora do git). |
+| 04/12/2026 | 0.8.5 (a publicar) | Painel rápido mais baixo | A altura mínima do painel rápido passa de 400 para 360 px (`src/main/painelRapido.js`), a medida exata do conteúdo com os Favoritos abertos (3 linhas). Antes, no menor tamanho, sobravam cerca de 40 px em branco acima do rodapé. |
 | 04/12/2026 | 0.8.0 | Nenhum instalador sem os snippets oficiais | O `npm run dist` confere a pasta `snippets-oficiais\` antes do build (existe, tem `.yml`, passa no validador) e, antes de criar o `.exe`, que os mesmos arquivos entraram no programa (`scripts/conferir-oficiais.js`, gancho `afterPack`). Antes, sem a pasta (ela fica fora do git), o electron-builder só mostrava o aviso "file source doesn't exist" e gerava um instalador sem nenhum snippet oficial. Agora o build para com "BUILD INTERROMPIDO". Para quem usa: todo instalador publicado traz os snippets oficiais. |
 | 04/12/2026 | 0.8.0 | Painel rápido: busca em cima, favoritos embaixo | No painel rápido, o campo de busca passa para o topo e os **Favoritos** ficam embaixo dele (continuam recolhíveis). Enquanto há texto na busca, o bloco dos Favoritos some e os resultados ocupam o espaço até o rodapé, sem o mesmo atalho aparecer duas vezes na tela. Nos resultados, os favoritos que combinam com a busca vêm primeiro, na ordem em que foram favoritados, e cada atalho aparece uma vez só (`resultadosDaBusca`, `src/shared/painelRapido.js`). |
 | 04/12/2026 | 0.8.0 | Alt+Espaço abre o painel rápido | De qualquer programa, **Alt+Espaço** abre o painel rápido do TextCDSP com o cursor na busca, como o clique no ícone, em vez da busca do Espanso. Com o painel já aberto, devolve o cursor à busca (não o fecha). O motor grava `search_shortcut: off` no `default.yml` (`docs/ESPANSO-NOTAS.md`, P16) e o app registra a combinação (`src/main/atalhoGlobal.js`). Se outro programa já a usa, fica um aviso no log e o painel continua abrindo pelo ícone. O menu do ícone mostra "Alt+Space" ao lado de **Busca rápida**. Teste de foco no Windows ainda pendente (`docs/WINDOWS-NOTAS.md`, W8). |
@@ -1220,7 +1222,7 @@ Commit: "Marco 20: painel rápido"
 1. O próprio TextCDSP pergunta os campos e monta o texto; não pede ao Espanso que expanda o atalho. O Espanso ignora teclas sintéticas (P7) e não há comando registrado no ESPANSO-NOTAS.md para expandir um atalho por fora.
 2. O texto final é o mesmo que o Espanso daria: o valor de um campo entra escapado num `html:` (P13) e cru num `replace:`; o texto de uma escolha entra cru (P14); num `html:`, a quebra de linha de um campo de várias linhas (ou da área de transferência) vira `<br>`, e o resultado inteiro passa por `limparHtml` (só a lista de `formatacao.js` chega ao documento). O `<br>` é uma escolha do TextCDSP: o que o Espanso faz nesse caso continua NÃO VERIFICADO (ESPANSO-NOTAS, P14), e num html uma quebra comum viraria espaço. No teste manual, compare também esse caso.
 3. Cada escolha começa na primeira opção ("Não incluir", nos oficiais); cada campo, no valor padrão (`default`).
-4. No painel rápido, o Inserir de um atalho com campos abre a janela completa já no formulário (o painel é pequeno: há atalho com 10 escolhas).
+4. No painel rápido, o Inserir de um atalho com campos abre a janela completa já no formulário (o painel é pequeno: há atalho com 10 escolhas). **Mudou em 04/12/2026:** o formulário abre no próprio painel (ver "Correções e mudanças fora dos marcos").
 5. O TextCDSP preenche formulário (campos de texto, texto longo e lista), escolha, data e área de transferência, declarados no próprio atalho. `echo`, `random`, variáveis globais e valores que citam outra variável continuam sem Inserir (nenhum oficial usa hoje).
 
 **O que foi feito:**
@@ -1262,7 +1264,7 @@ Commit: "Marco 20: painel rápido"
 
 ## Marco 23: formatação no começo do texto (painel rápido)
 
-**Feito em 04/12/2026, a publicar.** Primeiro de três marcos de marcações HTML (os outros, a planejar: hyperlinks; títulos e tabelas). Antes, a linha de cada atalho no painel rápido mostrava o começo do texto só em texto puro, mesmo nos snippets formatados.
+**Feito em 04/12/2026, entra na versão 0.8.5.** Primeiro de três marcos de marcações HTML (os outros, a planejar: hyperlinks; títulos e tabelas). Antes, a linha de cada atalho no painel rápido mostrava o começo do texto só em texto puro, mesmo nos snippets formatados.
 
 **Decisões (04/12/2026):**
 1. Vale onde existe resumo em texto puro: **o painel rápido**. A lista da Biblioteca não tem linha de resumo (só atalho, nome e pasta), e o detalhe dela já mostra a formatação desde o Marco 15.
@@ -1282,7 +1284,7 @@ Commit: "Marco 20: painel rápido"
 
 ## Marco 24: hyperlinks nos textos formatados
 
-**Feito em 04/12/2026, a publicar.** Antes, um link colado perdia o endereço (ficava só o texto), o validador recusava `<a>` e os links dos snippets oficiais tinham se perdido na importação do Text Blaze.
+**Feito em 04/12/2026, entra na versão 0.8.5.** Antes, um link colado perdia o endereço (ficava só o texto), o validador recusava `<a>` e os links dos snippets oficiais tinham se perdido na importação do Text Blaze.
 
 **O que foi feito (resumo; o prompt original está logo abaixo):**
 - **Passo 0 (P17):** VERIFICADO pelo usuário que o link chega clicável no Google Docs. PJe, Word e Bloco de Notas não foram informados.
@@ -1357,7 +1359,7 @@ Commit: "Marco 24: hyperlinks nos textos formatados"
 
 ## Marco 25: tabelas nos textos formatados
 
-**Feito em 04/12/2026, a publicar.** Antes, uma tabela colada virava texto corrido (as células separadas por espaço), o validador recusava `<table>` e o extrator do Text Blaze achatava as tabelas em parágrafos. Na exportação do Text Blaze em JSON há 4 tabelas (nenhuma com célula mesclada), todas de 1 linha (`!jvmul` 3, `!pesqf` 1), e nenhum título.
+**Feito em 04/12/2026, entra na versão 0.8.5.** Antes, uma tabela colada virava texto corrido (as células separadas por espaço), o validador recusava `<table>` e o extrator do Text Blaze achatava as tabelas em parágrafos. Na exportação do Text Blaze em JSON há 4 tabelas (nenhuma com célula mesclada), todas de 1 linha (`!jvmul` 3, `!pesqf` 1), e nenhum título.
 
 **O que foi feito (resumo; as decisões e o prompt original estão logo abaixo):**
 - **Passo 0 (P18):** VERIFICADO pelas capturas do usuário: a tabela chega como tabela no Google Docs; sem estilo, sem borda (e estreita); com `border:1px solid #000000`, com borda; negrito, cor, link, lista e alinhamento nas células chegam. Daí a decisão 5: a borda fina de uma cor entra na lista, e o editor cria tabelas com borda preta.
