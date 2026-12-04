@@ -211,6 +211,9 @@ td.nome-campo { font-family: var(--mono); }
   font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+  /* A tabulação do recuo (P19) aparece como recuo, e não como um espaço. */
+  white-space: pre-wrap;
+  tab-size: 4;
 }
 .texto-formatado p { margin: 0 0 8px; }
 .texto-formatado ol, .texto-formatado ul { margin: 0 0 8px; padding-left: 24px; }
@@ -321,6 +324,16 @@ dd { margin: 0; }
 .editor-area li { white-space: pre-wrap; }
 .editor-aviso { margin: 0; padding: 6px 10px; border-top: 1px solid #ecd08e; background: var(--aviso-fundo); color: var(--aviso); font-size: 13px; overflow-wrap: anywhere; }
 .editor-aviso[hidden] { display: none; }
+/* ---------- tabelas (Marco 25): sem borda no snippet, a grade aparece tracejada clara só na janela ---------- */
+.texto-formatado table, .editor-area table { border-collapse: collapse; margin: 0 0 8px; }
+.texto-formatado td, .texto-formatado th, .editor-area td, .editor-area th { border: 1px dashed #c3cbd3; padding: 2px 6px; vertical-align: top; min-width: 48px; }
+.texto-formatado th, .editor-area th { font-weight: 700; text-align: center; }
+.editor-area td, .editor-area th { white-space: pre-wrap; }
+.editor-area td p, .editor-area th p, .texto-formatado td p, .texto-formatado th p { margin: 0; }
+.editor-tabela-numero { width: 64px; padding: 4px 6px; border: 1px solid var(--borda); border-radius: 4px; font: inherit; }
+.editor-tabela-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--borda); background: #f6f8fa; }
+.editor-tabela-barra[hidden] { display: none; }
+.editor-tabela-barra button { padding: 2px 8px; }
 /* ---------- links (Marco 24): aparecem como link, mas na janela nada navega ---------- */
 .texto-formatado .link, .editor-area .editor-link { color: #1155cc; text-decoration: underline; }
 .texto-formatado .link { cursor: help; }

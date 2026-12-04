@@ -250,8 +250,44 @@ function extrairSnippets(buffer) {
   const numeracao = lerNumeracao((zip.ler('word/numbering.xml') || Buffer.alloc(0)).toString('utf8'));
   const relacoes = lerRelacoes((zip.ler('word/_rels/document.xml.rels') || Buffer.alloc(0)).toString('utf8'));
 
-  const tabelas = [...xml.matchAll(/<w:tbl>[\s\S]*?<\/w:tbl>/g)].map((m) => [m.index, m.index + m[0].length]);
-  const dentroDeTabela = (posicao) => tabelas.some(([a, b]) => posicao >= a && posicao < b);
+  // Marco 25: cada célula (<w:tc>) de cada tabela, com a posição no xml, para os parágrafos de dentro virarem células.
+  // Tabela grande demais (F.LINHAS_MAXIMAS x F.COLUNAS_MAXIMAS) ou com tabela dentro continua virando parágrafos.
+  const celulasDoDocumento = [];
+  const tabelasAchatadas = [];
+  let numeroDaTabela = 0;
+  for (const t of xml.matchAll(/<w:tbl>[\s\S]*?<\/w:tbl>/g)) {
+    numeroDaTabela += 1;
+    const linhas = [...t[0].matchAll(/<w:tr\b[\s\S]*?<\/w:tr>/g)];
+    const porLinha = linhas.map((tr) => [...tr[0].matchAll(/<w:tc\b[\s\S]*?<\/w:tc>/g)].map((tc) => ({ tr, tc })));
+    const colunas = Math.max(0, ...porLinha.map((l) => l.length));
+    const aninhada = (t[0].match(/<w:tbl>/g) || []).length > 1;
+    if (aninhada || linhas.length > F.LINHAS_MAXIMAS || colunas > F.COLUNAS_MAXIMAS) {
+      tabelasAchatadas.push([t.index, t.index + t[0].length]);
+      continue;
+    }
+    // Borda: a da tabela (w:tblBorders) ou a da célula (w:tcBorders), quando é linha simples; cor "auto" é preto.
+    const corDaBorda = (xmlBorda) => {
+      const m = /<w:(?:top|left|bottom|right|insideH|insideV)\b[^>]*w:val="single"[^>]*>/.exec(xmlBorda || '');
+      if (!m) return '';
+      const cor = (/w:color="([0-9A-Fa-f]{6})"/.exec(m[0]) || [])[1];
+      return cor ? `#${cor.toLowerCase()}` : '#000000';
+    };
+    const bordaDaTabela = corDaBorda((/<w:tblBorders>[\s\S]*?<\/w:tblBorders>/.exec(t[0]) || [''])[0]);
+    porLinha.forEach((linha, l) => linha.forEach(({ tr, tc }, c) => {
+      const inicio = t.index + tr.index + tc.index;
+      celulasDoDocumento.push({
+        a: inicio,
+        z: inicio + tc[0].length,
+        tabela: numeroDaTabela,
+        linha: l,
+        coluna: c,
+        mesclada: /<w:gridSpan\b|<w:vMerge\b/.test(tc[0]),
+        borda: corDaBorda((/<w:tcBorders>[\s\S]*?<\/w:tcBorders>/.exec(tc[0]) || [''])[0]) || bordaDaTabela,
+      });
+    }));
+  }
+  const celulaDe = (posicao) => celulasDoDocumento.find((c) => posicao >= c.a && posicao < c.z) || null;
+  const dentroDeTabelaAchatada = (posicao) => tabelasAchatadas.some(([a, b]) => posicao >= a && posicao < b);
 
   const snippets = [];
   let atual = null;
@@ -287,31 +323,47 @@ function extrairSnippets(buffer) {
       : null;
     const alinhamento = ALINHAMENTO_DO_WORD[(/<w:jc w:val="([^"]+)"/.exec(pPr) || [])[1]] || '';
     if (/<w:drawing|<w:pict/.test(p)) atual.avisos.push('imagem não coube e foi descartada');
-    if (dentroDeTabela(m.index) && !atual.avisos.includes('tabela achatada em parágrafos (a grade não coube)')) {
-      atual.avisos.push('tabela achatada em parágrafos (a grade não coube)');
-    }
+    const aviso = (texto) => { if (!atual.avisos.includes(texto)) atual.avisos.push(texto); };
+    if (dentroDeTabelaAchatada(m.index)) aviso(`tabela achatada em parágrafos (maior que ${F.LINHAS_MAXIMAS} x ${F.COLUNAS_MAXIMAS}, ou com tabela dentro)`);
+    const celula = celulaDe(m.index);
+    if (celula && celula.mesclada) aviso('célula mesclada virou célula simples');
     const avisosDeLink = [];
-    atual.paragrafos.push({ runs: unificarComandos(lerRuns(p, relacoes, avisosDeLink)), lista, alinhamento });
+    atual.paragrafos.push({ runs: unificarComandos(lerRuns(p, relacoes, avisosDeLink)), lista: celula ? null : lista, alinhamento, celula });
     for (const aviso of avisosDeLink) if (!atual.avisos.includes(aviso)) atual.avisos.push(aviso);
   }
 
   return snippets.map((s) => {
     // Sem linhas em branco no começo e no fim.
-    const ehVazio = (p) => !p.lista && p.runs.every((r) => r.texto.trim() === '');
+    const ehVazio = (p) => !p.lista && !p.celula && p.runs.every((r) => r.texto.trim() === '');
     while (s.paragrafos.length > 0 && ehVazio(s.paragrafos[0])) s.paragrafos.shift();
     while (s.paragrafos.length > 0 && ehVazio(s.paragrafos[s.paragrafos.length - 1])) s.paragrafos.pop();
 
     const conteudo = s.paragrafos.map((p) => p.runs.map((r) => r.texto).join('')).join('\n');
-    const formatado = s.paragrafos.some((p) => p.lista || p.alinhamento || p.runs.some((r) => temFormatacao(r.f)));
+    const formatado = s.paragrafos.some((p) => p.lista || p.celula || p.alinhamento || p.runs.some((r) => temFormatacao(r.f)));
     const item = { nome: s.nome, atalho: s.atalho, pasta: s.pasta, conteudo, avisos: s.avisos };
     if (formatado) {
       // O mesmo modelo do editor de atalhos (src/shared/editorModelo.js) monta o html: blocos com trechos formatados.
-      const blocos = s.paragrafos.map((p) => ({
-        tipo: p.lista ? 'li' : 'p',
-        ...(p.lista ? { lista: p.lista.formato === 'bullet' ? 'ul' : 'ol', nivel: p.lista.nivel } : {}),
-        alinhamento: p.alinhamento,
-        runs: p.runs.map((r) => ({ t: r.texto, f: r.f })),
-      }));
+      // Marco 25: os parágrafos de uma mesma célula viram um bloco 'celula' só (cada parágrafo é uma linha dela).
+      const blocos = [];
+      for (const p of s.paragrafos) {
+        const runs = p.runs.map((r) => ({ t: r.texto, f: r.f }));
+        if (p.celula) {
+          const ultimo = blocos[blocos.length - 1];
+          const mesma = ultimo && ultimo.tipo === 'celula' && ultimo.tabela === p.celula.tabela && ultimo.linha === p.celula.linha && ultimo.coluna === p.celula.coluna;
+          if (mesma) {
+            ultimo.runs.push({ t: '\n', f: {} }, ...runs);
+          } else {
+            blocos.push({ tipo: 'celula', tabela: p.celula.tabela, linha: p.celula.linha, coluna: p.celula.coluna, alinhamento: p.alinhamento, ...(p.celula.borda ? { borda: p.celula.borda } : {}), runs });
+          }
+          continue;
+        }
+        blocos.push({
+          tipo: p.lista ? 'li' : 'p',
+          ...(p.lista ? { lista: p.lista.formato === 'bullet' ? 'ul' : 'ol', nivel: p.lista.nivel } : {}),
+          alinhamento: p.alinhamento,
+          runs,
+        });
+      }
       item.html = Modelo.modeloParaHtml(blocos);
     }
     return item;

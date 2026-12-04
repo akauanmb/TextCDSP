@@ -156,3 +156,8 @@ test('Marco 24: o link entra no resumo (com o endereço), sem as outras marcas v
   assert.equal(a.href, 'https://gov.br/saude');
   assert.equal(a.filhos[0].tag, 'b');
 });
+
+test('Marco 25: tabela no resumo: células separadas por " | "', () => {
+  const r = P.resumoFormatado(arvoreDe('<p><b>Pedidos</b></p><table><tr><th>Med</th><th>Qtd</th></tr><tr><td>Insulina</td><td>3</td></tr></table>'));
+  assert.equal(textoDe(r), 'Pedidos Med | Qtd Insulina | 3');
+});

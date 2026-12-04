@@ -504,3 +504,14 @@ test('Marco 24: o editor tem o botão Link (Ctrl+K) com a caixa do endereço, qu
   assert.match(editor, /M\.aplicarFormato\(modelo, ini, fim, \{ link: null \}\)/);
   assert.match(editor, /M\.intervaloDoLink\(modelo, ini\)/);
 });
+
+test('Marco 25: o editor tem Tabela, a barra de tabela, Tab entre células e lê a borda por data-borda', () => {
+  const editor = semComentariosJs(ler('src', 'renderer', 'principal', 'editor.js'));
+  assert.match(editor, /criarBotao\('tabela', 'Tabela'/);
+  for (const acao of ['adicionarLinha', 'removerLinha', 'adicionarColuna', 'removerColuna', 'apagarTabela']) assert.match(editor, new RegExp(`M\\.${acao}\\(`));
+  assert.match(editor, /e\.key === 'Tab'/);
+  assert.match(editor, /getAttribute\('data-borda'\)/);
+  assert.match(editor, /closest\('\[data-b\]'\)/);
+  const biblioteca = semComentariosJs(ler('src', 'renderer', 'principal', 'biblioteca.js'));
+  assert.match(biblioteca, /normalizarBorda\(\{ border: no\.estilo\.border \}\)/);
+});

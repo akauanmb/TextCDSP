@@ -13,6 +13,9 @@ Lista do que falta decidir ou fazer, fora dos marcos de `docs/MARCOS.md`. Prazo:
 | Vídeo no YouTube / manual, com acesso pela própria interface do aplicativo | — | A detalhar: onde fica o botão e se o vídeo é público. Abrir um endereço da internet a partir do app é uma exceção nova à regra de rede do CLAUDE.md. |
 | Publicar na Microsoft Store, para atualização automática e homologação institucional | CP/MP | A detalhar. Muda o instalador (hoje NSIS, por usuário) e a forma de atualizar (hoje pelo GitHub). |
 | Trocar a combinação do atalho do painel rápido (hoje fixa em Alt+Espaço) nas Configurações | — | A detalhar. Útil para quem usa o PowerToys Run, que também usa Alt+Espaço. |
+| Espaço a mais entre parágrafos no Google Docs (P20) | CP | Visto nas capturas da P19: o Docs põe espaço entre os `<p>` do TextCDSP; o Text Blaze grava `margin:0`. Teste preparado (`;pa` a `;pd`, no kit do Marco 25). Se `margin:0` resolver, aceitar só esse valor no `<p>` e gravá-lo em todo parágrafo. |
+| Exportação em JSON do Text Blaze tem mais snippets que os oficiais | — | A detalhar. O `Text Blaze Export.json` tem 310 snippets em 28 pastas; os oficiais, 257 em 23 arquivos (ex.: pastas "Reunião 10-04 - Curso IA", "Criação de ofícios", "Desativar"). Decidir se os oficiais devem ser gerados de novo a partir do JSON (o conversor hoje lê o JSON do `.docx`). |
+| Tabelas dos oficiais `!jvmul` e `!pesqf` | — | No Text Blaze são tabelas de 1 linha (caixas); nos oficiais viraram parágrafos. Com o Marco 25 dá para recuperá-las; perguntar antes. |
 
 ## Pendências técnicas
 

@@ -38,6 +38,10 @@
   const semFormato = (f) => chaveDoFormato(f) === chaveDoFormato({});
 
   const novoBloco = (extra = {}) => ({ tipo: 'p', runs: [], ...extra });
+  // Marco 25: cada célula de tabela é um bloco { tipo: 'celula', tabela: id, linha, coluna, cabecalho?, borda?,
+  // alinhamento?, runs }. As células de uma tabela ficam juntas, linha por linha; `tabela` (um número) separa duas
+  // tabelas seguidas. Assim as posições (e a seleção, o desfazer...) continuam valendo: cada célula conta como um bloco.
+  const ehCelula = (b) => Boolean(b && b.tipo === 'celula');
   const clonarBloco = (b) => ({ ...b, runs: b.runs.map((r) => ({ t: r.t, f: { ...r.f } })) });
   const clonar = (modelo) => modelo.map(clonarBloco);
   const comprimento = (b) => b.runs.reduce((n, r) => n + r.t.length, 0);
@@ -114,7 +118,7 @@
   }
 
   function temFormatacao(modelo) {
-    return modelo.some((b) => b.tipo === 'li' || (b.alinhamento && b.alinhamento !== 'left') || b.runs.some((r) => !semFormato(r.f)));
+    return modelo.some((b) => b.tipo === 'li' || ehCelula(b) || (b.alinhamento && b.alinhamento !== 'left') || b.runs.some((r) => !semFormato(r.f)));
   }
 
   // ---------------------------------------------------------------------------
@@ -293,6 +297,7 @@
     const z = Math.max(ini, fim);
     const tocados = new Map(); // índice do bloco -> { linhas, primeira, ultima }
     modelo.forEach((b, k) => {
+      if (ehCelula(b)) return; // Marco 25: lista não entra em célula de tabela
       if (!(comeco[k] <= z && comeco[k] + comprimento(b) >= a)) return;
       const linhas = linhasDoBloco(b);
       let n = comeco[k];
@@ -353,6 +358,18 @@
     const z = localizar(modelo, fim);
     const [esquerda] = dividirTrechos(modelo[a.i].runs, a.d);
     const [, direita] = dividirTrechos(modelo[z.i].runs, z.d);
+    // Marco 25: com célula de tabela no caminho, nada se junta: cada bloco perde só o pedaço que estava no intervalo,
+    // as células do meio ficam vazias (a tabela continua inteira) e os parágrafos inteiros do meio saem.
+    if (a.i !== z.i && modelo.slice(a.i, z.i + 1).some(ehCelula)) {
+      const saida = [];
+      modelo.forEach((b, k) => {
+        if (k < a.i || k > z.i) saida.push(clonarBloco(b));
+        else if (k === a.i) saida.push({ ...clonarBloco(b), runs: esquerda });
+        else if (k === z.i) saida.push({ ...clonarBloco(b), runs: direita });
+        else if (ehCelula(b)) saida.push({ ...clonarBloco(b), runs: [] });
+      });
+      return normalizar(saida);
+    }
     const unido = { ...clonarBloco(modelo[a.i]), runs: [...esquerda, ...direita] };
     return normalizar([...modelo.slice(0, a.i).map(clonarBloco), unido, ...modelo.slice(z.i + 1).map(clonarBloco)]);
   }
@@ -378,6 +395,31 @@
     const alvo = base[i];
     const [esquerda, direita] = dividirTrechos(alvo.runs, d);
     const copiaDe = (b) => clonarBloco(b).runs;
+
+    // Marco 25: colar DENTRO de uma célula: tudo vira texto da célula (cada bloco colado é uma linha dela).
+    if (ehCelula(alvo)) {
+      const colados = [];
+      frag.forEach((b, k) => {
+        if (k > 0) colados.push({ t: '\n', f: {} });
+        colados.push(...copiaDe(b));
+      });
+      const tamanho = colados.reduce((n, r) => n + r.t.length, 0);
+      const copia = base.map(clonarBloco);
+      copia[i] = { ...clonarBloco(alvo), runs: [...esquerda, ...colados, ...direita] };
+      return { modelo: normalizar(copia), pos: ini + tamanho };
+    }
+    // Marco 25: colar uma tabela fora de uma tabela: os blocos colados entram inteiros entre as metades do bloco do
+    // cursor (sem misturar texto com célula), com números de tabela novos, e sempre com um parágrafo depois da tabela.
+    if (frag.some(ehCelula)) {
+      const novos = renumerarTabelas(frag.map(clonarBloco), proximaTabela(base));
+      const antes = esquerda.some((r) => r.t !== '') ? [{ ...clonarBloco(alvo), runs: esquerda }] : [];
+      let depois = direita.some((r) => r.t !== '') ? [{ ...clonarBloco(alvo), runs: direita }] : [];
+      const resto = base.slice(i + 1).map(clonarBloco);
+      if (depois.length === 0 && ehCelula(novos[novos.length - 1]) && (resto.length === 0 || ehCelula(resto[0]))) depois = [novoBloco()];
+      const resultado = normalizar([...base.slice(0, i).map(clonarBloco), ...antes, ...novos, ...depois, ...resto]);
+      const ultimo = i + antes.length + novos.length - 1;
+      return { modelo: resultado, pos: posicaoDe(resultado, ultimo, comprimento(resultado[ultimo])) };
+    }
 
     if (frag.length === 1) {
       // Num bloco vazio, o bloco colado vale por inteiro (um item de lista colado numa linha vazia continua item de lista).
@@ -435,6 +477,8 @@
   function quebrarBloco(modelo, pos) {
     const { i, d } = localizar(modelo, pos);
     const bloco = modelo[i];
+    // Marco 25: numa célula, o Enter quebra a linha dentro dela (a célula não se divide).
+    if (ehCelula(bloco)) return inserirTexto(modelo, pos, '\n', formatoNoCursor(modelo, pos));
     const copia = clonar(modelo);
     if (bloco.tipo === 'li' && comprimento(bloco) === 0) {
       const { lista, nivel, alinhamento, ...resto } = bloco;
@@ -448,6 +492,158 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Marco 25: tabelas
+  // ---------------------------------------------------------------------------
+
+  /** O próximo número de tabela livre no modelo. */
+  const proximaTabela = (modelo) => modelo.reduce((n, b) => (ehCelula(b) ? Math.max(n, Number(b.tabela) + 1) : n), 1);
+
+  /** Dá números novos, a partir de `primeiro`, às tabelas de uma lista de blocos (cada tabela continua uma só). */
+  function renumerarTabelas(blocos, primeiro) {
+    let proximo = primeiro;
+    let anterior = null; // o número antigo da tabela do bloco anterior (null se ele não é célula)
+    let atual = null;
+    return blocos.map((b) => {
+      if (!ehCelula(b)) {
+        anterior = null;
+        return b;
+      }
+      if (anterior === null || anterior !== b.tabela) atual = proximo++;
+      anterior = b.tabela;
+      return { ...b, tabela: atual };
+    });
+  }
+
+  /** As células da tabela do bloco i: { ini, fim } (índices de blocos, fim exclusivo) e a matriz de células. */
+  function tabelaDoBloco(modelo, i) {
+    if (!ehCelula(modelo[i])) return null;
+    const id = modelo[i].tabela;
+    let ini = i;
+    let fim = i + 1;
+    while (ini > 0 && ehCelula(modelo[ini - 1]) && modelo[ini - 1].tabela === id) ini -= 1;
+    while (fim < modelo.length && ehCelula(modelo[fim]) && modelo[fim].tabela === id) fim += 1;
+    const matriz = [];
+    for (let k = ini; k < fim; k += 1) {
+      const b = modelo[k];
+      if (!matriz[b.linha]) matriz[b.linha] = [];
+      matriz[b.linha][b.coluna] = b;
+    }
+    const linhas = matriz.filter(Boolean);
+    const colunas = Math.max(...linhas.map((l) => l.length));
+    return { id, ini, fim, matriz: linhas.map((l) => Array.from({ length: colunas }, (_, c) => l[c] || novoBloco({ tipo: 'celula' }))) };
+  }
+
+  // Os blocos de uma matriz de células, numerados de novo (linha e coluna) e com o número da tabela.
+  const blocosDaMatriz = (matriz, id) => matriz.flatMap((linha, l) => linha.map((c, k) => ({ ...clonarBloco(c), tipo: 'celula', tabela: id, linha: l, coluna: k })));
+
+  const celulaVazia = (modelo = {}) => {
+    const c = novoBloco({ tipo: 'celula', alinhamento: '' });
+    if (modelo.borda) c.borda = modelo.borda;
+    return c;
+  };
+
+  /**
+   * Onde o cursor está numa tabela: { tabela, linha, coluna, linhas, colunas } ou null fora de tabela.
+   */
+  function infoDaCelula(modelo, pos) {
+    const { i } = localizar(modelo, pos);
+    const t = tabelaDoBloco(modelo, i);
+    if (!t) return null;
+    return { tabela: t.id, linha: modelo[i].linha, coluna: modelo[i].coluna, linhas: t.matriz.length, colunas: t.matriz[0].length };
+  }
+
+  /**
+   * Insere uma tabela linhas × colunas (no máximo F.LINHAS_MAXIMAS × F.COLUNAS_MAXIMAS) depois do bloco do cursor (numa
+   * célula, depois da tabela dela), com borda fina preta por padrão, e um parágrafo depois se ela ficar no fim.
+   * Devolve { modelo, pos } com o cursor na primeira célula.
+   */
+  function inserirTabela(modelo, pos, linhas, colunas, { borda = '#000000' } = {}) {
+    const nl = Math.max(1, Math.min(F.LINHAS_MAXIMAS, Math.floor(Number(linhas) || 1)));
+    const nc = Math.max(1, Math.min(F.COLUNAS_MAXIMAS, Math.floor(Number(colunas) || 1)));
+    const { i } = localizar(modelo, pos);
+    const t = tabelaDoBloco(modelo, i);
+    const depoisDe = t ? t.fim - 1 : i;
+    const matriz = Array.from({ length: nl }, () => Array.from({ length: nc }, () => celulaVazia({ borda })));
+    const novos = blocosDaMatriz(matriz, proximaTabela(modelo));
+    const resto = modelo.slice(depoisDe + 1).map(clonarBloco);
+    const depois = resto.length === 0 || ehCelula(resto[0]) ? [novoBloco()] : [];
+    const resultado = normalizar([...modelo.slice(0, depoisDe + 1).map(clonarBloco), ...novos, ...depois, ...resto]);
+    return { modelo: resultado, pos: posicaoDe(resultado, depoisDe + 1, 0) };
+  }
+
+  // Troca a tabela do bloco do cursor pela matriz que `mudar(matriz, celula)` devolver (null = apagar a tabela). Devolve
+  // { modelo, pos } com o cursor no começo da célula [linha, coluna] que `mudar` indicar em `destino`.
+  function mudarTabela(modelo, pos, mudar) {
+    const { i } = localizar(modelo, pos);
+    const t = tabelaDoBloco(modelo, i);
+    if (!t) return { modelo, pos };
+    const celula = { linha: modelo[i].linha, coluna: modelo[i].coluna };
+    const r = mudar(t.matriz.map((l) => l.map(clonarBloco)), celula);
+    const antes = modelo.slice(0, t.ini).map(clonarBloco);
+    const resto = modelo.slice(t.fim).map(clonarBloco);
+    if (!r || !r.matriz || r.matriz.length === 0 || r.matriz[0].length === 0) {
+      const sem = [...antes, ...resto];
+      const resultado = normalizar(sem.length > 0 ? sem : [novoBloco()]);
+      const alvo = Math.min(t.ini, resultado.length - 1);
+      return { modelo: resultado, pos: posicaoDe(resultado, alvo, 0) };
+    }
+    const novos = blocosDaMatriz(r.matriz, t.id);
+    const resultado = normalizar([...antes, ...novos, ...resto]);
+    const l = Math.max(0, Math.min(r.destino.linha, r.matriz.length - 1));
+    const c = Math.max(0, Math.min(r.destino.coluna, r.matriz[0].length - 1));
+    return { modelo: resultado, pos: posicaoDe(resultado, t.ini + l * r.matriz[0].length + c, 0) };
+  }
+
+  /** Uma linha nova, abaixo (ou acima) da do cursor. Não passa de F.LINHAS_MAXIMAS. */
+  const adicionarLinha = (modelo, pos, { acima = false } = {}) => mudarTabela(modelo, pos, (m, c) => {
+    if (m.length >= F.LINHAS_MAXIMAS) return { matriz: m, destino: c };
+    const onde = acima ? c.linha : c.linha + 1;
+    m.splice(onde, 0, m[c.linha].map((x) => celulaVazia(x)));
+    return { matriz: m, destino: { linha: onde, coluna: c.coluna } };
+  });
+
+  /** Tira a linha do cursor (a última linha leva a tabela junto). */
+  const removerLinha = (modelo, pos) => mudarTabela(modelo, pos, (m, c) => {
+    m.splice(c.linha, 1);
+    return m.length === 0 ? null : { matriz: m, destino: { linha: Math.min(c.linha, m.length - 1), coluna: c.coluna } };
+  });
+
+  /** Uma coluna nova, à direita (ou à esquerda) da do cursor. Não passa de F.COLUNAS_MAXIMAS. */
+  const adicionarColuna = (modelo, pos, { antes = false } = {}) => mudarTabela(modelo, pos, (m, c) => {
+    if (m[0].length >= F.COLUNAS_MAXIMAS) return { matriz: m, destino: c };
+    const onde = antes ? c.coluna : c.coluna + 1;
+    for (const linha of m) {
+      const vizinha = linha[c.coluna];
+      const nova = celulaVazia(vizinha);
+      if (vizinha.cabecalho) nova.cabecalho = true;
+      linha.splice(onde, 0, nova);
+    }
+    return { matriz: m, destino: { linha: c.linha, coluna: onde } };
+  });
+
+  /** Tira a coluna do cursor (a última coluna leva a tabela junto). */
+  const removerColuna = (modelo, pos) => mudarTabela(modelo, pos, (m, c) => {
+    for (const linha of m) linha.splice(c.coluna, 1);
+    return m[0].length === 0 ? null : { matriz: m, destino: { linha: c.linha, coluna: Math.min(c.coluna, m[0].length - 1) } };
+  });
+
+  /** Apaga a tabela inteira do cursor. */
+  const apagarTabela = (modelo, pos) => mudarTabela(modelo, pos, () => null);
+
+  /**
+   * Tab e Shift+Tab: a posição do começo da próxima (passo 1) ou da anterior (passo -1) célula da mesma tabela, ou
+   * null se não houver (fora de tabela, ou na primeira/última célula).
+   */
+  function celulaVizinha(modelo, pos, passo) {
+    const { i } = localizar(modelo, pos);
+    const t = tabelaDoBloco(modelo, i);
+    if (!t) return null;
+    const alvo = i + (passo < 0 ? -1 : 1);
+    if (alvo < t.ini || alvo >= t.fim) return null;
+    return posicaoDe(modelo, alvo, 0);
+  }
+
+  // ---------------------------------------------------------------------------
   // Árvore (o html limpo de formatacao.js) -> modelo
   // ---------------------------------------------------------------------------
 
@@ -458,6 +654,8 @@
   function arvoreParaModelo(nos, { padroesDoGoogleDocs = false } = {}) {
     const blocos = [];
     let atual = null;
+    let celulaAtual = null; // Marco 25: dentro de uma célula, tudo é texto dela (parágrafos e itens viram linhas)
+    let proximaTabelaLida = 1;
     const abrir = (extra = {}) => {
       atual = novoBloco(extra);
       blocos.push(atual);
@@ -488,6 +686,34 @@
           } else {
             texto('\n', f);
           }
+        } else if (tag === 'table' && !celulaAtual) {
+          // Marco 25: cada td/th vira um bloco 'celula'; a borda é a cor da '1px solid #rrggbb' que a limpeza deixou.
+          atual = null;
+          const id = proximaTabelaLida++;
+          let linha = 0;
+          for (const tr of no.filhos || []) {
+            if (tr.tipo !== 'elemento' || tr.tag !== 'tr') continue;
+            let coluna = 0;
+            for (const cel of tr.filhos || []) {
+              if (cel.tipo !== 'elemento' || (cel.tag !== 'td' && cel.tag !== 'th')) continue;
+              const borda = ((/#[0-9a-fA-F]{6}/.exec((cel.estilo && cel.estilo.border) || '') || [])[0] || '').toLowerCase();
+              abrir({ tipo: 'celula', tabela: id, linha, coluna, alinhamento: '', ...(cel.tag === 'th' ? { cabecalho: true } : {}), ...(borda ? { borda } : {}) });
+              celulaAtual = atual;
+              visitar(cel.filhos, f, null);
+              celulaAtual = null;
+              atual = null;
+              coluna += 1;
+            }
+            linha += 1;
+          }
+          atual = null;
+        } else if (celulaAtual && (tag === 'p' || tag === 'li')) {
+          // Dentro da célula: um parágrafo ou item novo é uma linha nova dela; o primeiro alinhamento vale para a célula.
+          if (celulaAtual.runs.length > 0) texto('\n', f);
+          if (tag === 'p' && no.estilo && no.estilo['text-align'] && !celulaAtual.alinhamento) celulaAtual.alinhamento = no.estilo['text-align'];
+          visitar(no.filhos, f, contextoDeLista);
+        } else if (celulaAtual && (tag === 'ul' || tag === 'ol' || tag === 'table')) {
+          visitar(no.filhos, f, contextoDeLista);
         } else if (tag === 'p') {
           const dentroDeItem = atual && atual.tipo === 'li';
           if (dentroDeItem) {
@@ -557,9 +783,10 @@
   const noTexto = (valor) => ({ tipo: 'texto', valor });
   const noElemento = (tag, filhos = [], estilo = {}) => ({ tipo: 'elemento', tag, atributos: {}, estilo, filhos });
 
-  // Espaços que o html colapsaria (no começo do parágrafo e dois seguidos) viram espaço sem quebra; tab vira 4.
+  // Espaços que o html colapsaria (no começo do parágrafo e dois seguidos) viram espaço sem quebra. A tabulação fica
+  // tabulação (o serializador a escreve como &#9;): no Google Docs ela dá o recuo de um Tab (ESPANSO-NOTAS P19).
   function protegerEspacos(texto, inicioDoParagrafo) {
-    let t = texto.replace(/\t/g, NBSP.repeat(4));
+    let t = texto;
     if (inicioDoParagrafo) t = t.replace(/^ +/, (e) => NBSP.repeat(e.length));
     return t.replace(/ {2,}/g, (e) => ` ${NBSP.repeat(e.length - 1)}`);
   }
@@ -645,14 +872,54 @@
    * Com { editor: true } a árvore é a que o editor desenha na janela: o texto como está (sem espaço sem quebra), o bloco
    * em branco sem nada dentro e cada <p> e <li> com o atributo data-b = o índice do bloco no modelo.
    */
+  // Marco 25: as células seguidas de uma tabela viram <table><tr><td|th>; linhas curtas ganham células vazias.
+  function montarTabela(celulas, editor) {
+    const porLinha = [];
+    for (const c of celulas) {
+      const l = Number(c.linha) || 0;
+      if (!porLinha[l]) porLinha[l] = [];
+      porLinha[l].push(c);
+    }
+    const linhas = porLinha.filter(Boolean);
+    const colunas = Math.max(...linhas.map((l) => l.length));
+    const trs = linhas.map((linha) => {
+      const tds = linha.map((c) => {
+        let conteudo = nosDoBloco(c, editor);
+        if (c.alinhamento && c.alinhamento !== 'left') conteudo = [noElemento('p', conteudo, { 'text-align': c.alinhamento })];
+        const estilo = c.borda ? { border: `1px solid ${c.borda}` } : {};
+        const td = noElemento(c.cabecalho ? 'th' : 'td', conteudo, estilo);
+        if (editor) {
+          td.atributos['data-b'] = String(c.indice);
+          if (c.borda) td.atributos['data-borda'] = c.borda;
+        }
+        return td;
+      });
+      while (tds.length < colunas) tds.push(noElemento('td'));
+      return noElemento('tr', tds);
+    });
+    return noElemento('table', trs);
+  }
+
   function modeloParaArvore(modelo, { editor = false } = {}) {
     const arvore = [];
     let itens = [];
+    let celulas = [];
     const fecharLista = () => {
       if (itens.length > 0) arvore.push(...montarListas(itens, editor));
       itens = [];
     };
+    const fecharTabela = () => {
+      if (celulas.length > 0) arvore.push(montarTabela(celulas, editor));
+      celulas = [];
+    };
     modelo.forEach((bloco, indice) => {
+      if (ehCelula(bloco)) {
+        fecharLista();
+        if (celulas.length > 0 && celulas[0].tabela !== bloco.tabela) fecharTabela();
+        celulas.push({ ...bloco, indice });
+        return;
+      }
+      fecharTabela();
       if (bloco.tipo === 'li') {
         itens.push({ ...bloco, indice });
         return;
@@ -671,6 +938,7 @@
       }
     });
     fecharLista();
+    fecharTabela();
     return arvore;
   }
 
@@ -690,6 +958,15 @@
     resumirFormato,
     formatoNoCursor,
     intervaloDoLink,
+    ehCelula,
+    infoDaCelula,
+    inserirTabela,
+    adicionarLinha,
+    removerLinha,
+    adicionarColuna,
+    removerColuna,
+    apagarTabela,
+    celulaVizinha,
     limparFormatacao,
     alternarLista,
     apagar,

@@ -103,6 +103,17 @@
         }
         if (no.tipo !== 'elemento') continue;
         const tag = no.tag;
+        // Marco 25: tabela numa linha só: as células separadas por " | ", as linhas por espaço.
+        if (tag === 'table' || tag === 'tr') {
+          if (algumTexto) espacoPendente = true;
+          const filhos = (no.filhos || []).filter((c) => c && c.tipo === 'elemento');
+          filhos.forEach((c, k) => {
+            if (tag === 'tr' && k > 0 && algumTexto) escrever(destino, ' | ');
+            percorrer(tag === 'tr' ? c.filhos : [c], destino);
+          });
+          if (algumTexto) espacoPendente = true;
+          continue;
+        }
         if (tag === 'br' || tag === 'p' || tag === 'li' || tag === 'ol' || tag === 'ul') {
           if (algumTexto) espacoPendente = true;
           percorrer(no.filhos, destino);

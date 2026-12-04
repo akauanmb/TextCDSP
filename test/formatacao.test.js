@@ -18,7 +18,7 @@ const limpo = (html) => F.limparHtml(html).html;
 test('as listas da decisão: fontes, tamanhos, tags e estilos', () => {
   assert.deepEqual([...F.FONTES], ['Arial', 'Times New Roman', 'Calibri', 'Verdana', 'Courier New']);
   assert.deepEqual([...F.TAMANHOS_PT], [10, 11, 12, 14, 16, 18]);
-  assert.deepEqual([...F.TAGS_PERMITIDAS], ['p', 'br', 'b', 'i', 'u', 's', 'span', 'ol', 'ul', 'li', 'a']); // a: Marco 24
+  assert.deepEqual([...F.TAGS_PERMITIDAS], ['p', 'br', 'b', 'i', 'u', 's', 'span', 'ol', 'ul', 'li', 'a', 'table', 'tr', 'td', 'th']); // a: Marco 24; tabela: Marco 25
   assert.deepEqual([...F.PROPRIEDADES_PERMITIDAS], ['color', 'background-color', 'font-family', 'font-size']);
 });
 
@@ -360,11 +360,13 @@ test('tags b, i, u e s com estilo "normal" são desfeitas; sem estilo contrário
   assert.equal(limpo('<strong style="font-weight:normal">a</strong>'), 'a');
 });
 
-test('páginas da web: div, h1..h6, blockquote e tr separam linhas; título vira negrito; td vira espaço', () => {
+test('páginas da web: div, h1..h6 e blockquote separam linhas; título vira negrito; tabela fica tabela (Marco 25)', () => {
   assert.equal(limpo('<div>a</div><div>b</div>'), 'a<br>b');
   assert.equal(limpo('antes<div>meio</div>depois'), 'antes<br>meio<br>depois');
   assert.equal(limpo('<h2>Título</h2><p>texto</p>'), '<b>Título</b><br><p>texto</p>');
-  assert.equal(limpo('<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>'), 'a b <br>c d ');
+  assert.equal(limpo('<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>'), '<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>');
+  // tr e td soltos (fora de uma tabela) continuam virando texto.
+  assert.equal(limpo('<tr><td>a</td><td>b</td></tr>'), 'a b ');
   assert.equal(limpo('<div><div>fundo</div></div>'), 'fundo');
 });
 
@@ -453,4 +455,48 @@ test('Marco 24: em texto puro o link vira "texto (endereço)"; só o endereço s
   assert.equal(F.htmlParaTexto('<a href="https://tjmt.jus.br/">https://tjmt.jus.br</a>'), 'https://tjmt.jus.br/');
   assert.equal(F.htmlParaTexto('<a href="https://x.com/?a=1&amp;b=2">x &amp; y</a>'), 'x & y (https://x.com/?a=1&b=2)');
   assert.equal(F.htmlParaTexto('<a href="javascript:x">ruim</a>'), 'ruim');
+});
+
+// ---------------------------------------------------------------------------
+// Marco 25: tabelas
+// ---------------------------------------------------------------------------
+
+test('Marco 25: a tabela sai sempre table > tr > td/th (sem thead/tbody), com borda fina de uma cor', () => {
+  const r = F.limparHtml('<table border="1" style="width:100%"><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td style="border:2pt solid #000;vertical-align:top;width:30px">1</td><td>2</td></tr></tbody></table>');
+  assert.equal(r.html, '<table><tr><th>A</th><th>B</th></tr><tr><td style="border:1px solid #000000">1</td><td>2</td></tr></table>');
+  assert.ok(r.removidos.includes('atributo border') && r.removidos.includes('atributo style') && r.removidos.includes('estilo width'));
+  // Do Google Docs e do Word: a borda vem por lado.
+  assert.equal(F.normalizarBorda({ 'border-left': 'solid #ff0000 1pt', 'border-top': 'solid #ff0000 1pt' }), '1px solid #ff0000');
+  assert.equal(F.normalizarBorda({ border: 'none' }), null);
+  assert.equal(F.normalizarBorda({ border: '1px dashed #000000' }), null);
+});
+
+test('Marco 25: linhas curtas ganham células vazias; célula mesclada vira simples; formatação e lista dentro da célula ficam', () => {
+  const r = F.limparHtml('<table><tr><td colspan="2"><b>a</b></td></tr><tr><td><ul><li>x</li></ul></td><td><p style="text-align:center">y</p></td></tr></table>');
+  assert.equal(r.html, '<table><tr><td><b>a</b></td><td></td></tr><tr><td><ul><li>x</li></ul></td><td><p style="text-align:center">y</p></td></tr></table>');
+  assert.ok(r.removidos.includes('célula mesclada (virou célula simples)'));
+});
+
+test('Marco 25: tabela dentro de tabela vira texto; acima de 30 x 10 vira parágrafos; tr e td soltos viram texto', () => {
+  assert.equal(limpo('<table><tr><td>c<table><tr><td>x</td><td>y</td></tr></table></td></tr></table>'), '<table><tr><td>c<br>x&#9;y</td></tr></table>');
+  const larga = `<table><tr>${Array.from({ length: F.COLUNAS_MAXIMAS + 1 }, (_, k) => `<td>${k}</td>`).join('')}</tr></table>`;
+  assert.equal(limpo(larga), `<p>${Array.from({ length: F.COLUNAS_MAXIMAS + 1 }, (_, k) => k).join('&#9;')}</p>`);
+  assert.equal(limpo('<td>solto</td>'), 'solto ');
+});
+
+test('Marco 25: conferirHtml aceita a tabela limpa e acusa o que sai da regra', () => {
+  assert.deepEqual(F.conferirHtml('<table><tbody><tr><th>a</th><td style="border:1px solid #000000">b</td></tr></tbody></table>'), []);
+  const mensagens = (h) => F.conferirHtml(h).map((p) => p.mensagem).join(' | ');
+  assert.match(mensagens('<table><tr><td colspan="2">a</td></tr></table>'), /célula mesclada/);
+  assert.match(mensagens('<table><tr><td style="border:2px dashed red">a</td></tr></table>'), /borda que o TextCDSP não usa/);
+  assert.match(mensagens('<table><tr><td style="width:10px">a</td></tr></table>'), /estilo de célula/);
+  assert.match(mensagens('<tr><td>a</td></tr>'), /linha de tabela fora de uma tabela/);
+  assert.match(mensagens('<td>a</td>'), /célula de tabela fora de uma linha/);
+  assert.match(mensagens('<table><tr><td><table><tr><td>x</td></tr></table></td></tr></table>'), /tabela dentro de outra/);
+  const grande = `<table>${'<tr><td>x</td></tr>'.repeat(F.LINHAS_MAXIMAS + 1)}</table>`;
+  assert.match(mensagens(grande), /mais de 30 linhas/);
+});
+
+test('Marco 25: em texto puro, uma linha por linha da tabela, células separadas por tabulação', () => {
+  assert.equal(F.htmlParaTexto('<p>Antes</p><table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>'), 'Antes\nA\tB\n1\t2\n');
 });

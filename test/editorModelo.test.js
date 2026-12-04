@@ -367,3 +367,83 @@ test('Marco 24: colar do Google Docs mantém o link (e a cor que o Docs põe)', 
   assert.equal(m[0].runs[0].f.link, 'https://www.gov.br/saude');
   assert.equal(m[0].runs[0].f.cor, '#1155cc');
 });
+
+// ---------------------------------------------------------------------------
+// Marco 25: tabelas (cada célula é um bloco)
+// ---------------------------------------------------------------------------
+
+const TABELA = '<p>Antes</p><table><tr><th>A</th><th>B</th></tr><tr><td style="border:1px solid #000000"><b>x</b></td><td><p style="text-align:center">y<br>z</p></td></tr></table><p>Depois</p>';
+
+test('Marco 25: ida e volta da tabela pelo html (cabeçalho, borda, alinhamento, quebra na célula)', () => {
+  const m = doHtml(TABELA);
+  assert.deepEqual(m.map((b) => [b.tipo, b.linha ?? '', b.coluna ?? '']), [['p', '', ''], ['celula', 0, 0], ['celula', 0, 1], ['celula', 1, 0], ['celula', 1, 1], ['p', '', '']]);
+  assert.equal(m[1].cabecalho, true);
+  assert.equal(m[3].borda, '#000000');
+  assert.equal(m[4].alinhamento, 'center');
+  assert.equal(html(m), TABELA);
+  assert.equal(M.temFormatacao(doHtml('<table><tr><td>a</td></tr></table>')), true);
+});
+
+test('Marco 25: inserir tabela (borda preta, parágrafo depois se ficar no fim) e o cursor na primeira célula', () => {
+  const r = M.inserirTabela(texto('um'), 1, 2, 2);
+  assert.equal(html(r.modelo), '<p>um</p><table><tr><td style="border:1px solid #000000"></td><td style="border:1px solid #000000"></td></tr><tr><td style="border:1px solid #000000"></td><td style="border:1px solid #000000"></td></tr></table><p>&nbsp;</p>');
+  assert.deepEqual(M.infoDaCelula(r.modelo, r.pos), { tabela: 1, linha: 0, coluna: 0, linhas: 2, colunas: 2 });
+  // Limite: 30 x 10.
+  const grande = M.inserirTabela(texto('um'), 1, 99, 99);
+  assert.deepEqual([M.infoDaCelula(grande.modelo, grande.pos).linhas, M.infoDaCelula(grande.modelo, grande.pos).colunas], [F.LINHAS_MAXIMAS, F.COLUNAS_MAXIMAS]);
+});
+
+test('Marco 25: mais e menos linha e coluna, apagar a tabela', () => {
+  let r = M.inserirTabela(texto('um'), 1, 2, 2);
+  r = M.adicionarLinha(r.modelo, r.pos);
+  assert.deepEqual(M.infoDaCelula(r.modelo, r.pos), { tabela: 1, linha: 1, coluna: 0, linhas: 3, colunas: 2 });
+  r = M.adicionarColuna(r.modelo, r.pos);
+  assert.deepEqual(M.infoDaCelula(r.modelo, r.pos), { tabela: 1, linha: 1, coluna: 1, linhas: 3, colunas: 3 });
+  r = M.removerLinha(r.modelo, r.pos);
+  r = M.removerColuna(r.modelo, r.pos);
+  assert.deepEqual(M.infoDaCelula(r.modelo, r.pos), { tabela: 1, linha: 1, coluna: 1, linhas: 2, colunas: 2 });
+  r = M.apagarTabela(r.modelo, r.pos);
+  assert.equal(html(r.modelo), '<p>um</p><p>&nbsp;</p>');
+  // A última linha leva a tabela junto.
+  let s = M.inserirTabela(texto('um'), 1, 1, 2);
+  s = M.removerLinha(s.modelo, s.pos);
+  assert.equal(s.modelo.some(M.ehCelula), false);
+});
+
+test('Marco 25: Tab (próxima célula) e Shift+Tab; fora da tabela, null', () => {
+  const m = doHtml(TABELA);
+  const inicio = (i) => M.posicaoDe(m, i, 0);
+  assert.equal(M.celulaVizinha(m, inicio(1), 1), inicio(2));
+  assert.equal(M.celulaVizinha(m, inicio(3), -1), inicio(2));
+  assert.equal(M.celulaVizinha(m, inicio(4), 1), null);
+  assert.equal(M.celulaVizinha(m, inicio(1), -1), null);
+  assert.equal(M.celulaVizinha(m, 0, 1), null);
+});
+
+test('Marco 25: Enter numa célula quebra a linha dentro dela; apagar através de células não junta nada', () => {
+  const m = doHtml(TABELA);
+  const q = M.quebrarBloco(m, M.posicaoDe(m, 3, 1));
+  assert.equal(q.modelo.length, m.length);
+  assert.equal(q.modelo[3].runs.map((r) => r.t).join(''), 'x\n');
+  // Do meio de "Antes" até o meio de "Depois": as células ficam (vazias), os parágrafos não se juntam.
+  const a = M.apagar(m, 2, M.posicaoDe(m, 5, 3));
+  assert.deepEqual(a.map((b) => b.tipo), ['p', 'celula', 'celula', 'celula', 'celula', 'p']);
+  assert.equal(M.modeloParaTexto(a), 'An\n\n\n\n\nois');
+});
+
+test('Marco 25: colar numa célula vira texto dela; colar tabela fora de tabela entra inteira, com número novo', () => {
+  const m = doHtml(TABELA);
+  const dentro = M.inserirFragmento(m, M.posicaoDe(m, 2, 1), M.posicaoDe(m, 2, 1), doHtml('<p>um</p><p>dois</p>'));
+  assert.equal(dentro.modelo[2].runs.map((r) => r.t).join(''), 'Bum\ndois');
+  const fora = M.inserirFragmento(m, 2, 2, doHtml('<table><tr><td>n</td></tr></table>'));
+  const tabelas = new Set(fora.modelo.filter(M.ehCelula).map((b) => b.tabela));
+  assert.equal(tabelas.size, 2);
+  assert.match(html(fora.modelo), /^<p>An<\/p><table><tr><td>n<\/td><\/tr><\/table><p>tes<\/p><table>/);
+});
+
+test('Marco 25: lista não entra em célula', () => {
+  const m = doHtml(TABELA);
+  const l = M.alternarLista(m, 0, M.total(m), 'ul');
+  assert.deepEqual(l.filter(M.ehCelula).length, 4);
+  assert.ok(l.filter((b) => b.tipo === 'li').length >= 1);
+});

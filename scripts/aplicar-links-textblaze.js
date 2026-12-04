@@ -211,7 +211,7 @@ async function principal() {
   console.log('Depois: confira no Espanso real (match list -t, docs/ESPANSO-NOTAS.md P12) e gere uma versão nova para os links chegarem às pessoas.');
 }
 
-module.exports = { linksDaExportacao, envolverLink, jaTemLink, aplicarLinks };
+module.exports = { linksDaExportacao, envolverLink, jaTemLink, aplicarLinks, camposDoMatch, OPCOES_YAML };
 
 if (require.main === module) {
   principal().catch((erro) => {

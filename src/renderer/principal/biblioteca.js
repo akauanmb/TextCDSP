@@ -9,7 +9,7 @@
   const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, chaveDeOrdem, caminhoDoSnippet, NOME_FAVORITOS, SEPARADOR, CHAVE_RAIZ } = window.CDSPArvore;
   const { podeInserir, MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { criarEditor } = window.CDSPEditor;
-  const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, PROPRIEDADES_PARAGRAFO, normalizarCor, normalizarAlinhamento, normalizarFonte, normalizarTamanho, normalizarEndereco } = window.CDSPFormatacao;
+  const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, PROPRIEDADES_PARAGRAFO, normalizarCor, normalizarAlinhamento, normalizarFonte, normalizarTamanho, normalizarEndereco, normalizarBorda } = window.CDSPFormatacao;
 
   const ROTULO_TIPO = {
     texto: 'Texto',
@@ -56,6 +56,11 @@
         pai.append(e);
       } else if (no.tipo === 'elemento' && TAGS_PERMITIDAS.includes(no.tag)) {
         const e = document.createElement(no.tag);
+        // Marco 25: a borda da célula, conferida de novo (sempre 1px solid #rrggbb).
+        if ((no.tag === 'td' || no.tag === 'th') && no.estilo && typeof no.estilo.border === 'string') {
+          const borda = normalizarBorda({ border: no.estilo.border });
+          if (borda) e.style.setProperty('border', borda);
+        }
         if ((no.tag === 'span' || no.tag === 'p') && no.estilo && typeof no.estilo === 'object') {
           for (const propriedade of no.tag === 'p' ? PROPRIEDADES_PARAGRAFO : PROPRIEDADES_PERMITIDAS) {
             const valor = typeof no.estilo[propriedade] === 'string' ? valorDeEstilo(propriedade, no.estilo[propriedade]) : null;

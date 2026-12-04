@@ -63,6 +63,10 @@
     for (const filho of Array.from(pai.childNodes)) {
       if (filho.nodeType === 3) {
         nos.push({ tipo: 'texto', valor: filho.data });
+      } else if (filho.nodeType === 1 && (filho.tagName === 'TD' || filho.tagName === 'TH')) {
+        // Marco 25: a borda da célula vem de data-borda (o navegador desmembra "border" em várias propriedades).
+        const borda = filho.getAttribute('data-borda');
+        nos.push({ tipo: 'elemento', tag: filho.tagName.toLowerCase(), atributos: {}, estilo: borda ? { border: `1px solid ${borda}` } : {}, filhos: arvoreDoDom(filho) });
       } else if (filho.nodeType === 1) {
         const estilo = {};
         for (let k = 0; k < filho.style.length; k += 1) {
@@ -186,6 +190,7 @@
       criarBotao('ol', '1.', 'Lista numerada', '', () => lista('ol')),
       criarBotao('ul', '•', 'Lista com marcadores', '', () => lista('ul')),
       criarBotao('link', 'Link', 'Link (Ctrl+K): o texto marcado vira um link', 'editor-botao-link', abrirLink),
+      criarBotao('tabela', 'Tabela', 'Inserir uma tabela', 'editor-botao-tabela', abrirTabela),
       criarBotao('limpar', 'Limpar', 'Limpar formatação', '', limparFormatacao));
 
     conteiner.classList.add('editor');
@@ -209,7 +214,30 @@
       erroLink);
     let faixaDoLink = null;
 
-    conteiner.append(barra, caixaLink, area, aviso);
+    // Marco 25: a caixa de inserir tabela (linhas × colunas) e a barra de tabela, que aparece com o cursor numa célula.
+    const campoLinhas = el('input', { type: 'number', classe: 'editor-tabela-numero', min: '1', max: String(F.LINHAS_MAXIMAS), value: '2', 'aria-label': 'Linhas' });
+    const campoColunas = el('input', { type: 'number', classe: 'editor-tabela-numero', min: '1', max: String(F.COLUNAS_MAXIMAS), value: '2', 'aria-label': 'Colunas' });
+    const caixaTabela = el('div', { classe: 'editor-link-caixa editor-tabela-caixa', role: 'group', 'aria-label': 'Inserir tabela', hidden: true },
+      el('label', { classe: 'editor-link-rotulo', texto: 'Linhas' }), campoLinhas,
+      el('label', { classe: 'editor-link-rotulo', texto: 'Colunas' }), campoColunas,
+      el('button', { type: 'button', classe: 'principal', aoClicar: () => inserirTabela() }, 'Inserir'),
+      el('button', { type: 'button', aoClicar: () => fecharTabela() }, 'Cancelar'),
+      el('span', { classe: 'editor-link-erro', texto: `Até ${F.LINHAS_MAXIMAS} linhas e ${F.COLUNAS_MAXIMAS} colunas.` }));
+    let posicaoDaTabela = null;
+    const botaoTabela = (texto, titulo, acao) => {
+      const b = el('button', { type: 'button', title: titulo, 'aria-label': titulo, aoClicar: () => mexerNaTabela(acao) }, texto);
+      b.addEventListener('mousedown', (e) => e.preventDefault()); // não tira o cursor da célula
+      return b;
+    };
+    const barraTabela = el('div', { classe: 'editor-tabela-barra', role: 'toolbar', 'aria-label': 'Tabela', hidden: true },
+      el('span', { classe: 'editor-link-rotulo', texto: 'Tabela:' }),
+      botaoTabela('+ Linha', 'Linha nova abaixo', (m, p) => M.adicionarLinha(m, p)),
+      botaoTabela('− Linha', 'Tirar esta linha', (m, p) => M.removerLinha(m, p)),
+      botaoTabela('+ Coluna', 'Coluna nova à direita', (m, p) => M.adicionarColuna(m, p)),
+      botaoTabela('− Coluna', 'Tirar esta coluna', (m, p) => M.removerColuna(m, p)),
+      botaoTabela('Apagar tabela', 'Apagar a tabela inteira', (m, p) => M.apagarTabela(m, p)));
+
+    conteiner.append(barra, caixaLink, caixaTabela, barraTabela, area, aviso);
 
     // -------------------------------------------------------------------------
     // Desenho e leitura
@@ -234,12 +262,33 @@
 
     // Depois de uma edição do navegador, a área só tem blocos (p, ul, ol) de primeiro nível?
     function estruturaIntegra() {
-      return Array.from(area.childNodes).every((n) => n.nodeType === 1 && ['P', 'UL', 'OL'].includes(n.tagName)) && area.childNodes.length > 0;
+      return Array.from(area.childNodes).every((n) => n.nodeType === 1 && ['P', 'UL', 'OL', 'TABLE'].includes(n.tagName)) && area.childNodes.length > 0;
     }
 
     // ---- posições (ver editorModelo.js): do ponto do DOM para o número, e de volta ----
 
     function posicaoDoPonto(no, deslocamento) {
+      // Marco 25: com o ponto dentro de um bloco desenhado (p, li ou célula, com data-b), conta só dentro dele e soma
+      // ao começo do bloco. (Copiar do começo da área até o ponto cortaria uma linha de tabela ao meio, e a limpeza
+      // completaria a linha com células vazias: cada uma contaria uma posição a mais.)
+      const elemento = no && (no.nodeType === 1 ? no : no.parentElement);
+      const bloco = elemento && elemento.closest ? elemento.closest('[data-b]') : null;
+      if (bloco && area.contains(bloco)) {
+        const faixa = document.createRange();
+        faixa.setStart(bloco, 0);
+        faixa.setEnd(no, deslocamento);
+        const copia = document.createElement('div');
+        copia.append(faixa.cloneContents());
+        for (const sub of Array.from(copia.querySelectorAll('ul, ol'))) sub.remove();
+        let alvo = copia;
+        while (alvo.lastChild && alvo.lastChild.nodeType === 1 && alvo.lastChild.tagName !== 'BR') alvo = alvo.lastChild;
+        if (alvo.lastChild && alvo.lastChild.nodeType === 1 && alvo.lastChild.tagName === 'BR' && alvo.lastChild.hasAttribute('data-ph')) alvo.lastChild.remove();
+        alvo.append(document.createTextNode(SENTINELA));
+        const dentro = M.modeloParaTexto(modeloDoDom(copia)).indexOf(SENTINELA);
+        const atual = lerModelo();
+        const k = Math.min(Number(bloco.getAttribute('data-b')) || 0, atual.length - 1);
+        return M.posicaoDe(atual, k, Math.max(0, Math.min(dentro, M.comprimento(atual[k]))));
+      }
       const faixa = document.createRange();
       faixa.setStart(area, 0);
       faixa.setEnd(no, deslocamento);
@@ -472,6 +521,80 @@
       aplicar(M.aplicarFormato(modelo, ini, fim, { link: null }), ini, fim);
     }
 
+    // ---- Marco 25: tabela ----
+
+    function abrirTabela() {
+      fecharPaletas();
+      fecharLink(false);
+      const { ini } = comecarOperacao();
+      posicaoDaTabela = ini;
+      caixaTabela.hidden = false;
+      botoes.tabela.setAttribute('aria-expanded', 'true');
+      campoLinhas.focus();
+      campoLinhas.select();
+    }
+
+    function fecharTabela(voltarAoTexto = true) {
+      if (caixaTabela.hidden) return;
+      caixaTabela.hidden = true;
+      botoes.tabela.setAttribute('aria-expanded', 'false');
+      const pos = posicaoDaTabela;
+      posicaoDaTabela = null;
+      if (voltarAoTexto && pos !== null) {
+        area.focus();
+        definirSelecao(pos, pos);
+      }
+    }
+
+    function inserirTabela() {
+      if (posicaoDaTabela === null) return;
+      const pos = posicaoDaTabela;
+      fecharTabela(false);
+      const r = M.inserirTabela(modelo, pos, campoLinhas.value, campoColunas.value);
+      aplicar(r.modelo, r.pos, r.pos);
+    }
+
+    // Uma operação da barra de tabela, na célula do cursor.
+    function mexerNaTabela(acao) {
+      const { ini } = comecarOperacao();
+      if (!M.infoDaCelula(modelo, ini)) return;
+      const r = acao(modelo, ini);
+      aplicar(r.modelo, r.pos, r.pos);
+    }
+
+    // Tab e Shift+Tab: a próxima e a anterior célula. Tab na última célula cria uma linha nova.
+    function irParaCelula(passo) {
+      const { ini } = comecarOperacao();
+      const info = M.infoDaCelula(modelo, ini);
+      if (!info) return false;
+      const destino = M.celulaVizinha(modelo, ini, passo);
+      if (destino !== null) {
+        area.focus();
+        definirSelecao(destino, destino);
+        atualizarBarra();
+        return true;
+      }
+      if (passo > 0 && info.linhas < F.LINHAS_MAXIMAS) {
+        const r = M.adicionarLinha(modelo, ini);
+        // A linha nova está vazia: o começo da 1ª célula dela fica `coluna` posições antes da célula do cursor.
+        aplicar(r.modelo, r.pos - info.coluna, r.pos - info.coluna);
+      }
+      return true;
+    }
+
+    for (const campo of [campoLinhas, campoColunas]) {
+      campo.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          inserirTabela();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          fecharTabela();
+        }
+      });
+    }
+
     campoLink.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -514,6 +637,8 @@
       // Marco 24: o botão Link fica marcado com o cursor (ou a seleção inteira) num link.
       const noLink = sel.fim === sel.ini ? Boolean(M.intervaloDoLink(modelo, sel.ini)) : Boolean(f.link);
       botoes.link.setAttribute('aria-pressed', noLink ? 'true' : 'false');
+      // Marco 25: a barra de tabela aparece com o cursor numa célula.
+      barraTabela.hidden = !M.infoDaCelula(modelo, sel.ini);
       botoes.ul.setAttribute('aria-pressed', 'false');
       botoes.ol.setAttribute('aria-pressed', 'false');
       const { i } = M.localizar(modelo, sel.ini);
@@ -552,9 +677,45 @@
     area.addEventListener('compositionstart', () => { compondo = true; });
     area.addEventListener('compositionend', () => { compondo = false; aoDigitar(); });
 
+    // Marco 25: apagar ou digitar por cima de uma seleção que passa por célula, e o Backspace/Delete na borda de uma célula,
+    // ficam com o modelo (o navegador juntaria a célula com o vizinho e desmancharia a tabela).
+    function protegerTabela(e, tipo) {
+      if (!/^delete|^insertText$|^insertReplacementText$/.test(tipo)) return false;
+      const sel = lerSelecao();
+      if (!sel) return false;
+      const atual = lerModelo();
+      const a = M.localizar(atual, sel.ini);
+      const z = M.localizar(atual, sel.fim);
+      if (sel.fim > sel.ini) {
+        if (a.i === z.i || !atual.slice(a.i, z.i + 1).some(M.ehCelula)) return false;
+        e.preventDefault();
+        modelo = atual;
+        let novo = M.apagar(modelo, sel.ini, sel.fim);
+        let pos = sel.ini;
+        if (tipo !== '' && !/^delete/.test(tipo) && typeof e.data === 'string' && e.data !== '') {
+          const r = M.inserirTexto(novo, pos, e.data, M.formatoNoCursor(novo, pos));
+          novo = r.modelo;
+          pos = r.pos;
+        }
+        aplicar(novo, pos, pos);
+        return true;
+      }
+      if (!/^delete/.test(tipo)) return false;
+      const bloco = atual[a.i];
+      const paraTras = /Backward$/.test(tipo);
+      const naBorda = paraTras ? a.d === 0 : a.d === M.comprimento(bloco);
+      const vizinho = atual[a.i + (paraTras ? -1 : 1)];
+      if (naBorda && (M.ehCelula(bloco) || M.ehCelula(vizinho))) {
+        e.preventDefault();
+        return true;
+      }
+      return false;
+    }
+
     area.addEventListener('beforeinput', (e) => {
       if (compondo || e.isComposing) return;
       const tipo = e.inputType;
+      if (protegerTabela(e, tipo)) return;
       if (tipo === 'insertParagraph') {
         e.preventDefault();
         pressionouEnter();
@@ -660,10 +821,18 @@
       } else if (comando === 'k') {
         e.preventDefault();
         abrirLink();
+      } else if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        // Marco 25: numa célula, Tab e Shift+Tab andam entre as células (fora dela, o Tab continua saindo do editor).
+        if (irParaCelula(e.shiftKey ? -1 : 1)) e.preventDefault();
       }
     });
     // Esc fecha a paleta aberta (e só isso: o Esc da janela, que fecha o formulário, não chega a ver este).
     conteiner.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !caixaTabela.hidden) {
+        e.stopPropagation();
+        fecharTabela();
+        return;
+      }
       if (e.key === 'Escape' && paletas.some((p) => !p.caixa.hidden)) {
         e.stopPropagation();
         fecharPaletas();
@@ -721,7 +890,11 @@
         area.setAttribute('contenteditable', desativado ? 'false' : 'true');
         for (const controle of Object.values(botoes)) controle.disabled = Boolean(desativado);
         fecharPaletas();
-        if (desativado) fecharLink(false);
+        if (desativado) {
+          fecharLink(false);
+          fecharTabela(false);
+          barraTabela.hidden = true;
+        }
       },
       marcarInvalido: (invalido) => {
         conteiner.classList.toggle('invalido', Boolean(invalido));

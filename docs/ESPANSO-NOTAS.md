@@ -494,6 +494,52 @@ O app grava o atalho pessoal sempre entre aspas duplas, então o problema só ex
 
 ---
 
+## P18. Tabelas em matches `html` (Marco 25)
+
+**Resposta (VERIFICADO em 04/12/2026, Google Docs, pelas capturas do usuário): a tabela chega como tabela. Sem estilo, ela chega SEM borda; com `border:1px solid #000000` em cada célula, com borda.**
+
+**Como foi testado:** motor de teste numa cópia em `%TEMP%` (o TextCDSP instalado fechado, P4), cinco matches `html:` digitados num documento novo do Google Docs:
+
+| Caso | O que foi testado | Resultado no Google Docs |
+|---|---|---|
+| `;ta` | tabela 2 × 2 sem estilo, entre dois parágrafos | Tabela **sem borda**; as colunas ficaram estreitas e "Medicamento" quebrou no meio ("Medicament/o") |
+| `;tb` | a mesma tabela com `border:1px solid #000000` em cada `td` | Tabela **com borda**, colunas do tamanho do texto |
+| `;tc` | `thead`/`tbody`, `th`, negrito, cor, link, lista e `<p style="text-align:center">` nas células | Tudo chegou: `th` em negrito e centralizado, negrito, vermelho, link azul, lista com marcadores, centralizado |
+| `;td` | tabela 3 × 3 entre `<p>&nbsp;</p>` | Tabela (sem borda) com as linhas em branco em volta |
+| `;te` | célula com `<br>`, célula vazia, célula com `&nbsp;` | Chegaram certas (sem borda) |
+
+**Consequências para o projeto:** a borda fina de uma cor (`1px solid #rrggbb`) entra na lista, só no `td` e no `th`; o editor cria tabelas com borda preta por padrão (sem ela, a tabela fica invisível e estreita no Docs).
+
+**NÃO VERIFICADO:** o caminho do Inserir/Copiar (`copiar-tabela.js` não foi relatado); PJe, Word e Bloco de Notas.
+
+---
+
+## P19. Recuo por tabulação no começo do parágrafo
+
+**Resposta (VERIFICADO em 04/12/2026, Google Docs, pelas capturas do usuário): uma tabulação no html dá o recuo de um Tab do Docs, nas três formas testadas; em texto simples (`replace:`), a tabulação NÃO dá recuo.**
+
+| Caso | Forma | Resultado |
+|---|---|---|
+| `;ra` | `<span style="white-space:pre-wrap">&#9;</span>` (como o Text Blaze) | Recuo de um Tab |
+| `;rb` | o caractere TAB solto no texto do `<p>` | Recuo de um Tab |
+| `;rc` | `&#9;` | Recuo de um Tab |
+| `;rd` | quatro `&nbsp;` | Recuo menor que um Tab |
+| `;re` | TAB em `replace:` | **Sem recuo** |
+
+**No projeto:** a tabulação é gravada como `&#9;` (`escaparTexto`, em `src/shared/formatacao.js`), nunca como TAB cru no YAML (P12). O editor deixou de trocar a tabulação por quatro `&nbsp;`. O caminho do Inserir/Copiar (`copiar-recuo.js`) não foi relatado: NÃO VERIFICADO.
+
+**Por que os oficiais não tinham recuo:** o Text Blaze grava o recuo como uma tabulação no começo da linha; a exportação em `.docx`, usada para gerar os oficiais, não trazia essas tabulações (o extrator lê `<w:tab/>` quando existe). A exportação em JSON traz; `scripts/aplicar-recuos-textblaze.js` as recupera.
+
+---
+
+## P20. Espaço entre parágrafos (`<p>`) no Google Docs
+
+**Observado em 04/12/2026 (capturas da P19), NÃO VERIFICADO a fundo:** entre dois `<p>` vindos do TextCDSP, o Google Docs põe um espaço a mais que o Text Blaze não põe (compare `;ra` com `;re`). O Text Blaze grava cada parágrafo com `margin:0px !important;padding:0px !important`. Hipótese: o Docs transforma a margem padrão do `<p>` em espaço depois do parágrafo.
+
+**Teste preparado (no mesmo kit da P18): `;pa` (como hoje), `;pb` (`margin:0`), `;pc` (como o Text Blaze) e `;pd` (linhas separadas por `<br>`).** Se `;pb` ou `;pc` tirarem o espaço, a decisão é aceitar `margin:0` no `<p>` (só esse valor) e gravá-lo em todo parágrafo.
+
+---
+
 ## Roteiro de teste manual (a partir do zero)
 
 Use uma **cópia**, para não sujar `vendor\`: qualquer comando rodado de dentro de `vendor\` (até `service status`) grava log e pastas em `.espanso\` e `.espanso-runtime\`. Se isso acontecer, apague `vendor\` e rode `npm run baixar-espanso`. Não funciona com outro Espanso rodando (feche o instalado, se houver).

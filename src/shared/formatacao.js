@@ -21,16 +21,24 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const FONTES = Object.freeze(['Arial', 'Times New Roman', 'Calibri', 'Verdana', 'Courier New']);
   const TAMANHOS_PT = Object.freeze([10, 11, 12, 14, 16, 18]);
-  const TAGS_PERMITIDAS = Object.freeze(['p', 'br', 'b', 'i', 'u', 's', 'span', 'ol', 'ul', 'li', 'a']);
+  const TAGS_PERMITIDAS = Object.freeze(['p', 'br', 'b', 'i', 'u', 's', 'span', 'ol', 'ul', 'li', 'a', 'table', 'tr', 'td', 'th']);
   // Marco 24: o tamanho máximo de um endereço de link.
   const TAMANHO_MAXIMO_ENDERECO = 2000;
+  // Marco 25: tabelas. thead, tbody e tfoot são aceitos na conferência (não fazem mal), mas a limpeza os tira: a forma
+  // gravada é sempre table > tr > td/th. Acima destes limites, a tabela vira parágrafos.
+  const ESTRUTURA_DE_TABELA = Object.freeze(['thead', 'tbody', 'tfoot']);
+  const CELULAS = Object.freeze(['td', 'th']);
+  const LINHAS_MAXIMAS = 30;
+  const COLUNAS_MAXIMAS = 10;
   // Estilos do <span> (texto) e do <p> (parágrafo).
   const PROPRIEDADES_PERMITIDAS = Object.freeze(['color', 'background-color', 'font-family', 'font-size']);
   const PROPRIEDADES_PARAGRAFO = Object.freeze(['text-align']);
+  // Marco 25: só a borda fina de uma cor, na célula (sem estilo, o Google Docs não mostra borda: ESPANSO-NOTAS P18).
+  const PROPRIEDADES_CELULA = Object.freeze(['border']);
   const ALINHAMENTOS = Object.freeze(['left', 'center', 'right', 'justify']);
   // Ordem em que os estilos são gravados (sempre a mesma, para limpar o já limpo não mudar nada).
-  const ORDEM_DOS_ESTILOS = Object.freeze([...PROPRIEDADES_PARAGRAFO, ...PROPRIEDADES_PERMITIDAS]);
-  const propriedadesDe = (tag) => (tag === 'p' ? PROPRIEDADES_PARAGRAFO : tag === 'span' ? PROPRIEDADES_PERMITIDAS : []);
+  const ORDEM_DOS_ESTILOS = Object.freeze([...PROPRIEDADES_PARAGRAFO, ...PROPRIEDADES_PERMITIDAS, ...PROPRIEDADES_CELULA]);
+  const propriedadesDe = (tag) => (tag === 'p' ? PROPRIEDADES_PARAGRAFO : tag === 'span' ? PROPRIEDADES_PERMITIDAS : CELULAS.includes(tag) ? PROPRIEDADES_CELULA : []);
 
   // Saem COM o conteúdo (nunca viram texto).
   const REMOVER_COM_CONTEUDO = Object.freeze(['script', 'style', 'iframe', 'object', 'template', 'head', 'noscript', 'embed', 'svg', 'math']);
@@ -133,6 +141,9 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
+      // Tabulação (recuo, ESPANSO-NOTAS P19): fica tabulação de verdade, escrita como &#9; (um TAB cru no começo de um
+      // texto de YAML pode derrubar o arquivo inteiro no Espanso, P12).
+      .replace(/\t/g, '&#9;')
       .split(String.fromCharCode(160)).join('&nbsp;');
   }
 
@@ -184,6 +195,8 @@
           : `${dentro} (${escaparTexto(endereco)})`;
       })
       .replace(/<\s*br\s*\/?>/gi, '\n')
+      // Marco 25: numa tabela, as células de uma linha ficam separadas por tabulação (a linha termina no </tr>).
+      .replace(/<\/\s*t[dh]\s*>\s*(?=<\s*t[dh][\s>])/gi, '\t')
       .replace(/<\/\s*(p|li|div|h[1-6]|tr)\s*>/gi, '\n')
       // Sublista logo depois do texto de um item (<li>texto<ul>...): o texto do item termina ali.
       .replace(/([^\n])[ \t]*<\s*(ul|ol)[\s>]/gi, (todo, antes, tag) => `${antes}\n<${tag}>`)
@@ -438,9 +451,35 @@
     return ALINHAMENTOS.includes(v) ? v : null;
   }
 
+  /**
+   * Marco 25: a borda de uma célula, sempre '1px solid #rrggbb', ou null. Lê `border` ou, como o Google Docs e o Word
+   * colam, `border-top`/`-right`/`-bottom`/`-left` (vale a primeira que for "solid" com cor). A espessura vira 1px.
+   */
+  function normalizarBorda(estilo) {
+    if (!estilo || typeof estilo !== 'object') return null;
+    for (const nome of ['border', 'border-top', 'border-left', 'border-bottom', 'border-right']) {
+      const valor = estilo[nome];
+      if (typeof valor !== 'string' || !/\bsolid\b/i.test(valor)) continue;
+      const partes = valor.replace(/\bsolid\b/i, ' ').match(/#[0-9a-fA-F]{3,6}\b|rgba?\([^)]*\)|[a-z]+/gi) || [];
+      for (const parte of partes) {
+        const cor = normalizarCor(parte);
+        if (cor) return `1px solid ${cor}`;
+      }
+    }
+    return null;
+  }
+
   // Estilo limpo, na ordem canônica. `tag` diz quais estilos valem (p: alinhamento; span: texto). `removidos` recebe o que saiu.
   function limparEstilo(estilo, tag, removidos) {
     const limpo = {};
+    if (CELULAS.includes(tag)) {
+      const borda = normalizarBorda(estilo);
+      if (borda) limpo.border = borda;
+      for (const nome of Object.keys(estilo)) {
+        if (!/^border/.test(nome) && nome !== 'vertical-align' && nome !== 'padding' && !/^padding-/.test(nome)) removidos.push(`estilo ${nome}`);
+      }
+      return limpo;
+    }
     if (tag === 'p') {
       const alinhamento = estilo['text-align'] !== undefined ? normalizarAlinhamento(estilo['text-align']) : null;
       if (alinhamento) limpo['text-align'] = alinhamento;
@@ -491,13 +530,55 @@
 
   const novoElemento = (tag, filhos = [], estilo = {}) => ({ tipo: 'elemento', tag, atributos: {}, estilo, filhos });
 
-  function limparNos(nos, removidos, dentroDeLink = false) {
+  // Marco 25: o texto de uma lista de nós (blocos viram espaço), para tabela que vira texto.
+  function textoDosNos(nos) {
+    let t = '';
+    for (const no of nos || []) {
+      if (no.tipo === 'texto') t += no.valor;
+      else if (no.tipo === 'elemento') {
+        const bloco = ['p', 'li', 'br', 'div', 'tr', 'ul', 'ol'].includes(no.tag);
+        if (bloco && t !== '' && !/\s$/.test(t)) t += ' ';
+        t += textoDosNos(no.filhos);
+      }
+    }
+    return t.replace(/[  ]+/g, ' ').trim();
+  }
+
+  // Marco 25: as linhas de uma <table> (direto ou dentro de thead/tbody/tfoot), cada uma com as células (td/th).
+  function linhasDaTabela(tabela) {
+    const linhas = [];
+    const percorrer = (nos) => {
+      for (const no of nos || []) {
+        if (no.tipo !== 'elemento') continue;
+        if (no.tag === 'tr') {
+          const celulas = (no.filhos || []).filter((c) => c.tipo === 'elemento' && CELULAS.includes(c.tag));
+          if (celulas.length > 0) linhas.push(celulas);
+        } else if (ESTRUTURA_DE_TABELA.includes(no.tag)) {
+          percorrer(no.filhos);
+        }
+      }
+    };
+    percorrer(tabela.filhos);
+    return linhas;
+  }
+
+  // Marco 25: uma tabela como texto: uma linha por <tr>, as células separadas por tabulação.
+  function tabelaEmTexto(linhas) {
+    const nos = [];
+    linhas.forEach((linha, k) => {
+      if (k > 0) nos.push(novoElemento('br'));
+      nos.push({ tipo: 'texto', valor: linha.map((c) => textoDosNos(c.filhos)).join('\t') });
+    });
+    return nos;
+  }
+
+  function limparNos(nos, removidos, dentroDeLink = false, dentroDeTabela = false) {
     const saida = [];
     // Quebra feita por nós, entre blocos que a lista não tem (o <br> do html original nunca leva essa marca).
     const quebra = () => ({ ...novoElemento('br'), gerado: true });
     const terminaEmBloco = () => {
       const ultimo = saida[saida.length - 1];
-      return !ultimo || (ultimo.tipo === 'elemento' && ['br', 'p', 'ul', 'ol'].includes(ultimo.tag));
+      return !ultimo || (ultimo.tipo === 'elemento' && ['br', 'p', 'ul', 'ol', 'table'].includes(ultimo.tag));
     };
     for (const no of nos) {
       if (no.tipo === 'texto') {
@@ -526,7 +607,47 @@
         continue;
       }
 
-      const filhos = limparNos(no.filhos, removidos, dentroDeLink);
+      // Marco 25: tabela. Sai sempre table > tr > td/th, com todas as linhas do mesmo tamanho.
+      if (tag === 'table') {
+        const linhas = linhasDaTabela(no);
+        if (linhas.length === 0) continue;
+        const colunas = Math.max(...linhas.map((l) => l.length));
+        if (dentroDeTabela || dentroDeLink) {
+          removidos.push('tabela dentro de tabela (virou texto)');
+          if (!terminaEmBloco()) saida.push(quebra());
+          saida.push(...tabelaEmTexto(linhas), quebra());
+          continue;
+        }
+        if (linhas.length > LINHAS_MAXIMAS || colunas > COLUNAS_MAXIMAS) {
+          removidos.push(`tabela maior que ${LINHAS_MAXIMAS} linhas ou ${COLUNAS_MAXIMAS} colunas (virou parágrafos)`);
+          for (const linha of linhas) saida.push(novoElemento('p', tabelaEmTexto([linha])));
+          continue;
+        }
+        for (const atributo of Object.keys(no.atributos)) removidos.push(`atributo ${atributo}`);
+        const trs = linhas.map((linha) => {
+          const celulas = linha.map((c) => {
+            if (c.atributos.colspan !== undefined || c.atributos.rowspan !== undefined) removidos.push('célula mesclada (virou célula simples)');
+            for (const atributo of Object.keys(c.atributos)) {
+              if (!['style', 'colspan', 'rowspan'].includes(atributo)) removidos.push(`atributo ${atributo}`);
+            }
+            const conteudo = limparNos(c.filhos, removidos, false, true);
+            // As quebras que a limpeza pôs (de um bloco ou tabela de dentro) não valem no fim da célula.
+            while (conteudo.length > 0 && conteudo[conteudo.length - 1].tag === 'br' && conteudo[conteudo.length - 1].gerado) conteudo.pop();
+            return novoElemento(c.tag, conteudo, limparEstilo(c.estilo || {}, c.tag, removidos));
+          });
+          while (celulas.length < colunas) celulas.push(novoElemento('td'));
+          return novoElemento('tr', celulas);
+        });
+        saida.push(novoElemento('table', trs));
+        continue;
+      }
+      // thead, tbody e tfoot fora de uma tabela: só o conteúdo.
+      if (ESTRUTURA_DE_TABELA.includes(tag)) {
+        saida.push(...limparNos(no.filhos, removidos, dentroDeLink, dentroDeTabela));
+        continue;
+      }
+
+      const filhos = limparNos(no.filhos, removidos, dentroDeLink, dentroDeTabela);
       if (BLOCOS_COMO_QUEBRA.includes(tag)) {
         removidos.push(`<${no.tag}>`);
         if (!terminaEmBloco()) saida.push(quebra());
@@ -689,15 +810,45 @@
     const listaTamanhos = ou(TAMANHOS_PT.map(String));
     const dentroDeLink = (nos) => (nos || []).some((n) => n.tipo === 'elemento' && (n.tag === 'a' || dentroDeLink(n.filhos)));
 
-    function percorrer(nos) {
+    // Marco 25: as tags de tabela só valem no lugar certo (tr numa table, td/th num tr), sem tabela dentro de tabela.
+    function conferirTabela(no, pais) {
+      const pai = pais[pais.length - 1] || '';
+      const dentroDeTabela = pais.includes('table');
+      if (no.tag === 'table') {
+        if (dentroDeTabela) relatar('tag', 'tabela:dentro', 'uma tabela dentro de outra tabela');
+        const linhas = linhasDaTabela(no);
+        const colunas = linhas.length > 0 ? Math.max(...linhas.map((l) => l.length)) : 0;
+        if (linhas.length > LINHAS_MAXIMAS || colunas > COLUNAS_MAXIMAS) {
+          relatar('tag', 'tabela:grande', `uma tabela com mais de ${LINHAS_MAXIMAS} linhas ou ${COLUNAS_MAXIMAS} colunas`);
+        }
+      } else if (no.tag === 'tr' && !(pai === 'table' || (ESTRUTURA_DE_TABELA.includes(pai) && dentroDeTabela))) {
+        relatar('tag', 'tabela:tr', 'uma linha de tabela fora de uma tabela (<tr>)');
+      } else if (CELULAS.includes(no.tag) && pai !== 'tr') {
+        relatar('tag', 'tabela:celula', `uma célula de tabela fora de uma linha (<${no.tag}>)`);
+      } else if (ESTRUTURA_DE_TABELA.includes(no.tag) && pai !== 'table') {
+        relatar('tag', `tabela:${no.tag}`, `uma parte de tabela fora de uma tabela (<${no.tag}>)`);
+      }
+      if (CELULAS.includes(no.tag)) {
+        if (no.atributos.colspan !== undefined || no.atributos.rowspan !== undefined) {
+          relatar('atributo', 'tabela:mesclada', 'uma célula mesclada (colspan ou rowspan). O TextCDSP só aceita tabela sem células mescladas');
+        }
+        for (const [nome, valor] of Object.entries(no.estilo)) {
+          if (nome !== 'border') relatar('estilo', `estilo:${no.tag}:${nome}`, `um estilo de célula que o TextCDSP não usa ("${nome}"). Só vale a borda`);
+          else if (!/^1px solid #[0-9a-fA-F]{6}$/.test(valor)) relatar('estilo', `valor:border:${valor}`, `uma borda que o TextCDSP não usa ("${valor}"). Use borda fina de uma cor (1px solid #rrggbb)`);
+        }
+      }
+    }
+
+    function percorrer(nos, pais = []) {
       for (const no of nos) {
         if (no.tipo !== 'elemento') continue;
         // Texto para quem usa (o validador o põe depois de "tem uma formatação que o TextCDSP não aceita: "). O código
         // (<tag>, nome do estilo) vai entre parênteses no fim, para quem mantém os snippets achar o trecho.
-        if (!TAGS_PERMITIDAS.includes(no.tag)) {
-          relatar('tag', `tag:${no.tag}`, `um elemento que não é texto formatado, como tabela, imagem ou título (<${no.tag}>). Só valem negrito, itálico, sublinhado, tachado, cor, grifo, fonte, tamanho, listas, alinhamento e links`);
+        if (!TAGS_PERMITIDAS.includes(no.tag) && !ESTRUTURA_DE_TABELA.includes(no.tag)) {
+          relatar('tag', `tag:${no.tag}`, `um elemento que não é texto formatado, como imagem ou título (<${no.tag}>). Só valem negrito, itálico, sublinhado, tachado, cor, grifo, fonte, tamanho, listas, alinhamento, links e tabelas`);
           if (REMOVER_COM_CONTEUDO.includes(no.tag)) continue;
         }
+        conferirTabela(no, pais);
         // Marco 24: o link precisa de um endereço completo http:// ou https://, sem variável.
         if (no.tag === 'a') {
           const href = no.atributos.href;
@@ -709,8 +860,9 @@
           if (dentroDeLink(no.filhos)) relatar('tag', 'link:dentro-de-link', 'um link dentro de outro link');
         }
         for (const atributo of Object.keys(no.atributos)) {
-          if (atributo === 'style' && (no.tag === 'span' || no.tag === 'p')) continue;
+          if (atributo === 'style' && (no.tag === 'span' || no.tag === 'p' || CELULAS.includes(no.tag))) continue;
           if (atributo === 'href' && no.tag === 'a') continue;
+          if ((atributo === 'colspan' || atributo === 'rowspan') && CELULAS.includes(no.tag)) continue; // já acusado acima
           relatar('atributo', `atributo:${no.tag}:${atributo}`, `uma marcação que o TextCDSP não usa ("${atributo}" em <${no.tag}>)`);
         }
         if (no.tag === 'span' || no.tag === 'p') {
@@ -729,7 +881,7 @@
             }
           }
         }
-        percorrer(no.filhos);
+        percorrer(no.filhos, [...pais, no.tag]);
       }
     }
     try {
@@ -748,6 +900,10 @@
     PROPRIEDADES_PARAGRAFO,
     ALINHAMENTOS,
     TAMANHO_MAXIMO_ENDERECO,
+    LINHAS_MAXIMAS,
+    COLUNAS_MAXIMAS,
+    CELULAS,
+    normalizarBorda,
     normalizarEndereco,
     linkEmTexto,
     analisarHtml,

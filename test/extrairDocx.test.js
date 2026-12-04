@@ -218,12 +218,12 @@ test('linha em branco vira <p>&nbsp;</p> (<p><br></p> não gera linha em branco 
   assert.equal(s.html, '<p style="text-align:justify">A</p><p>&nbsp;</p><p style="text-align:justify">B</p>');
 });
 
-test('quebra de linha dentro do parágrafo vira <br>; tab vira 4 espaços sem quebra; espaços duplos e iniciais são protegidos', () => {
+test('quebra de linha dentro do parágrafo vira <br>; tab fica tabulação (&#9;, P19); espaços duplos e iniciais são protegidos', () => {
   const quebra = '<w:r><w:t>antes</w:t><w:br/><w:t>depois</w:t></w:r>';
   assert.equal(um(p(`<w:r><w:rPr><w:b/></w:rPr><w:t>a</w:t><w:br/><w:t>b</w:t></w:r>`)).html, '<p><b>a<br>b</b></p>');
   assert.equal(extrairSnippets(docx(snippet({}, p(quebra), p(r('x', '<w:b/>')))))[0].conteudo, 'antes\ndepois\nx');
   const tab = um(p(`${r('Recuo', '<w:b/>')}<w:r><w:tab/></w:r>${r('fim')}`));
-  assert.equal(tab.html, `<p><b>Recuo</b>${'&nbsp;'.repeat(4)}fim</p>`);
+  assert.equal(tab.html, '<p><b>Recuo</b>&#9;fim</p>');
   assert.equal(um(p(r('  dois e  duplo', '<w:b/>'))).html, '<p><b>&nbsp;&nbsp;dois e &nbsp;duplo</b></p>');
 });
 
@@ -277,12 +277,32 @@ test('outros comandos ({clipboard}, {time}) ficam dentro da formatação do luga
 // O que não cabe
 // ---------------------------------------------------------------------------
 
-test('tabela vira parágrafos e imagem é descartada, cada um com o seu aviso', () => {
+test('Marco 25: tabela vira tabela (sem aviso); imagem é descartada, com aviso', () => {
   const tabela = `<w:tbl><w:tr><w:tc>${p('Norma')}</w:tc><w:tc>${p('Artigo')}</w:tc></w:tr></w:tbl>`;
   const imagem = `<w:p><w:r><w:drawing><wp:inline/></w:drawing></w:r></w:p>`;
   const s = um(p('Antes'), tabela, imagem, p('Depois'));
   assert.match(s.conteudo, /Antes\nNorma\nArtigo/);
-  assert.deepEqual(s.avisos, ['tabela achatada em parágrafos (a grade não coube)', 'imagem não coube e foi descartada']);
+  // (o parágrafo da imagem descartada fica como linha em branco)
+  assert.equal(s.html, '<p>Antes</p><table><tr><td>Norma</td><td>Artigo</td></tr></table><p>&nbsp;</p><p>Depois</p>');
+  assert.deepEqual(s.avisos, ['imagem não coube e foi descartada']);
+});
+
+test('Marco 25: borda da tabela, vários parágrafos numa célula, célula vazia e célula mesclada', () => {
+  const bordas = '<w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4" w:color="auto"/></w:tblBorders></w:tblPr>';
+  const tabela = `<w:tbl>${bordas}<w:tr><w:tc>${p(r('Pedido', '<w:b/>'))}${p('linha dois')}</w:tc><w:tc>${p('')}</w:tc></w:tr>`
+    + `<w:tr><w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr>${p('junta')}</w:tc></w:tr></w:tbl>`;
+  const s = um(p('Antes'), tabela);
+  assert.equal(s.html, '<p>Antes</p><table><tr><td style="border:1px solid #000000"><b>Pedido</b><br>linha dois</td><td style="border:1px solid #000000"></td></tr>'
+    + '<tr><td style="border:1px solid #000000">junta</td><td></td></tr></table>');
+  assert.deepEqual(s.avisos, ['célula mesclada virou célula simples']);
+  assert.deepEqual(F.conferirHtml(s.html), []);
+});
+
+test('Marco 25: tabela grande demais continua virando parágrafos, com aviso', () => {
+  const linhas = Array.from({ length: F.LINHAS_MAXIMAS + 1 }, (_, k) => `<w:tr><w:tc>${p(`L${k}`)}</w:tc></w:tr>`).join('');
+  const s = um(p('Antes'), `<w:tbl>${linhas}</w:tbl>`);
+  assert.ok(!s.html || !s.html.includes('<table>'));
+  assert.ok(s.avisos.some((a) => /tabela achatada/.test(a)));
 });
 
 test('todo html gerado passa na lista permitida (src/shared/formatacao.js)', () => {

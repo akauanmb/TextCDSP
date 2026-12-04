@@ -60,6 +60,7 @@ Toda correção ou mudança feita fora de um marco entra aqui, **mais recente pr
 
 | Data | Versão | Mudança | O que faz |
 |---|---|---|---|
+| 04/12/2026 | a publicar | Recuo dos parágrafos (tabulação) | O recuo do começo dos parágrafos, como no Text Blaze, volta a aparecer. A importação pelo `.docx` tinha perdido as tabulações; `scripts/aplicar-recuos-textblaze.js` as recuperou da exportação em JSON: **31 parágrafos em 9 snippets formatados** (entre eles o `\ms`, Parecer do Ministério da Saúde). Ficaram de fora o `!ptfd` (texto simples: lá a tabulação não dá recuo no Google Docs, P19) e o `(...)` do `\ms` (curto demais para achar com segurança). A tabulação passa a ser gravada como `&#9;`, e o editor deixou de trocá-la por quatro espaços (no Docs dá o recuo de um Tab, P19). Cópia dos oficiais de antes em `snippets-oficiais-copia-20261204-123613\` (fora do git). |
 | 04/12/2026 | a publicar | Painel rápido mais baixo | A altura mínima do painel rápido passa de 400 para 360 px (`src/main/painelRapido.js`), a medida exata do conteúdo com os Favoritos abertos (3 linhas). Antes, no menor tamanho, sobravam cerca de 40 px em branco acima do rodapé. |
 | 04/12/2026 | 0.8.0 | Nenhum instalador sem os snippets oficiais | O `npm run dist` confere a pasta `snippets-oficiais\` antes do build (existe, tem `.yml`, passa no validador) e, antes de criar o `.exe`, que os mesmos arquivos entraram no programa (`scripts/conferir-oficiais.js`, gancho `afterPack`). Antes, sem a pasta (ela fica fora do git), o electron-builder só mostrava o aviso "file source doesn't exist" e gerava um instalador sem nenhum snippet oficial. Agora o build para com "BUILD INTERROMPIDO". Para quem usa: todo instalador publicado traz os snippets oficiais. |
 | 04/12/2026 | 0.8.0 | Painel rápido: busca em cima, favoritos embaixo | No painel rápido, o campo de busca passa para o topo e os **Favoritos** ficam embaixo dele (continuam recolhíveis). Enquanto há texto na busca, o bloco dos Favoritos some e os resultados ocupam o espaço até o rodapé, sem o mesmo atalho aparecer duas vezes na tela. Nos resultados, os favoritos que combinam com a busca vêm primeiro, na ordem em que foram favoritados, e cada atalho aparece uma vez só (`resultadosDaBusca`, `src/shared/painelRapido.js`). |
@@ -1350,6 +1351,83 @@ Critérios de aceite:
 - Os oficiais gerados de novo trazem os links; npm run validar -- snippets-oficiais sem erro; match list -t igual.
 
 Commit: "Marco 24: hyperlinks nos textos formatados"
+````
+
+---
+
+## Marco 25: tabelas nos textos formatados
+
+**Feito em 04/12/2026, a publicar.** Antes, uma tabela colada virava texto corrido (as células separadas por espaço), o validador recusava `<table>` e o extrator do Text Blaze achatava as tabelas em parágrafos. Na exportação do Text Blaze em JSON há 4 tabelas (nenhuma com célula mesclada), todas de 1 linha (`!jvmul` 3, `!pesqf` 1), e nenhum título.
+
+**O que foi feito (resumo; as decisões e o prompt original estão logo abaixo):**
+- **Passo 0 (P18):** VERIFICADO pelas capturas do usuário: a tabela chega como tabela no Google Docs; sem estilo, sem borda (e estreita); com `border:1px solid #000000`, com borda; negrito, cor, link, lista e alinhamento nas células chegam. Daí a decisão 5: a borda fina de uma cor entra na lista, e o editor cria tabelas com borda preta.
+- `src/shared/formatacao.js`: `table tr td th` na lista; a limpeza grava sempre `table > tr > td/th` (tira `thead`/`tbody`/`tfoot`), completa linhas curtas com células vazias, desfaz célula mesclada (com aviso), transforma tabela dentro de tabela em texto (células separadas por tabulação) e tabela acima de 30 × 10 em parágrafos; no `td`/`th` só `border`, normalizada para `1px solid #rrggbb` (`normalizarBorda`, que também lê a borda por lado que o Google Docs e o Word colam). `conferirHtml` acusa célula mesclada, borda ou estilo fora da regra, `tr`/`td` fora do lugar, tabela dentro de tabela e tabela grande demais. `htmlParaTexto`: uma linha por `tr`, células separadas por tabulação.
+- `src/shared/editorModelo.js`: **cada célula é um bloco** (`tipo: 'celula'`, `tabela`, `linha`, `coluna`, `cabecalho`, `borda`, `alinhamento`), então posições, seleção e desfazer continuam valendo. `inserirTabela`, `adicionarLinha`, `removerLinha`, `adicionarColuna`, `removerColuna`, `apagarTabela`, `celulaVizinha`, `infoDaCelula`. Apagar através de células não junta nada; Enter numa célula quebra a linha dentro dela; colar numa célula vira texto dela; colar uma tabela fora de tabela a põe inteira (com número novo); lista não entra em célula.
+- Editor: botão **Tabela** (linhas × colunas, na própria janela), barra de tabela com o cursor numa célula (+ Linha, − Linha, + Coluna, − Coluna, Apagar tabela), **Tab** e **Shift+Tab** entre as células (Tab na última cria uma linha), Backspace/Delete na borda de uma célula não a junta com o vizinho. A posição do cursor passou a ser contada dentro do bloco (`data-b`): contar do começo da área cortava uma linha da tabela ao meio, e a limpeza completava a linha com células vazias.
+- Prévia da Biblioteca: a tabela com a borda dela; sem borda, uma grade tracejada clara só na janela. Resumo do painel rápido: células separadas por " | ".
+- `scripts/extrair-docx-textblaze.js`: `<w:tbl>` vira tabela (borda de `w:tblBorders`/`w:tcBorders` com linha simples; vários parágrafos numa célula viram linhas dela; `w:gridSpan`/`w:vMerge` com aviso; grande demais ou com tabela dentro continua virando parágrafos).
+- **Os 4 oficiais com tabela no Text Blaze não foram mudados** (decisão do plano: perguntar antes). São tabelas de 1 linha em `!jvmul` e `!pesqf`, que hoje estão como parágrafos.
+- Testes: `test/formatacao.test.js`, `test/editorModelo.test.js`, `test/extrairDocx.test.js`, `test/painelRapido.test.js`, `test/principal.test.js`.
+
+**Critérios de aceite:**
+- `npm test`: passa (921).
+- P18: registrada (Google Docs VERIFICADO; Inserir/Copiar, PJe, Word e Bloco de Notas NÃO VERIFICADO).
+- Editor real (página de teste com o `editor.js` da janela, num Electron à parte): tabela 2 × 3 pelo botão; texto nas células com Tab e Shift+Tab; Tab na última célula criou a 3ª linha; Backspace no começo de uma célula não juntou; negrito numa célula; + Coluna; uma tabela colada no formato do Google Docs (borda por lado, `colgroup`, `p` com margens) ficou tabela com borda e negrito.
+- **Pendentes (teste manual com o programa instalado):** um atalho pessoal com tabela 3 × 3 criada no editor, digitado no Google Docs e inserido pelo painel, chega como tabela com borda; colar uma tabela do Google Docs e do Word no editor; `match list -t` igual.
+
+**Decisões e plano original:**
+
+**Decisões (do usuário, 04/12/2026):**
+1. **Títulos ficam fora** (`h1` a `h6` continuam virando negrito com quebra de linha): ninguém usa hoje, e texto grande em negrito já dá o mesmo visual.
+2. **Tabela sem célula mesclada.** `colspan` e `rowspan` não entram; uma tabela colada com célula mesclada perde a mesclagem (a célula fica uma só, no lugar da primeira), com aviso.
+3. **No editor, criar e editar:** inserir tabela (linhas × colunas), digitar e formatar nas células, Tab e Shift+Tab entre as células, mais e menos linha e coluna, apagar a tabela.
+4. **Limite de 30 linhas × 10 colunas.** O que passar disso vira parágrafos, com aviso.
+5. A borda depende da P18: se a tabela sem estilo chegar sem borda no Google Docs, entra só `border: 1px solid #rrggbb` no `td` e no `th`; senão, nenhum estilo novo.
+
+````text
+Leia o CLAUDE.md, o docs/MARCOS.md (este marco), docs/ESPANSO-NOTAS.md (P13, P14, P17 e P18), src/shared/formatacao.js,
+src/shared/editorModelo.js, src/renderer/principal/editor.js e scripts/extrair-docx-textblaze.js. Execute o MARCO 25.
+
+Objetivo: tabelas simples (sem célula mesclada) nos snippets formatados, do validador ao documento.
+
+Entregas:
+0. Verificação primeiro (seção P18 de docs/ESPANSO-NOTAS.md), feita pelo usuário com o kit preparado (motor de teste com
+   ;ta a ;te, e copiar-tabela.js para o caminho do Inserir/Copiar): a tabela chega como tabela no Google Docs? A borda
+   aparece sem estilo (;ta) e com estilo (;tb)? Negrito, cor, link, lista e alinhamento dentro da célula (;tc)? Linha em
+   branco em volta (;td)? Célula vazia e quebra de linha na célula (;te)? E no PJe, no Word e no Bloco de Notas? Se não
+   chegar como tabela no Google Docs, PARE e registre.
+1. src/shared/formatacao.js: table, thead, tbody, tr, td e th na lista, sem atributos (com a P18 pedindo, só
+   border: 1px solid #rrggbb no td e no th). Tabela dentro de tabela vira texto; colspan/rowspan saem com aviso; acima de
+   30 linhas ou 10 colunas, o excesso vira parágrafos com aviso; tr fora de table e td fora de tr são consertados.
+   conferirHtml acusa o que sair da regra (também nas opções choice). htmlParaTexto: uma linha por tr, células separadas
+   por tabulação.
+2. CLAUDE.md: a lista de formatação permitida ganha as tags de tabela.
+3. src/shared/editorModelo.js: bloco novo { tipo: 'tabela', linhas: [[célula]] }, em que cada célula é uma lista de
+   blocos (p e li) como os de fora. Operações: inserirTabela(linhas, colunas), inserir e apagar linha e coluna, apagar a
+   tabela, ir para a próxima/anterior célula; a ida e volta pelo html; posições que atravessam a tabela (cada célula
+   conta como um bloco). Tudo testado em Node.
+4. Editor (editor.js): botão "Tabela" (escolher linhas × colunas na própria janela), barra de tabela quando o cursor está
+   numa célula (+ linha, − linha, + coluna, − coluna, apagar tabela), Tab/Shift+Tab, colar do Google Docs e do Word.
+5. Prévia da Biblioteca e resumo do painel (Marco 23): a prévia mostra a tabela com bordas finas; no resumo de uma linha,
+   as células viram texto separado por " | ".
+6. scripts/extrair-docx-textblaze.js: <w:tbl> vira tabela (em vez de parágrafos achatados), sem mesclagem
+   (w:gridSpan e w:vMerge saem com aviso). Os 4 oficiais com tabela: conferir se vale gerar de novo (pela exportação
+   em JSON, como no Marco 24) e pedir ao usuário antes de mudar os oficiais.
+7. Documentos: docs/INSTALACAO.md (como criar e editar uma tabela) e a linha deste marco.
+
+Testes: tags aceitas e recusadas, atributos, mesclagem, limites, tabela dentro de tabela, html malformado (tr solto),
+htmlParaTexto; o modelo (criar, digitar, inserir/apagar linha e coluna, Tab, apagar a tabela, ida e volta pelo html,
+desfazer); colagem do Google Docs e do Word; prévia sem innerHTML; extrator com um .docx mínimo com tabela.
+
+Critérios de aceite:
+- npm test passa.
+- P18 registrada (Google Docs obrigatório; PJe, Word e Bloco de Notas registrados como VERIFICADO ou NÃO VERIFICADO).
+- Um atalho pessoal com uma tabela 3 × 3 criada no editor (com negrito numa célula): digitado no Google Docs e inserido
+  pelo painel, chega como tabela.
+- Uma tabela colada do Google Docs no editor continua tabela; com célula mesclada, aparece o aviso.
+- match list -t do Espanso continua com o mesmo número de atalhos.
+
+Commit: "Marco 25: tabelas nos textos formatados"
 ````
 
 ---
