@@ -18,6 +18,8 @@ const { criarBandeja } = require('./bandeja');
 const { criarJanelaPrincipal } = require('./janelaPrincipal');
 const { criarIconeFlutuante } = require('./iconeFlutuante');
 const { criarPainelRapido } = require('./painelRapido');
+const { criarAtalhoGlobal } = require('./atalhoGlobal');
+const { acaoDoAtalho } = require('../shared/atalhoGlobal');
 const { carregarBiblioteca, prepararCopia, prepararInsercao, alternarFavorito } = require('./biblioteca');
 const { criarInseridor } = require('./inserir');
 const areaTransferencia = require('./areaTransferencia');
@@ -435,6 +437,18 @@ function iniciarAplicativo() {
     aoAbrirCompleto: () => janelaPrincipal.abrir(), // na seção em que a janela estava
   });
 
+  // Alt+Espaço, de qualquer programa: o painel rápido com o cursor na busca, como o clique no ícone. Com o painel já
+  // aberto, só devolve o cursor à busca (não o fecha: decisão 7 do Marco 20). Registrado depois de o motor gravar o
+  // default.yml com `search_shortcut: off` (P16).
+  const atalhoGlobal = criarAtalhoGlobal({
+    log,
+    aoApertar: () => {
+      if (acaoDoAtalho({ encerrando, instalando }) !== 'mostrarPainel') return;
+      iconeFlutuante.esconder();
+      painelRapido.mostrar({ focar: true });
+    },
+  });
+
   // -----------------------------------------------------------------------
   // Motor
   // -----------------------------------------------------------------------
@@ -590,6 +604,7 @@ function iniciarAplicativo() {
     if (novaTentativaAplicacao) clearInterval(novaTentativaAplicacao);
     if (primeiraVerificacao) clearTimeout(primeiraVerificacao);
     log.info('Encerrando o TextCDSP');
+    atalhoGlobal.liberar();
     motor
       .parar()
       .catch((erro) => log.erro('Falha ao parar o motor na saída', erro))
@@ -638,6 +653,7 @@ function iniciarAplicativo() {
     }
 
     await exclusivo(arrancar);
+    atalhoGlobal.registrar();
     vigia = setInterval(() => vigiar().catch((erro) => log.erro('Falha na verificação periódica', erro)), INTERVALO_VIGIA_MS);
 
     // Aplica os oficiais depois de o motor iniciar (não atrasa a partida); o motor recarrega sozinho.

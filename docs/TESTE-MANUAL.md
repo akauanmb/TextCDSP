@@ -30,7 +30,7 @@ Abra um documento em branco e digite cada atalho:
 | `/fmt` | Texto formatado | Pede o nome da parte e cola um bloco com negrito, itálico e lista numerada. |
 | `/estilo` | Cor, grifo, fonte e tamanho | Cola um bloco com texto vermelho, trecho grifado, Times New Roman, 14 pontos e uma linha com tudo junto. |
 
-Segundo a documentação do Espanso, `Alt + Espaço` abre uma busca com todos os atalhos. Isso ainda não foi verificado neste projeto.
+No TextCDSP, `Alt + Espaço` abre o painel rápido do programa, com o cursor na busca. A busca do próprio Espanso fica desligada (`search_shortcut: off`, docs/ESPANSO-NOTAS.md, P16). Testando o motor portable sozinho, sem o TextCDSP, o `default.yml` do teste não tem essa linha e o `Alt + Espaço` abre a busca do Espanso.
 
 ## 4. Se algo não funcionar
 

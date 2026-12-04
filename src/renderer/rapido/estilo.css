@@ -56,12 +56,16 @@ body {
 #recolher:hover, #recolher:focus-visible { background: rgba(255, 255, 255, 0.2); outline: none; }
 
 .bloco { padding: 8px 10px 0; }
+/* (04/12/2026) Busca em cima, favoritos embaixo. Sem busca, o bloco dos favoritos ocupa o espaço que sobra (e mantém o
+   rodapé no fim). Com texto na busca (body.buscando), os favoritos somem e os resultados crescem até o rodapé. */
 .bloco.busca {
-  flex: 1 0 auto;
-  min-height: 0;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
 }
+.bloco.favoritos { flex: 1 0 auto; }
+body.buscando .bloco.busca { flex: 1 1 auto; min-height: 0; }
+body.buscando #resultados { flex: 1 1 auto; min-height: 0; max-height: none; }
 
 .titulo-bloco {
   display: flex;

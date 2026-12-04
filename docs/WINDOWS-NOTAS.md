@@ -101,6 +101,22 @@ O que conferir (Bloco de Notas, Google Docs e Word):
 
 Se o item 2 falhar (o foco fica no painel), registrar aqui e trocar a volta do painel por outra forma.
 
+## W8. Alt+Espaço: o painel rápido abre com o foco, vindo de outro programa?
+
+**NÃO VERIFICADO** (precisa de uma pessoa digitando no Windows). O Alt+Espaço é registrado pelo TextCDSP
+(`src/main/atalhoGlobal.js`, `globalShortcut`) e faz o mesmo que o clique no ícone: `painelRapido.mostrar({ focar: true })`.
+O Windows só deixa um programa em segundo plano tomar o foco em alguns casos. Um deles é ter recebido a última
+entrada do teclado, que é o que acontece com um atalho global. Por isso o esperado é que o painel venha com o cursor na busca.
+
+O que conferir (Bloco de Notas, Google Docs e Word):
+1. cursor no meio de uma linha; Alt+Espaço: o painel aparece **com o cursor na busca** (dá para digitar direto);
+2. buscar e Enter: o texto entra no lugar do cursor e o cursor continua no documento (o mesmo caminho do W7);
+3. com o painel aberto e o foco no Word, Alt+Espaço: o cursor volta à busca, com o texto selecionado;
+4. com o ícone flutuante na tela: Alt+Espaço esconde o ícone e abre o painel;
+5. depois de sair do TextCDSP (bandeja → Sair): Alt+Espaço volta a abrir o menu da janela do Windows.
+
+Se o item 1 falhar (o painel aparece sem foco ou piscando na barra de tarefas), registrar aqui antes de mudar a forma de abrir.
+
 ---
 
 ## Área de transferência no Electron 45 (VERIFICADO)

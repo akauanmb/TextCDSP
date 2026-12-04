@@ -17,7 +17,9 @@ const { TEXTO_PREFIXOS_TRIGGER, exemplosDeAtalho } = require('../shared/validado
 // Ícone e notificações próprios do Espanso desligados (P5). backspace_limit (P15): quantas teclas o motor lembra para
 // desfazer com Backspace. O padrão do Espanso é 5: quem digitava um atalho errado, apagava até a "/" e completava com
 // outro, não via o atalho funcionar. Com 50, apagar até 49 teclas mantém o começo do atalho na memória do motor.
-const DEFAULT_YML = 'show_icon: false\nshow_notifications: false\nbackspace_limit: 50\n';
+// search_shortcut: off (P16): o Alt+Espaço deixa de abrir a busca do Espanso; quem o usa agora é o TextCDSP, para
+// abrir o painel rápido (src/main/atalhoGlobal.js).
+const DEFAULT_YML = 'show_icon: false\nshow_notifications: false\nbackspace_limit: 50\nsearch_shortcut: off\n';
 
 // O motor recria o base.yml padrão (com um snippet :shell) a cada partida em que ele não existe (P1).
 // Um base.yml nosso, vazio, impede isso.

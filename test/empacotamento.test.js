@@ -18,8 +18,14 @@ const build = pacote.build;
 // package.json
 // ---------------------------------------------------------------------------
 
-test('script "dist": baixa o motor e depois gera o instalador NSIS', () => {
-  assert.equal(pacote.scripts.dist, 'node scripts/baixar-espanso.js && electron-builder --win nsis');
+test('script "dist": baixa o motor, confere os snippets oficiais e só então gera o instalador NSIS', () => {
+  assert.equal(pacote.scripts.dist, 'node scripts/baixar-espanso.js && node scripts/conferir-oficiais.js && electron-builder --win nsis');
+});
+
+test('afterPack: confere que os snippets oficiais entraram no pacote antes de gerar o .exe', () => {
+  assert.equal(build.afterPack, 'scripts/conferir-oficiais.js');
+  const gancho = require(path.join(raiz, build.afterPack));
+  assert.equal(typeof gancho.default, 'function');
 });
 
 test('script "publicar" (Marco 7) existe e o arquivo que ele roda também', () => {

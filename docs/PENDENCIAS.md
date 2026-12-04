@@ -13,7 +13,7 @@ Lista do que falta decidir ou fazer, fora dos marcos de `docs/MARCOS.md`. Prazo:
 | Vídeo no YouTube / manual, com acesso pela própria interface do aplicativo | — | A detalhar: onde fica o botão e se o vídeo é público. Abrir um endereço da internet a partir do app é uma exceção nova à regra de rede do CLAUDE.md. |
 | Publicar na Microsoft Store, para atualização automática e homologação institucional | CP/MP | A detalhar. Muda o instalador (hoje NSIS, por usuário) e a forma de atualizar (hoje pelo GitHub). |
 | Aceitar hyperlinks (a tag `<a>`) nos textos formatados | — | Ver a seção abaixo. |
-| Atalho de teclado global para abrir o painel rápido (Marco 20) de qualquer programa | — | A decidir a combinação. O Espanso já usa Alt+Espaço para a busca dele. |
+| Trocar a combinação do atalho do painel rápido (hoje fixa em Alt+Espaço) nas Configurações | — | A detalhar. Útil para quem usa o PowerToys Run, que também usa Alt+Espaço. |
 
 ## Aceitar hyperlinks nos textos formatados
 

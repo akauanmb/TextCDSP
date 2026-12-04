@@ -41,7 +41,8 @@
     m.className = `mensagem ${tipo || ''}`.trim();
   }
 
-  const resultados = () => resultadosDaBusca(itens, $('busca').value);
+  // Os favoritos que combinam com a busca vêm primeiro nos resultados (04/12/2026).
+  const resultados = () => resultadosDaBusca(itens, $('busca').value, { favoritos });
   // A lista que as setas percorrem: os resultados, ou, sem busca, os favoritos (se estiverem abertos).
   const listaAtiva = () => ($('busca').value.trim() !== '' ? resultados() : favoritosExpandidos ? favoritos : []);
 
@@ -112,6 +113,9 @@
     $('favoritos').hidden = !favoritosExpandidos;
     desenharLista($('favoritos'), favoritos, 'Nenhum favorito. Busque um atalho e clique na estrela (☆) dele.');
     const texto = $('busca').value.trim();
+    // Com texto na busca, o bloco dos favoritos some e os resultados ocupam o espaço dele (classe "buscando").
+    $('bloco-favoritos').hidden = texto !== '';
+    document.body.classList.toggle('buscando', texto !== '');
     desenharLista($('resultados'), resultados(), texto ? 'Nenhum snippet encontrado.' : '');
   }
 

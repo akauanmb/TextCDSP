@@ -208,7 +208,7 @@ show_notifications: false
 - **Documentação oficial** (espanso.org/docs/configuration/options): `show_icon` "if false, avoid showing the espanso icon on the system's tray bar", padrão `true`; `show_notifications` "if false, disable all notifications", padrão `true`. Ambas só valem em `default.yml`.
 - **NÃO VERIFICADO:** que o ícone da bandeja realmente não aparece. Não há como checar por API; confira visualmente (inclusive na área oculta, no "^" da bandeja) no teste do Marco 3.
 - **VERIFICADO:** chave desconhecida em `default.yml` (testei `chave_inventada: 123`) é ignorada, sem erro nem aviso. Erros de digitação em chaves, portanto, não são detectados.
-- **NÃO VERIFICADO (só documentação):** `toggle_key` vem desligada por padrão. `search_shortcut` é `ALT+SPACE` e pode ser desligada com `search_shortcut: off`. `auto_restart` é `true` por padrão.
+- **NÃO VERIFICADO (só documentação):** `toggle_key` vem desligada por padrão. `auto_restart` é `true` por padrão. (`search_shortcut`: ver P16.)
 - **VERIFICADO:** mesmo com `show_notifications: false`, um erro de configuração abre uma janela do módulo "Troubleshooting" (P9). Essas chaves não a impedem.
 
 ---
@@ -463,6 +463,22 @@ O app grava o atalho pessoal sempre entre aspas duplas, então o problema só ex
 **No projeto:** `src/main/motor.js` grava `backspace_limit: 50` no `default.yml` a cada partida.
 
 **NÃO VERIFICADO:** o efeito ao digitar com o motor rodando (o TextCDSP instalado estava aberto nesta máquina, P4). Teste manual: com a versão nova instalada, digitar `/comandoimaginario123`, apagar até sobrar a `/`, digitar `pres` e conferir que `/pres` expande; conferir também que o log do motor não tem `WARN` ou `ERROR` sobre a chave.
+
+---
+
+## P16. Desligar a busca do Espanso (Alt+Espaço) com `search_shortcut: off`
+
+**Por que importa:** o TextCDSP passa a usar o Alt+Espaço para abrir o painel rápido (`src/main/atalhoGlobal.js`). O atalho é global na sessão (P4): se o Espanso continuasse a registrá-lo, os dois disputariam a mesma combinação.
+
+**Resposta: `search_shortcut: off` no `default.yml` desliga a busca. A comparação é exata: só `off` ou `OFF` (nem `Off`, nem com espaços). Sem a chave, o padrão é `ALT+SPACE`.**
+
+- **Código-fonte da v2.4.1 (tag `v2.4.1` no GitHub, lido em 04/12/2026):**
+  - `espanso-config/src/config/resolve.rs`, `fn search_shortcut`: `Some("OFF" | "off") => None`, qualquer outro texto vira a combinação, e `None => Some("ALT+SPACE")`.
+  - `espanso-detect/src/win32/mod.rs`, `Source::initialize()`: quando o Windows recusa um atalho, o Espanso só registra `error!("unable to register hotkey: {}", hk)` e continua. **Uma combinação ocupada não derruba o worker:** só aquele atalho fica sem efeito.
+- **VERIFICADO:** a cadeia `search_shortcut` existe no `espansod.exe` da 2.4.1 (busca no binário, 4 ocorrências), assim como `unable to register hotkey`.
+- **No projeto:** `src/main/motor.js` grava `search_shortcut: off` no `default.yml` a cada partida, e o TextCDSP só registra o Alt+Espaço depois de o motor partir (`src/main/index.js`). Se outro programa já usa a combinação (PowerToys Run, um Espanso instalado), o registro do TextCDSP falha, fica um aviso no `app.log` e o painel continua abrindo pelo ícone.
+
+**NÃO VERIFICADO:** o efeito com o motor rodando (o TextCDSP instalado estava aberto nesta máquina, P4). Teste manual com a versão nova instalada: apertar Alt+Espaço no Bloco de Notas abre o painel rápido do TextCDSP, e não a busca do Espanso; o log do motor não tem `unable to register hotkey: ALT+SPACE`. O foco do painel está em docs/WINDOWS-NOTAS.md, W8.
 
 ---
 

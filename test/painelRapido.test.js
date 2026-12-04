@@ -68,3 +68,29 @@ test('resultadosDaBusca: vazio sem texto; filtra sem acento nem maiúscula; no m
   const muitos = P.montarListaDoPainel({ snippets: Array.from({ length: 80 }, (_, k) => snippet(`s${k}`, `/s${k}`)) }).itens;
   assert.equal(P.resultadosDaBusca(muitos, 'texto').length, 50);
 });
+
+test('resultadosDaBusca: os favoritos que combinam vêm primeiro, na ordem dos favoritos, e sem repetir', () => {
+  const lista = P.montarListaDoPainel({
+    snippets: [
+      snippet('a', '/contagemhoje', { label: 'Contagem hoje' }),
+      snippet('b', '/contagemidade', { label: 'Contagem idade', favorito: true }),
+      snippet('c', '/presidente', { label: 'Presidente', favorito: true }),
+      snippet('d', '/contagemacao', { label: 'Contagem ação', favorito: true }),
+      snippet('e', '/contagemfim', { label: 'Contagem fim' }),
+    ],
+    favoritos: ['d', 'c', 'b'],
+  });
+  const ids = P.resultadosDaBusca(lista.itens, 'contagem', { favoritos: lista.favoritos }).map((i) => i.id);
+  // d e b são favoritos e combinam (na ordem dos favoritos); c é favorito mas não combina; a e e, na ordem de sempre.
+  assert.deepEqual(ids, ['d', 'b', 'a', 'e']);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('resultadosDaBusca: o limite não corta um favorito que combina', () => {
+  const snippets = Array.from({ length: 80 }, (_, k) => snippet(`s${k}`, `/s${k}`));
+  snippets.push(snippet('fav', '/ultimo', { favorito: true }));
+  const lista = P.montarListaDoPainel({ snippets, favoritos: ['fav'] });
+  const r = P.resultadosDaBusca(lista.itens, 'texto', { favoritos: lista.favoritos });
+  assert.equal(r.length, 50);
+  assert.equal(r[0].id, 'fav');
+});

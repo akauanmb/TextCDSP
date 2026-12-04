@@ -73,10 +73,26 @@
     return { itens, favoritos };
   }
 
-  /** Resultados da busca do painel: vazio sem texto (o painel mostra só os favoritos), e no máximo LIMITE_RESULTADOS. */
-  function resultadosDaBusca(itens, texto, limite = LIMITE_RESULTADOS) {
+  /**
+   * Resultados da busca do painel: vazio sem texto (o painel mostra só os favoritos), e no máximo `limite`.
+   * (04/12/2026) Os favoritos que combinam com a busca vêm primeiro, na ordem em que foram favoritados; depois os
+   * demais, na ordem de sempre. Cada snippet aparece uma vez só. O limite vale depois de ordenar, para nunca cortar
+   * um favorito.
+   * @param {object[]} itens
+   * @param {string} texto
+   * @param {{favoritos?: object[], limite?: number}} [opcoes]  favoritos: a lista de montarListaDoPainel, na ordem
+   */
+  function resultadosDaBusca(itens, texto, { favoritos = [], limite = LIMITE_RESULTADOS } = {}) {
     if (String(texto || '').trim() === '') return [];
-    return B.filtrarSnippets(itens, { texto }).slice(0, limite);
+    const encontrados = B.filtrarSnippets(itens, { texto });
+    const posicaoFavorito = new Map(favoritos.map((f, i) => [f.id, i]));
+    const ehFavorito = (i) => posicaoFavorito.has(i.id) || i.favorito;
+    const primeiro = encontrados
+      .filter(ehFavorito)
+      .sort((a, b) => (posicaoFavorito.get(a.id) ?? Infinity) - (posicaoFavorito.get(b.id) ?? Infinity));
+    const resto = encontrados.filter((i) => !ehFavorito(i));
+    const vistos = new Set();
+    return [...primeiro, ...resto].filter((i) => !vistos.has(i.id) && vistos.add(i.id)).slice(0, limite);
   }
 
   return { LARGURA_PAINEL, ALTURA_PAINEL, ITENS_VISIVEIS, LIMITE_RESULTADOS, posicaoDoPainel, itemDoPainel, montarListaDoPainel, resultadosDaBusca };

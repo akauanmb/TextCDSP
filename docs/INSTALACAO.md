@@ -77,6 +77,7 @@ Ao **minimizar** a janela (o botão da barra de título, o botão **Minimizar pa
 - Para a janela minimizar para a barra de tarefas como qualquer outra, desmarque **Ao minimizar, transformar a janela num ícone flutuante** em **Configurações**.
 - O botão **X** da janela só a fecha: o programa continua na bandeja e o ícone flutuante não aparece.
 - Abrir o TextCDSP de novo pelo menu Iniciar, com ele já rodando, traz a janela para a frente.
+- De qualquer programa, aperte **Alt+Espaço**: o **painel rápido** abre com o cursor na busca. Digite parte do nome ou do atalho e aperte **Enter** para inserir no lugar em que você estava escrevendo. Com o painel já aberto, o **Alt+Espaço** só devolve o cursor à busca. No painel, a busca fica em cima e os **Favoritos** embaixo. Enquanto você digita na busca, os Favoritos saem da tela para dar lugar aos resultados, e os seus favoritos que combinam com o que você digitou aparecem primeiro. O painel sai da tela pelo botão **Recolher (–)**. Se outro programa já usa o Alt+Espaço (o PowerToys, por exemplo), o atalho não funciona, mas o painel continua abrindo pelo clique no ícone.
 
 ### Favoritos
 
@@ -180,7 +181,7 @@ A versão nova chega às pessoas por um **Release no GitHub**, no repositório p
 **Antes de começar:** confira que `npm test` passa e que o instalador de teste anterior (se houver) já foi testado.
 
 1. **Mude a versão.** No arquivo `package.json`, troque o número em `"version"` (por exemplo, de `0.2.0` para `0.2.1`) e faça o commit. A versão tem de ser **maior** que a do último Release: é assim que os programas sabem que há novidade.
-2. **Gere o instalador.** No terminal, na pasta do projeto: `npm run dist`. Leva alguns minutos e cria `dist\TextCDSP-Setup-<versão>.exe`.
+2. **Gere o instalador.** No terminal, na pasta do projeto: `npm run dist`. Leva alguns minutos e cria `dist\TextCDSP-Setup-<versão>.exe`. **Os snippets oficiais vão sempre junto:** o comando confere a pasta `snippets-oficiais\` antes de começar (ela existe, tem arquivos `.yml` e passa no validador) e confere de novo, antes de criar o `.exe`, que os mesmos arquivos entraram no programa. Se algo falhar, ele para com **"BUILD INTERROMPIDO"** e não gera instalador nenhum. A pasta `snippets-oficiais\` não vem com o repositório (ela tem nomes da equipe): num computador novo, gere-a com `node scripts/converter-textblaze.js <arquivo.json>` ou copie-a de quem gerou o último instalador. Se os textos mudaram no Text Blaze, gere a pasta de novo **antes** do `npm run dist`.
 3. **Prepare os arquivos do Release.** Rode `npm run publicar -- dist\release`. O comando pergunta as **notas** da versão (uma linha, opcional; aparecem para quem clicar em Analisar), copia o instalador para `dist\release\_instalador\` e grava o `versao.json`. No fim, ele mostra o **caminho completo dos dois arquivos** e o que fazer no GitHub. Ele **não usa a internet**: só prepara os arquivos.
 4. **Crie o Release no GitHub.**
    1. Abra https://github.com/akauanmb/TextCDSP/releases e clique em **Draft a new release**.
@@ -192,6 +193,7 @@ A versão nova chega às pessoas por um **Release no GitHub**, no repositório p
 5. **Confira.** Num computador com o TextCDSP instalado, abra Configurações → Atualizações → **Analisar**. Deve aparecer **"Versão <versão> disponível."**. No computador de quem acabou de instalar a versão nova, deve aparecer "Você já está na versão mais recente".
 
 **Se algo der errado:**
+- **`npm run dist` para com "BUILD INTERROMPIDO" (ou um erro sobre os snippets oficiais):** a pasta `snippets-oficiais\` não existe, está vazia ou tem um snippet com erro. A mensagem diz qual é o caso; para a lista completa dos erros, rode `npm run validar -- snippets-oficiais`. Corrija e rode `npm run dist` de novo.
 - **"Não foi possível encontrar as atualizações do TextCDSP."** Não há Release publicado (está como rascunho ou pré-lançamento), ou o repositório foi renomeado ou ficou privado. O `app.log` registra "O endereço das atualizações não foi encontrado (404)".
 - **"A versão nova foi publicada com um problema e não pode ser instalada."** Falta um dos dois anexos ou o `versao.json` está errado. O motivo exato fica no `app.log` (por exemplo, "O último Release não tem o arquivo versao.json"): edite o Release e corrija os anexos.
 - **"O arquivo da atualização chegou diferente do original e, por segurança, não foi instalado."** (O `app.log` diz "não confere com o sha256 publicado".) O `.exe` anexado não é o mesmo que gerou o `versao.json` (por exemplo, você rodou `npm run dist` de novo depois do `npm run publicar`). Rode `npm run publicar -- dist\release` outra vez e troque os **dois** anexos do Release. **Nada é executado** nesse caso: o programa recusa antes.

@@ -13,18 +13,20 @@
     <button id="recolher" type="button" title="Recolher para o ícone" aria-label="Recolher para o ícone">–</button>
   </header>
 
-  <section class="bloco" aria-labelledby="titulo-favoritos">
+  <!-- (04/12/2026) A busca fica em cima e os favoritos embaixo. Enquanto há texto na busca, o bloco dos favoritos some
+       e os resultados ocupam o espaço dele (os favoritos que combinam vêm primeiro nos resultados). -->
+  <section class="bloco busca">
+    <input id="busca" type="search" spellcheck="false" autocomplete="off" placeholder="Buscar atalho, nome ou texto" aria-label="Buscar snippets">
+    <ul id="resultados" class="lista" role="listbox" aria-label="Resultados da busca"></ul>
+  </section>
+
+  <section id="bloco-favoritos" class="bloco favoritos" aria-labelledby="titulo-favoritos">
     <button id="alternar-favoritos" type="button" class="titulo-bloco" aria-expanded="false" aria-controls="favoritos">
       <span id="seta-favoritos" class="seta" aria-hidden="true">▸</span>
       <span id="titulo-favoritos">Favoritos</span>
       <span id="total-favoritos" class="total"></span>
     </button>
     <ul id="favoritos" class="lista" role="listbox" aria-label="Favoritos" hidden></ul>
-  </section>
-
-  <section class="bloco busca">
-    <input id="busca" type="search" spellcheck="false" autocomplete="off" placeholder="Buscar atalho, nome ou texto" aria-label="Buscar snippets">
-    <ul id="resultados" class="lista" role="listbox" aria-label="Resultados da busca"></ul>
   </section>
 
   <p id="mensagem" class="mensagem" role="status" aria-live="polite"></p>

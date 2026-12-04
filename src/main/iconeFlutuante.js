@@ -13,6 +13,7 @@
 
 const { BrowserWindow, ipcMain, Menu, screen } = require('electron');
 const { TAMANHO_ICONE, MARGEM_PADRAO, validarPosicaoRecebida, posicaoInicial, limitarPosicao } = require('../shared/posicaoIcone');
+const { ATALHO_PAINEL } = require('../shared/atalhoGlobal');
 
 /**
  * @param {object} p
@@ -52,7 +53,8 @@ function criarIconeFlutuante({ caminhos, log, obterPosicaoSalva, aoPosicionar, a
   ipcMain.on('icone:menu', (evento) => {
     if (!doIcone(evento)) return;
     Menu.buildFromTemplate([
-      { label: 'Busca rápida', click: () => aoAbrir() },
+      // A combinação aparece ao lado, só como lembrete: quem a registra é src/main/atalhoGlobal.js.
+      { label: 'Busca rápida', accelerator: ATALHO_PAINEL, registerAccelerator: false, click: () => aoAbrir() },
       { label: 'Abrir TextCDSP', click: () => aoAbrirCompleto() },
       { label: 'Esconder ícone', click: () => esconder() },
     ]).popup({ window: janela });

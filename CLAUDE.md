@@ -27,7 +27,7 @@ Leia este arquivo inteiro antes de qualquer tarefa. Se a tarefa contradisser alg
 ```
 CLAUDE.md, package.json, espanso.lock.json, .gitignore
 docs/            MARCOS.md, ESPANSO-NOTAS.md, WINDOWS-NOTAS.md, INSTALACAO.md, PILOTO.md, PENDENCIAS.md (o que falta fora dos marcos)
-scripts/         scripts de desenvolvimento (baixar-espanso.js, validar.js, publicar.js)
+scripts/         scripts de desenvolvimento (baixar-espanso.js, validar.js, publicar.js, conferir-oficiais.js)
 snippets/        exemplos de teste (YAML do Espanso)
 snippets-oficiais/  (gitignored) snippets oficiais embutidos no programa, gerados do Text Blaze
 src/main/        processo principal do Electron (um módulo por responsabilidade)
@@ -87,7 +87,7 @@ dist/            (gitignored) saída do build
   4. criar o Release `v<versao>` no GitHub (repositório `akauanmb/TextCDSP` → Releases → Draft a new release) e anexar os **dois** arquivos de `dist\release\_instalador\` (o `.exe` e o `versao.json`);
   5. os apps encontram a versão sozinhos em até 12 horas (e perguntam se a pessoa quer instalar), ou na hora, quando a pessoa clica em **Analisar** (Configurações → Atualizações).
 - `npm start`: abre o app em modo desenvolvimento.
-- `npm run dist`: gera o instalador em `dist/`.
+- `npm run dist`: gera o instalador em `dist/`. Antes, `scripts/conferir-oficiais.js` exige `snippets-oficiais/` com `.yml` e sem erro do validador; depois de empacotar (gancho `afterPack` do electron-builder), confere que os mesmos arquivos estão em `resources\snippets-oficiais`. Se falhar, o build para: nenhum instalador sai sem os snippets oficiais.
 
 ## Forma de trabalhar
 

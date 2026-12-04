@@ -44,8 +44,17 @@ test('listas: favoritos e resultados mostram três itens por vez', () => {
 });
 
 test('tamanho mínimo: a busca não encolhe atrás do rodapé', () => {
-  assert.match(estilo, /\.bloco\.busca\s*\{\s*flex: 1 0 auto;/);
+  assert.match(estilo, /\.bloco\.busca\s*\{\s*flex: 0 0 auto;/);
+  assert.match(estilo, /\.bloco\.favoritos \{ flex: 1 0 auto; \}/);
   assert.match(principal, /minHeight: 400/);
+});
+
+test('com texto na busca, os favoritos somem e os resultados ocupam o espaço deles', () => {
+  assert.match(script, /\$\('bloco-favoritos'\)\.hidden = texto !== '';/);
+  assert.match(script, /document\.body\.classList\.toggle\('buscando', texto !== ''\)/);
+  assert.match(estilo, /body\.buscando #resultados \{ flex: 1 1 auto; min-height: 0; max-height: none; \}/);
+  // os favoritos que combinam vêm primeiro: a busca recebe a lista dos favoritos
+  assert.match(script, /resultadosDaBusca\(itens, \$\('busca'\)\.value, \{ favoritos \}\)/);
 });
 
 test('clicar fora não fecha: nenhum tratador de "blur" esconde o painel', () => {
@@ -65,8 +74,8 @@ test('página: CSP sem conteúdo remoto, nada de innerHTML, e os ids que o scrip
   assert.doesNotMatch(script, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
   const ids = [...pagina.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
   for (const [, id] of semComentarios(script).matchAll(/\$\('([^']+)'\)/g)) assert.ok(ids.includes(id), id);
-  // favoritos acima da busca
-  assert.ok(pagina.indexOf('id="favoritos"') < pagina.indexOf('id="busca"'));
+  // (04/12/2026) busca em cima, favoritos embaixo
+  assert.ok(pagina.indexOf('id="busca"') < pagina.indexOf('id="favoritos"'));
   // favoritos começam recolhidos
   assert.match(pagina, /id="favoritos" class="lista" role="listbox" aria-label="Favoritos" hidden/);
 });
@@ -106,7 +115,7 @@ test('janela completa: dois botões ("Minimizar para o painel" e "Minimizar para
 
 test('ícone: o clique abre o painel com o cursor na busca; o menu tem "Busca rápida" e "Abrir TextCDSP"', () => {
   const icone = ler('src', 'main', 'iconeFlutuante.js');
-  assert.match(icone, /label: 'Busca rápida', click: \(\) => aoAbrir\(\)/);
+  assert.match(icone, /label: 'Busca rápida', accelerator: ATALHO_PAINEL, registerAccelerator: false, click: \(\) => aoAbrir\(\)/);
   assert.match(icone, /label: 'Abrir TextCDSP', click: \(\) => aoAbrirCompleto\(\)/);
   assert.match(ler('src', 'main', 'index.js'), /painelRapido\.mostrar\(\{ focar: true \}\)/);
 });
