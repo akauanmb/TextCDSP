@@ -387,9 +387,9 @@ test('a biblioteca embutida de verdade (snippets-oficiais do projeto) é válida
   const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado', JSON.stringify(r.erros));
   assert.deepEqual(r.erros, []);
-  // 30/11/2026: as 12 pastas da CDSP (148) mais as 11 pastas pessoais do .docx com a formatação original (109).
-  assert.equal(r.totalSnippets, 257);
-  assert.equal(arquivosDe(a.caminhos.oficial).length, 23);
+  // 07/12/2026: 1 para 1 com o Text Blaze Export.json, menos a pasta "Desativar" (310 - 10 = 300 snippets em 27 pastas).
+  assert.equal(r.totalSnippets, 300);
+  assert.equal(arquivosDe(a.caminhos.oficial).length, 27);
 });
 
 // ---------------------------------------------------------------------------
