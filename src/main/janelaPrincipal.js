@@ -238,6 +238,29 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
   // não atrapalha (a janela minimizada não tem o foco), mas esperar um pouco evita disputa com a troca de ativação.
   const ESPERA_ANTES_DE_ESCONDER_MS = 40;
 
+  // O esmaecer do Inserir (07/12/2026): a janela some e volta suave, sem as animações de minimizar e restaurar.
+  const DURACAO_ESMAECER_MS = 100;
+  const PASSOS_ESMAECER = 5;
+
+  /** Muda a opacidade de `de` para `para` em PASSOS_ESMAECER passos. Sempre termina em `para`. */
+  function esmaecer(alvo, de, para, duracaoMs) {
+    return new Promise((resolver) => {
+      let passo = 0;
+      const proximo = () => {
+        if (alvo.isDestroyed()) {
+          resolver();
+          return;
+        }
+        passo += 1;
+        const fim = passo >= PASSOS_ESMAECER;
+        alvo.setOpacity(fim ? para : de + ((para - de) * passo) / PASSOS_ESMAECER);
+        if (fim) resolver();
+        else setTimeout(proximo, duracaoMs / PASSOS_ESMAECER);
+      };
+      setTimeout(proximo, duracaoMs / PASSOS_ESMAECER);
+    });
+  }
+
   function esconderDepoisDeMinimizar() {
     const destino = destinoPedido;
     destinoPedido = null;
@@ -245,7 +268,9 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
     setTimeout(() => {
       if (!existe() || !janela.isMinimized()) return;
       janela.hide();
-      aoEsconder(destino || 'painel');
+      // "nenhum" (o Inserir, 07/12/2026): a janela só sai da frente durante a colagem e volta em seguida; nem o painel
+      // rápido nem o ícone aparecem nesse meio-tempo.
+      if (destino !== 'nenhum') aoEsconder(destino || 'painel');
     }, ESPERA_ANTES_DE_ESCONDER_MS);
   }
 
@@ -259,16 +284,37 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
         resolver();
         return;
       }
+      const propria = janela;
       const limite = setTimeout(resolver, 1000);
-      janela.once('minimize', () => {
+      // O Inserir: a janela volta depois da colagem (index.js), então nada aparece no lugar dela.
+      destinoPedido = 'nenhum';
+      propria.once('minimize', () => {
         // O tratador permanente (que esconde a janela) já agendou o esconder; espera um pouco mais que ele.
         setTimeout(() => {
           clearTimeout(limite);
           resolver();
         }, ESPERA_ANTES_DE_ESCONDER_MS + 20);
       });
-      janela.minimize();
+      // 07/12/2026: esmaece antes e minimiza já invisível, sem a animação de "encolher" do Windows.
+      esmaecer(propria, 1, 0, DURACAO_ESMAECER_MS).then(() => {
+        if (!propria.isDestroyed()) propria.minimize();
+      });
     });
+  }
+
+  /**
+   * Depois do Inserir (07/12/2026): a janela volta na seção em que estava, invisível durante o restaurar (sem a animação
+   * de "crescer" do Windows) e esmaecendo de volta. Devolve a janela, para quem chamou garantir o foco.
+   */
+  function voltarDepoisDeInserir() {
+    if (!existe()) return null;
+    const propria = janela;
+    propria.setOpacity(0);
+    if (propria.isMinimized()) propria.restore();
+    propria.show();
+    propria.focus();
+    esmaecer(propria, 0, 1, DURACAO_ESMAECER_MS);
+    return propria;
   }
 
   ipcMain.handle('janela:minimizar-para-icone', somenteDaJanela(() => {
@@ -315,6 +361,7 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
    */
   function abrir(secao) {
     if (existe()) {
+      janela.setOpacity(1); // nunca fica invisível por um esmaecer do Inserir interrompido
       if (janela.isMinimized()) janela.restore();
       janela.show(); // o evento "show" esconde o ícone flutuante
       janela.focus();
@@ -370,7 +417,7 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
     return propria;
   }
 
-  return { abrir, abrirParaPreencher, minimizar, minimizarEAguardar, notificarMudanca, obterJanela: () => (existe() ? janela : null), SECOES };
+  return { abrir, abrirParaPreencher, minimizar, minimizarEAguardar, voltarDepoisDeInserir, notificarMudanca, obterJanela: () => (existe() ? janela : null), SECOES };
 }
 
 module.exports = { criarJanelaPrincipal, SECOES };

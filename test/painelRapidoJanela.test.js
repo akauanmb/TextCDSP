@@ -150,6 +150,25 @@ test('janela completa: dois botões ("Minimizar para o painel" e "Minimizar para
   assert.match(js, /const minimizar = \(\) => api\.minimizarParaPainel\(\)/);
 });
 
+test('janela completa (07/12/2026): depois do Inserir, ela volta com o foco (salvo se o pedido foi ignorado)', () => {
+  const index = ler('src', 'main', 'index.js');
+  // Volta logo depois do Ctrl+V (depoisDeColar), ou, se a colagem falhou, no fim do Inserir; um pedido ignorado não volta.
+  assert.match(index, /if \(inseridor\.emAndamento\(\)\) return inseridor\.inserir\(pedido\);\s*voltarDepoisDeColar = true;/);
+  assert.match(index, /depoisDeColar: \(\) => \{\s*if \(!voltarDepoisDeColar\) return;/);
+  const voltar = index.slice(index.indexOf('function voltarParaJanelaCompleta'), index.indexOf('janelaPrincipal = criarJanelaPrincipal'));
+  assert.match(voltar, /const janela = janelaPrincipal\.voltarDepoisDeInserir\(\);/);
+  assert.match(voltar, /focador\.focar\(janela\)\.then\(/);
+  // Durante a colagem, nem o painel nem o ícone aparecem no lugar da janela.
+  const janela = ler('src', 'main', 'janelaPrincipal.js');
+  const aguardar = janela.slice(janela.indexOf('function minimizarEAguardar'));
+  assert.ok(aguardar.indexOf("destinoPedido = 'nenhum';") >= 0 && aguardar.indexOf("destinoPedido = 'nenhum';") < aguardar.indexOf('propria.minimize();'));
+  assert.match(janela, /if \(destino !== 'nenhum'\) aoEsconder\(destino \|\| 'painel'\);/);
+  // Esmaece antes de minimizar e volta invisível, esmaecendo de volta; abrir() sempre deixa a janela opaca.
+  assert.match(aguardar, /esmaecer\(propria, 1, 0, DURACAO_ESMAECER_MS\)\.then\(/);
+  assert.match(janela, /propria\.setOpacity\(0\);[\s\S]*?esmaecer\(propria, 0, 1, DURACAO_ESMAECER_MS\);/);
+  assert.match(janela, /janela\.setOpacity\(1\); \/\/ nunca fica invisível/);
+});
+
 test('janela completa (07/12/2026): o Esc leva ao painel COM o foco; Shift+Esc vai direto ao ícone; o botão segue sem foco', () => {
   const js = ler('src', 'renderer', 'principal', 'principal.js');
   assert.match(js, /const minimizarPeloEsc = \(\) => api\.minimizarParaPainel\(\{ focar: true \}\)/);

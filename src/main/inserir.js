@@ -66,6 +66,8 @@ function colarComCtrlV({ tempoMaximoMs = TEMPO_MAXIMO_COLAR_MS, executar = spawn
  * @param {() => Promise<void>} p.esconderJanela  minimiza/esconde a janela e só volta com o foco de volta
  * @param {() => Promise<{ok: boolean, codigo: number|null, esgotou: boolean}>} [p.colar]
  * @param {(info: {copiado: boolean}) => void} [p.aoFalhar]  `copiado` = o texto ficou na área de transferência
+ * @param {() => void} [p.depoisDeColar]  o Ctrl+V foi mandado com sucesso (antes da espera para restaurar a área de
+ *   transferência): quem quiser voltar a janela não precisa esperar a restauração
  * @param {number} [p.esperaAposEsconderMs]
  * @param {number} [p.esperaAntesDeRestaurarMs]
  * @param {(ms: number) => Promise<void>} [p.esperar]
@@ -76,6 +78,7 @@ function criarInseridor({
   esconderJanela,
   colar = colarComCtrlV,
   aoFalhar = () => {},
+  depoisDeColar = () => {},
   esperaAposEsconderMs = ESPERA_APOS_ESCONDER_MS,
   esperaAntesDeRestaurarMs = ESPERA_ANTES_DE_RESTAURAR_MS,
   esperar = dormir,
@@ -118,6 +121,11 @@ function criarInseridor({
         return { ok: false };
       }
       log.info(`Texto inserido: ${trigger}`);
+      try {
+        depoisDeColar();
+      } catch (erro) {
+        log.aviso('Falha no aviso de texto colado', erro);
+      }
 
       await esperar(esperaAntesDeRestaurarMs);
       try {

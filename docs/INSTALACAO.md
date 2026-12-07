@@ -53,9 +53,11 @@ estava escrevendo:
    flutuante).
 2. Na **Biblioteca**, escolha o atalho e clique em **Inserir** (ou aperte **Ctrl+Enter**). O **Enter** sozinho continua
    só copiando o texto.
-3. A janela do TextCDSP se minimiza (vira o ícone flutuante), o foco volta para o seu documento e o texto entra. Leva
-   cerca de meio segundo. O que você tinha copiado antes (por exemplo, um trecho para colar depois) **volta** à área de
-   transferência.
+3. A janela do TextCDSP sai da frente por um instante (nenhuma outra tela aparece), o foco volta para o seu documento
+   e o texto entra. Leva cerca de
+   meio segundo. Em seguida, a janela do TextCDSP **volta, com o cursor nela**, para você escolher o próximo atalho
+   (clique no documento para continuar escrevendo nele). O que você tinha copiado antes (por exemplo, um trecho para
+   colar depois) **volta** à área de transferência.
 
 Detalhes que valem saber:
 

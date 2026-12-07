@@ -332,11 +332,22 @@ function iniciarAplicativo() {
     notificacao.show();
   }
 
+  // A janela completa volta logo depois do Ctrl+V (07/12/2026), sem esperar a área de transferência ser restaurada.
+  // ESPERA_ANTES_DE_VOLTAR_MS: margem para o programa da pessoa terminar de colar antes de perder o foco.
+  const ESPERA_ANTES_DE_VOLTAR_MS = 120;
+  let voltarDepoisDeColar = false;
   const inseridor = criarInseridor({
     log,
     area: areaTransferencia,
     esconderJanela: () => janelaPrincipal.minimizarEAguardar(),
     aoFalhar: notificarFalhaAoInserir,
+    depoisDeColar: () => {
+      if (!voltarDepoisDeColar) return;
+      voltarDepoisDeColar = false;
+      setTimeout(() => {
+        if (!encerrando && !instalando) voltarParaJanelaCompleta();
+      }, ESPERA_ANTES_DE_VOLTAR_MS);
+    },
   });
 
   // Painel rápido (Marco 20): o Inserir dele usa um inseridor próprio, que esconde o PAINEL (e não a janela completa)
@@ -517,6 +528,17 @@ function iniciarAplicativo() {
   });
 
   // Uma só janela, com menu lateral: Biblioteca e Configurações. Minimizada, vira o painel rápido ou o ícone flutuante.
+  // Depois do Inserir da janela completa: ela volta, na seção em que estava, com o foco.
+  function voltarParaJanelaCompleta() {
+    const janela = janelaPrincipal.voltarDepoisDeInserir();
+    if (!janela) return;
+    focador.focar(janela).then(() => {
+      if (janela.isDestroyed()) return;
+      janela.focus();
+      janela.webContents.focus();
+    });
+  }
+
   janelaPrincipal = criarJanelaPrincipal({
     caminhos,
     log,
@@ -524,7 +546,21 @@ function iniciarAplicativo() {
     salvarConfig: salvarConfiguracao,
     aplicador,
     obterAplicadoEm: () => aplicador.estadoAtual().aplicadoEm,
-    inserirTexto: (pedido) => inseridor.inserir(pedido),
+    // 07/12/2026: depois do Inserir, a janela completa volta COM o foco. Ela se minimiza durante a colagem (é o que
+    // devolve o foco ao documento, W1) e só volta quando o Ctrl+V já foi mandado e a área de transferência restaurada.
+    // Como o documento está em foco nessa hora, o ajudante de foco a traz para a frente (W9).
+    inserirTexto: async (pedido) => {
+      // Pedido ignorado (já havia outra inserção em andamento): a janela não volta no meio da outra colagem.
+      if (inseridor.emAndamento()) return inseridor.inserir(pedido);
+      voltarDepoisDeColar = true;
+      const resultado = await inseridor.inserir(pedido);
+      // A colagem falhou (o aviso de "texto copiado" já saiu): a janela volta mesmo assim, aqui.
+      if (voltarDepoisDeColar) {
+        voltarDepoisDeColar = false;
+        if (!encerrando && !instalando) voltarParaJanelaCompleta();
+      }
+      return resultado;
+    },
     versaoApp: app.getVersion(),
     analisarAtualizacao: () => atualizador.verificar(),
     instalarAtualizacao: () => pedirInstalacao().catch((erro) => log.erro('Falha ao instalar a nova versão', erro)),

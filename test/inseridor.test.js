@@ -253,3 +253,29 @@ test('sem html (ou html vazio): continua gravando só o texto puro', async () =>
     assert.deepEqual(nomes(a.eventos), ['guardar', 'esconder', 'escrever', 'colar', 'ler', 'restaurar'], String(html));
   }
 });
+
+test('depoisDeColar: avisa logo depois do Ctrl+V, antes da espera para restaurar; não avisa se a colagem falhou', async () => {
+  const eventos = [];
+  let agora = 0;
+  const area = {
+    guardar: async () => [{ 'text/plain': 'antes' }],
+    escreverTexto: async () => {},
+    escreverFormatado: async () => {},
+    lerTexto: async () => 'x',
+    restaurar: async () => {},
+  };
+  const criar = (ok) => criarInseridor({
+    log: { info() {}, aviso() {}, erro() {} },
+    area,
+    esconderJanela: async () => {},
+    colar: async () => { eventos.push(['colar', agora]); return { ok, codigo: ok ? 0 : 1, esgotou: false }; },
+    depoisDeColar: () => eventos.push(['avisou', agora]),
+    esperar: async (ms) => { agora += ms; },
+  });
+  await criar(true).inserir({ texto: 'a', trigger: '/a' });
+  assert.deepEqual(eventos.map((e) => e[0]), ['colar', 'avisou']);
+  assert.equal(eventos[1][1], eventos[0][1], 'o aviso sai na hora da colagem, sem esperar os 600 ms');
+  eventos.length = 0;
+  await criar(false).inserir({ texto: 'a', trigger: '/a' });
+  assert.deepEqual(eventos.map((e) => e[0]), ['colar']);
+});
