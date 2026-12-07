@@ -53,7 +53,7 @@ Os **marcos 13 a 20** vieram depois (as seções de cada um estão mais abaixo).
 | 0.2.0 e 0.2.1 | 01/12/2026 | Marcos 1 a 7 e 9 a 16 (as duas tags apontam para o mesmo commit). O Marco 8 não foi feito: o editor de formatação do Marco 16 ocupou o lugar dele. |
 | 0.2.2 | 02/12/2026 | Marcos 17 a 20 e as mudanças de 02/12/2026 da tabela abaixo. |
 | 0.8.0 | 04/12/2026 | Marcos 21 e 22 e as mudanças de 03/12/2026 e 04/12/2026 da tabela abaixo. (Ia sair como 0.2.3; o número passou para 0.8.0 antes da publicação.) |
-| 0.8.5 (a publicar) | 04/12/2026 | Marcos 23, 24 e 25 e as mudanças "0.8.5" da tabela abaixo. Os snippets oficiais desta versão trazem os links (Marco 24) e os recuos recuperados do Text Blaze. |
+| 0.8.5 (a publicar) | 04/12/2026 | Marcos 23, 24, 25 e 26 e as mudanças "0.8.5" da tabela abaixo. Os snippets oficiais desta versão trazem os links (Marco 24) e os recuos recuperados do Text Blaze. |
 
 ### Correções e mudanças fora dos marcos
 
@@ -1430,6 +1430,85 @@ Critérios de aceite:
 - match list -t do Espanso continua com o mesmo número de atalhos.
 
 Commit: "Marco 25: tabelas nos textos formatados"
+````
+
+---
+
+## Marco 26: formulário dos atalhos no TextCDSP (sem o popup do Espanso)
+
+**Feito em 07/12/2026, entra na versão 0.8.5 (a publicar).** Antes, ao digitar um atalho com campos ou escolhas, quem pergunta os campos é o Espanso, numa janela própria (`espansod.exe modulo form`) com o título "espanso" e o ícone do Espanso. O TextCDSP já sabe perguntar os campos e montar o texto (Marco 21, e o formulário no painel rápido de 04/12/2026), mas só quando a pessoa clica em Inserir; ele não vê o que a pessoa digita.
+
+**O que foi feito (resumo; as decisões e o prompt original estão logo abaixo):**
+- **Passo 0:** P21 (código-fonte do Espanso 2.4.1 e teste no motor real com o kit `;ga` a `;ge`) e W9 (o painel toma o foco quando o pedido vem do pipe: VERIFICADO no Bloco de Notas, no Google Docs e no Word).
+- `src/shared/ganchoPreenchimento.js` (novo): `codigoDoAtalho`, `nomeDoPipe` (um por pasta de dados), `comandoDoGancho` (recusa código ou pipe fora do formato), `lerCodigo`, `precisaDeGancho` (= `precisaPreencher`), `aplicarGancho` (arquivo sem atalho com campos volta idêntico; os textos do gancho entre aspas duplas) e `destinoDoPreenchimento`.
+- `src/main/aplicacaoOficiais.js`: depois dos ajustes, o resultado vai para `cache\oficial-em-uso\` e, com o gancho, para `match\oficial\`; o `estado.json` ganha `gancho` (a versão do gancho), e um estado sem ele (versão anterior do app) faz aplicar de novo; restaurar do cache também põe o gancho. `src/main/biblioteca.js` lê `cache\oficial-em-uso\` (sem ela, `match\oficial\`).
+- `src/main/canalPreenchimento.js` (novo): o named pipe, aberto antes do motor; um código de 12 hexadecimais por conexão, no máximo 64 bytes e 2 s por conexão, 5 pedidos a cada 2 s.
+- `src/main/index.js`: `aoPedirPreenchimento` acha o snippet pelo código e abre os campos conforme a tela; `concluirFormularioDoGancho` devolve o ícone (ou esconde o painel) no fim.
+- Painel: `abrirFormulario` e os canais `rapido:abrir-formulario` e `rapido:formulario-fechado`; no formulário aberto pelo gancho, o botão é **Cancelar** e a dica diz "Esc cancela".
+- Janela pequena: `src/main/janelaPreenchimento.js`, `src/preload/preenchimento.js` e `src/renderer/preenchimento/` (título TextCDSP, ícone do programa, com moldura, por cima, no centro da tela em que está o mouse; o X é Cancelar).
+- `src/renderer/comum/formularioCampos.js` (novo): a montagem dos campos e o teclado, usados pelo painel e pela janela pequena.
+- Nos 257 oficiais: **27** ganham o gancho (15 mistos, 6 formulários, 6 escolhas); o número de atalhos continua 257. Os 4 com só data ou área de transferência continuam com o Espanso (não abrem janela).
+- Testes: `ganchoPreenchimento`, `canalPreenchimento` (com o `cmd` e o pipe de verdade), `janelaPreenchimento`, e os de `aplicacaoOficiais`, `oficiaisPrincipal`, `painelRapidoJanela` e `principal` atualizados.
+
+**Critérios de aceite:**
+- `npm test`: passa (949).
+- P21 e W9: registradas.
+- **Pendentes (teste manual com o programa novo):** os atalhos nas três telas (ícone, painel, janela completa) no Google Docs, no Word e no Bloco de Notas; `match list -t` com 257 atalhos.
+
+**Decisões (do usuário, 07/12/2026):**
+1. **Gancho gerado pelo app (aprovado).** Os textos oficiais não mudam (`snippets-oficiais/`, o cache e o validador continuam iguais, e o validador continua recusando `shell` e `script` nas fontes). Só ao gravar `match\oficial\`, **depois** dos ajustes locais, cada atalho que abriria uma janela do Espanso (`form` ou `choice`, e só se o TextCDSP souber preenchê-lo: `preenchimento.possivel`) é trocado por uma versão mínima: o mesmo `trigger`, `replace: "{{textcdsp}}"` e uma variável `shell` (`cmd`) com um comando **fixo** que manda um código (12 caracteres hexadecimais, calculado do arquivo e do atalho) a um *named pipe* local do TextCDSP. O Espanso apaga o atalho e não escreve nada; o TextCDSP acha o snippet pelo código, pergunta os campos e insere pelo Inserir que já existe. Esta é a **única exceção** à regra "nada de `shell` nos oficiais": vale só para o formato exato gerado pelo app, e o CLAUDE.md passa a registrá-la. O pipe é comunicação local, sem rede.
+2. **Onde os campos aparecem, conforme a tela:**
+   - **Ícone flutuante** (ou só a bandeja): o painel rápido abre direto nos campos; ao Inserir, Copiar ou cancelar, o painel some e o ícone volta (se estava visível).
+   - **Painel rápido aberto:** o painel troca a lista pelos campos; ao terminar, volta à lista e continua aberto, como hoje.
+   - **Janela completa à vista:** uma janela pequena do próprio TextCDSP, com moldura, título **TextCDSP** e o ícone do programa, no formato do popup antigo (rótulos, campos, Inserir, "Enter insere, Esc cancela"). O popup do Espanso não é mantido: o título "espanso" está fixo no código do `espansod.exe` e o ícone nem é passado ao formulário (ESPANSO-NOTAS, P21), e o programa não pode ser modificado.
+3. **Cancelar não devolve o atalho, como no Espanso.** O Espanso apaga o atalho antes de abrir o formulário e não o devolve quando a pessoa cancela (ESPANSO-NOTAS, P21). O TextCDSP faz o mesmo: o Esc (ou Voltar/Cancelar) só fecha os campos, e nada é escrito no documento. (Decidido em 07/12/2026, depois de uma primeira escolha por colar o atalho de volta, feita quando se pensava que o Espanso o deixava na tela.)
+
+````text
+Leia o CLAUDE.md, o docs/MARCOS.md (este marco), docs/ESPANSO-NOTAS.md (P7, P12, P13, P14 e P16), docs/WINDOWS-NOTAS.md
+(W1, W4, W7 e W8), src/main/aplicacaoOficiais.js, src/shared/oficiais.js, src/main/biblioteca.js, src/shared/preenchimento.js,
+src/main/painelRapido.js, src/renderer/rapido/rapido.js, src/main/inserir.js e src/main/index.js. Execute o MARCO 26.
+
+Objetivo: ao digitar um atalho com campos ou escolhas, quem pergunta os campos é o TextCDSP (painel rápido ou uma janela
+pequena "TextCDSP"), nunca o popup do Espanso.
+
+Entregas:
+0. Verificação primeiro, numa cópia do motor em %TEMP% (roteiro do fim do ESPANSO-NOTAS.md), registrada como P21:
+   - um match com variável shell (cmd) de saída vazia apaga o atalho e não escreve nada?
+   - aparece janela de cmd? quanto tempo passa entre digitar e o pipe receber o código?
+   - se o pipe não existir (TextCDSP fechado), o que o Espanso faz?
+   - o título "espanso" do modulo form está fixo no espansod.exe?
+   - ao cancelar o formulário do Espanso (Esc), o atalho continua na tela?
+   E em docs/WINDOWS-NOTAS.md, W9: o painel toma o foco quando o pedido vem do pipe (o TextCDSP não recebeu a última
+   tecla, ao contrário do W8)? Se não tomar, registrar antes de seguir e propor a alternativa.
+1. src/shared/ganchoPreenchimento.js (novo, puro, com teste): precisaDeGancho(match), codigoDoAtalho(arquivo, trigger),
+   nomeDoPipe(usuario), montarMatchComGancho(match, nomeDoPipe) e ehGanchoDoTextCDSP(match) (reconhece só o formato exato).
+2. src/main/aplicacaoOficiais.js: o gancho entra depois dos ajustes, só no que vai para match\oficial\. A Biblioteca, o
+   cache e o validador continuam lendo o oficial puro. match list -t continua com o mesmo número de atalhos.
+3. src/main/canalPreenchimento.js (novo): servidor do named pipe (node:net). Aceita só um código de 12 hexadecimais por
+   conexão, ignora o resto, tem limite de frequência e loga só o atalho.
+4. src/main/index.js: aoPedirPreenchimento(codigo) acha o snippet, chama prepararCampos e escolhe o destino pela tela
+   (decisão 2). Encerrando ou instalando: ignora e loga.
+5. Painel: abrirFormulario({ campos, origem }) e o canal rapido:abrir-formulario (do processo principal para a página);
+   com origem "icone", ao terminar o painel volta a ser o ícone.
+6. Janela pequena: src/main/janelaPreenchimento.js, src/renderer/preenchimento/ e preload próprio, com as regras de
+   segurança de sempre; a montagem dos campos sai de rapido.js para um arquivo usado pelas duas páginas (elemento a
+   elemento, nunca innerHTML); inseridor próprio, que esconde essa janela durante a colagem.
+7. Cancelar (decisão 3): só fecha os campos (o painel volta à lista, ou ao ícone; a janela pequena some), sem escrever nada no documento.
+8. Documentos: CLAUDE.md (a exceção do gancho e as janelas novas), docs/INSTALACAO.md e este marco.
+
+Testes: o gancho (quem precisa, código, formato exato, ajustes continuam valendo), a aplicação dos oficiais com gancho,
+o canal (recusa código inválido e excesso), a escolha do destino em cada tela e o cancelar.
+
+Critérios de aceite:
+- npm test passa.
+- P21 e W9 registradas.
+- No Google Docs, no Word e no Bloco de Notas, com !9pforasus (campos), um atalho de Fora do Fluxo (escolhas) e \ms
+  (área de transferência), nas três telas (ícone, painel e janela completa): o popup "espanso" não aparece; o texto
+  entra no lugar do cursor e é igual ao que o Espanso dava com as mesmas respostas; com o ícone, ele volta no fim;
+  cancelar não escreve nada (o atalho fica apagado, como no Espanso).
+- match list -t continua com o mesmo número de atalhos.
+
+Commit: "Marco 26: formulário dos atalhos no TextCDSP"
 ````
 
 ---

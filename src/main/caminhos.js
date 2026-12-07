@@ -60,6 +60,11 @@ function criarCaminhos({ empacotado, resourcesPath, appPath, userData }) {
     antigoOficial: path.join(cache, 'oficial.antigo'),
     stagingCache: path.join(cache, 'ultima-valida.novo'),
     antigoCache: path.join(cache, 'ultima-valida.antigo'),
+    // Marco 26: o oficial em uso (com os ajustes locais) SEM o gancho do formulário. É o que a Biblioteca lê; o
+    // match\oficial\ do Espanso tem o mesmo conteúdo, mas com o gancho nos atalhos com campos (ganchoPreenchimento.js).
+    oficialEmUso: path.join(cache, 'oficial-em-uso'),
+    stagingEmUso: path.join(cache, 'oficial-em-uso.novo'),
+    antigoEmUso: path.join(cache, 'oficial-em-uso.antigo'),
     // Cópia local do instalador novo, conferida antes de executar (Marco 7). Apagada a cada inicialização.
     instalador: path.join(cache, 'instalador'),
 
@@ -92,6 +97,9 @@ function criarCaminhos({ empacotado, resourcesPath, appPath, userData }) {
     // Painel rápido (Marco 20): entre o ícone e a janela completa
     paginaRapido: path.join(appPath, 'src', 'renderer', 'rapido', 'index.html'),
     preloadRapido: path.join(appPath, 'src', 'preload', 'rapido.js'),
+    // Janela pequena "TextCDSP" (Marco 26): os campos de um atalho digitado com a janela completa à vista
+    paginaPreenchimento: path.join(appPath, 'src', 'renderer', 'preenchimento', 'index.html'),
+    preloadPreenchimento: path.join(appPath, 'src', 'preload', 'preenchimento.js'),
   };
 }
 

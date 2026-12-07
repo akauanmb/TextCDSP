@@ -1,0 +1,46 @@
+/* Janela pequena "TextCDSP" (Marco 26): só os campos de um atalho. As cores são as do painel rápido. */
+
+:root {
+  --azul: #232c77; /* o azul do ícone da CDSP (assets/icon128.png) */
+  --borda: #c8d3de;
+  --fundo: #ffffff;
+  --suave: #f3f6f9;
+  --texto: #1f2933;
+  --fraco: #5b6773;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 13px;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+.formulario { height: 100%; display: flex; flex-direction: column; padding: 10px 12px; }
+.formulario-topo { display: flex; gap: 6px; align-items: baseline; padding-bottom: 8px; }
+.item-trigger { font-family: Consolas, "Courier New", monospace; font-weight: 600; color: var(--azul); }
+.formulario-nome { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.formulario-campos { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.formulario-campo { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
+.formulario-campo label { font-size: 12px; color: var(--fraco); }
+.formulario-campo input, .formulario-campo textarea, .formulario-campo select {
+  width: 100%;
+  padding: 5px 7px;
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+  font: inherit;
+}
+.formulario-campo textarea { resize: vertical; }
+.formulario-campo :focus { outline: 2px solid var(--azul); outline-offset: -1px; }
+.formulario-acoes { display: flex; gap: 6px; padding-top: 6px; }
+.formulario-acoes button { padding: 5px 12px; border: 1px solid var(--borda); border-radius: 4px; background: #fff; font: inherit; cursor: pointer; }
+.formulario-acoes button.principal { background: var(--azul); border-color: var(--azul); color: #fff; }
+.formulario-acoes button:disabled { opacity: 0.6; cursor: default; }
+.formulario-dica { margin: 4px 0 0; color: var(--fraco); font-size: 11px; }
+
+.mensagem { min-height: 18px; margin: 4px 0 0; color: var(--fraco); font-size: 12px; }
+.mensagem.erro { color: #a61b1b; }

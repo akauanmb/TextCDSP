@@ -117,6 +117,25 @@ O que conferir (Bloco de Notas, Google Docs e Word):
 
 Se o item 1 falhar (o painel aparece sem foco ou piscando na barra de tarefas), registrar aqui antes de mudar a forma de abrir.
 
+## W9. Marco 26: o painel toma o foco quando o pedido vem do pipe?
+
+**VERIFICADO em 07/12/2026 no Bloco de Notas, no Google Docs e no Word (relato do usuário):** ao digitar `;ge`, a janela
+de teste apareceu rápido, o terminal mostrou "a janela tem o foco? SIM" e deu para digitar nela sem clicar.
+**NÃO VERIFICADO:** o item 2 (a janela já aberta atrás do documento).
+
+No Marco 26, quem avisa o TextCDSP de que a pessoa digitou um atalho com campos é um `cmd` que o Espanso
+roda e que escreve num *named pipe* (docs/ESPANSO-NOTAS.md, P21). Diferente do W8, o TextCDSP **não** recebeu a última tecla:
+quem a recebeu foi o Espanso. O Windows pode recusar a troca de foco, e o painel apareceria sem o cursor nos campos (ou
+piscando na barra de tarefas).
+
+O que conferir, com o kit do Marco 26 (`ouvinte.js` rodando e o motor de teste com `;ge`), no Bloco de Notas, no Google Docs
+e no Word:
+1. digitar `;ge`: a janela de teste aparece **e dá para digitar nela sem clicar**? (o terminal do `ouvinte.js` mostra
+   "a janela tem o foco? SIM/NÃO");
+2. digitar `;ge` de novo, com a janela já aberta atrás do documento: ela volta para a frente com o foco?
+
+Se falhar, registrar aqui e propor a alternativa antes de seguir com o marco.
+
 ---
 
 ## Área de transferência no Electron 45 (VERIFICADO)

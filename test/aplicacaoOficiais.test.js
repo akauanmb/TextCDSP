@@ -114,7 +114,7 @@ test('a troca não deixa pastas temporárias para trás', async (t) => {
   await a.aplicador.aplicar();
   fs.writeFileSync(path.join(a.fonte, 'a.yml'), yml(bloco('/cont'), bloco('/hoje'), bloco('/novo')));
   await a.aplicador.aplicar();
-  assert.deepEqual(listar(a.caminhos.cache), ['estado.json', 'ultima-valida']);
+  assert.deepEqual(listar(a.caminhos.cache), ['estado.json', 'oficial-em-uso', 'ultima-valida']);
 });
 
 test('conteúdo novo na fonte substitui o que estava em uso', async (t) => {
@@ -210,7 +210,7 @@ test('árvore com raiz e 2 níveis é aplicada igual, e também no cache', async
   for (const nome of esperado) {
     assert.equal(fs.readFileSync(path.join(a.caminhos.oficial, nome), 'utf8'), fs.readFileSync(path.join(a.fonte, nome), 'utf8'));
   }
-  assert.deepEqual(listar(a.caminhos.cache), ['estado.json', 'ultima-valida']); // sem temporárias
+  assert.deepEqual(listar(a.caminhos.cache), ['estado.json', 'oficial-em-uso', 'ultima-valida']); // sem temporárias
 });
 
 test('_historico e _pasta ficam de fora de oficial\\ e do cache', async (t) => {
@@ -733,4 +733,71 @@ test('testarFonte não altera nada em disco', async (t) => {
   await testarFonte(a.fonte);
   assert.deepEqual(listar(a.caminhos.oficial), []);
   assert.equal(fs.existsSync(a.caminhos.cache), false);
+});
+
+// ---------------------------------------------------------------------------
+// Marco 26: o gancho do formulário (match\oficial\ com o gancho; cache\oficial-em-uso\ sem ele)
+// ---------------------------------------------------------------------------
+
+const { carregarBiblioteca } = require('../src/main/biblioteca');
+const { VERSAO_GANCHO, codigoDoAtalho } = require('../src/shared/ganchoPreenchimento');
+
+const COM_ESCOLHA = yml(bloco('/cont')) + [
+  '  - trigger: "/campo"',
+  '    label: "Com campo"',
+  '    replace: "Olá {{nome}}!"',
+  '    vars:',
+  '      - name: nome',
+  '        type: choice',
+  '        params:',
+  '          values:',
+  '            - "Ana"',
+  '            - "Beto"',
+  '',
+].join('\n');
+
+test('Marco 26: o atalho com campos vai para o Espanso com o gancho; a Biblioteca lê a cópia sem ele', async (t) => {
+  const a = ambiente(t, { 'a.yml': COM_ESCOLHA });
+  const r = await a.aplicador.aplicar();
+  assert.equal(r.status, 'atualizado');
+  const doMotor = fs.readFileSync(path.join(a.caminhos.oficial, 'a.yml'), 'utf8');
+  assert.match(doMotor, /type: "shell"/);
+  assert.match(doMotor, new RegExp(`echo ${codigoDoAtalho('a.yml', '/campo')} >`));
+  assert.doesNotMatch(doMotor, /type: choice/);
+  assert.match(doMotor, /replace: "texto"/, 'o atalho sem campos continua igual');
+  assert.equal(fs.readFileSync(path.join(a.caminhos.oficialEmUso, 'a.yml'), 'utf8'), COM_ESCOLHA, 'a cópia sem gancho é o oficial como está');
+  assert.equal(lerEstado(a.caminhos.estado).gancho, VERSAO_GANCHO);
+  assert.ok(a.registro.info.some((m) => /1 atalho\(s\) com campos preenchidos pelo TextCDSP/.test(m)));
+
+  const biblioteca = await carregarBiblioteca(a.caminhos);
+  const campo = biblioteca.snippets.find((s) => s.trigger === '/campo');
+  assert.ok(campo && campo.precisaPreencher !== false, 'a Biblioteca vê o atalho com os campos, não o gancho');
+  assert.equal(campo.tipo, 'escolha');
+});
+
+test('Marco 26: vindo de uma versão sem gancho (mesmo oficial e sem a cópia), aplica de novo', async (t) => {
+  const a = ambiente(t, { 'a.yml': COM_ESCOLHA });
+  await a.aplicador.aplicar();
+  // Como a versão anterior do app deixava: estado sem "gancho", match\oficial\ puro e nenhuma cópia em uso.
+  const estado = lerEstado(a.caminhos.estado);
+  delete estado.gancho;
+  fs.writeFileSync(a.caminhos.estado, JSON.stringify(estado));
+  fs.writeFileSync(path.join(a.caminhos.oficial, 'a.yml'), COM_ESCOLHA);
+  fs.rmSync(a.caminhos.oficialEmUso, { recursive: true, force: true });
+
+  const r = await a.aplicador.aplicar();
+  assert.equal(r.status, 'atualizado');
+  assert.match(fs.readFileSync(path.join(a.caminhos.oficial, 'a.yml'), 'utf8'), /type: "shell"/);
+  assert.ok(fs.existsSync(path.join(a.caminhos.oficialEmUso, 'a.yml')));
+});
+
+test('Marco 26: restaurar do cache põe o gancho em match\\oficial\\ e o oficial puro na cópia em uso', async (t) => {
+  const a = ambiente(t, { 'a.yml': COM_ESCOLHA });
+  await a.aplicador.aplicar();
+  fs.rmSync(a.caminhos.oficial, { recursive: true, force: true });
+  fs.rmSync(a.caminhos.oficialEmUso, { recursive: true, force: true });
+  fs.mkdirSync(a.caminhos.oficial, { recursive: true });
+  assert.equal(await a.aplicador.restaurarDoCache(), true);
+  assert.match(fs.readFileSync(path.join(a.caminhos.oficial, 'a.yml'), 'utf8'), /type: "shell"/);
+  assert.equal(fs.readFileSync(path.join(a.caminhos.oficialEmUso, 'a.yml'), 'utf8'), COM_ESCOLHA);
 });

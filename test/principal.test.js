@@ -167,7 +167,7 @@ function arquivosJs(pasta) {
 
 test('toda BrowserWindow tem contextIsolation true, nodeIntegration false e sandbox true', () => {
   const comJanela = arquivosJs(path.join(raiz, 'src', 'main')).filter((f) => fs.readFileSync(f, 'utf8').includes('new BrowserWindow('));
-  assert.deepEqual(comJanela.map((f) => path.basename(f)).sort(), ['iconeFlutuante.js', 'janelaPrincipal.js', 'painelRapido.js']);
+  assert.deepEqual(comJanela.map((f) => path.basename(f)).sort(), ['iconeFlutuante.js', 'janelaPreenchimento.js', 'janelaPrincipal.js', 'painelRapido.js']);
   for (const arquivo of comJanela) {
     const codigo = fs.readFileSync(arquivo, 'utf8');
     const janelas = (codigo.match(/new BrowserWindow\(/g) || []).length;

@@ -18,15 +18,16 @@ const pagina = ler('src', 'renderer', 'rapido', 'index.html');
 const script = ler('src', 'renderer', 'rapido', 'rapido.js');
 const estilo = ler('src', 'renderer', 'rapido', 'estilo.css');
 
-test('canais: só os oito do painel, todos conferindo a origem, e os mesmos no preload', () => {
+test('canais: só os nove do painel, todos conferindo a origem, e os mesmos no preload', () => {
   // rapido:campos no lugar de rapido:preencher: o formulário de um atalho com campos abre no próprio painel.
-  const canais = ['rapido:abrir-completo', 'rapido:campos', 'rapido:copiar', 'rapido:favoritar', 'rapido:favoritos-expandido', 'rapido:inserir', 'rapido:listar', 'rapido:recolher'];
+  // Marco 26: rapido:formulario-fechado (o formulário aberto pelo gancho terminou) e rapido:abrir-formulario.
+  const canais = ['rapido:abrir-completo', 'rapido:campos', 'rapido:copiar', 'rapido:favoritar', 'rapido:favoritos-expandido', 'rapido:formulario-fechado', 'rapido:inserir', 'rapido:listar', 'rapido:recolher'];
   assert.deepEqual(canaisDe(principal, /ipcMain\.handle\('([^']+)'/g), canais);
   assert.equal(canaisDe(principal, /ipcMain\.on\('([^']+)'/g).length, 0);
   assert.equal((principal.match(/somenteDoPainel\(/g) || []).length, canais.length, 'cada canal passa por somenteDoPainel');
   assert.deepEqual(canaisDe(preload, /invoke\('([^']+)'/g), canais);
-  assert.deepEqual(canaisDe(preload, /ipcRenderer\.on\('([^']+)'/g), ['rapido:mostrado']);
-  assert.deepEqual(canaisDe(principal, /webContents\.send\('([^']+)'/g), ['rapido:mostrado', 'rapido:mostrado']);
+  assert.deepEqual(canaisDe(preload, /ipcRenderer\.on\('([^']+)'/g), ['rapido:abrir-formulario', 'rapido:mostrado']);
+  assert.deepEqual(canaisDe(principal, /webContents\.send\('([^']+)'/g), ['rapido:abrir-formulario', 'rapido:mostrado', 'rapido:mostrado']);
 });
 
 test('janela: sem moldura, redimensionável, fora da barra de tarefas, sempre por cima e com o tamanho do módulo puro', () => {
@@ -104,12 +105,15 @@ test('cores: o azul da interface é o do ícone da CDSP', () => {
 
 test('Esc: não recolhe nem fecha o painel; só volta do formulário de preenchimento para a lista', () => {
   const codigo = semComentarios(script);
-  assert.equal(codigo.split('Escape').length - 1, 1, 'o Esc aparece uma vez só, no formulário');
-  const formulario = codigo.slice(codigo.indexOf("$('formulario').addEventListener('keydown'"));
-  assert.ok(formulario.startsWith("$('formulario').addEventListener('keydown'"));
-  assert.ok(formulario.indexOf("e.key === 'Escape'") < formulario.indexOf('fecharFormulario()'));
+  // Marco 26: o teclado do formulário está em src/renderer/comum/formularioCampos.js (o mesmo da janela pequena).
+  assert.equal(codigo.split('Escape').length - 1, 0, 'o painel não trata o Esc fora do formulário');
+  const comum = semComentarios(ler('src', 'renderer', 'comum', 'formularioCampos.js'));
+  assert.equal(comum.split('Escape').length - 1, 1);
+  assert.ok(comum.indexOf("e.key === 'Escape'") < comum.indexOf('aoCancelar()'));
+  assert.match(codigo, /tratarTeclas\(\$\('formulario'\), \$\('formulario-campos'\), \{ aoInserir: \(\) => enviarFormulario\('inserir'\), aoCancelar: fecharFormulario \}\)/);
   const fechar = codigo.slice(codigo.indexOf('function fecharFormulario'), codigo.indexOf('async function enviarFormulario'));
   assert.ok(!fechar.includes('recolher') && !fechar.includes('abrirCompleto'));
+  assert.ok(pagina.indexOf('../comum/formularioCampos.js') < pagina.indexOf('rapido.js'));
 });
 
 test('atalho com campos: o formulário abre no próprio painel (rapido:campos) e as respostas vão no Inserir e no Copiar', () => {

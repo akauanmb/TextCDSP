@@ -49,9 +49,10 @@ dist/            (gitignored) saída do build
   - `ordem.json` (e `.bak`): a ordem que a pessoa deu, arrastando, às pastas, arquivos e atalhos da Biblioteca, só neste computador (Marco 22). Nunca muda os arquivos do Espanso; um item novo entra no fim da pasta dele.
   - `engine\`: cópia do Espanso portable em uso.
   - `cache\ultima-valida\`: última versão válida dos snippets oficiais.
+  - `cache\oficial-em-uso\`: os oficiais em uso (com os ajustes locais) **sem** o gancho do formulário (Marco 26). É o que a Biblioteca lê; `match\oficial\` tem o mesmo conteúdo com o gancho.
   - `cache\instalador\`: cópia temporária do instalador novo, apagada a cada inicialização.
   - `logs\app.log`.
-- Snippets oficiais em uso: `engine\<pasta de config do portable>\match\oficial\`.
+- Snippets oficiais em uso: `engine\<pasta de config do portable>\match\oficial\` (com o gancho do formulário nos atalhos com campos, Marco 26).
 - Snippets pessoais: `...\match\pessoal.yml`.
 
 ## Regras de código
@@ -70,6 +71,7 @@ dist/            (gitignored) saída do build
 - `src/shared/` não importa `fs`, `electron` nem nada com efeito colateral, para poder ser testado com dados em memória.
 - Testes com `node:test` (`npm test`). Todo módulo em `src/shared/` tem teste.
 - Os snippets oficiais **nunca** podem usar variáveis `shell` ou `script`, porque isso executaria comandos em todas as máquinas do setor. O validador rejeita essas variáveis.
+  - **Única exceção (Marco 26, aprovada em 07/12/2026): o gancho do formulário.** Só no que vai para `match\oficial\` (depois dos ajustes locais), cada atalho com campos ou escolhas que o TextCDSP sabe preencher vira o mesmo `trigger` com uma variável `shell` (`cmd`) de comando **fixo**, gerado por `src/shared/ganchoPreenchimento.js`: `echo <código> >\\.\pipe\textcdsp-preencher-<...> 2>nul & exit /b 0`. Código e nome do pipe são só hexadecimais calculados pelo app; nada de um snippet entra no comando. O Espanso apaga o atalho e o TextCDSP abre os campos (painel rápido ou a janela pequena "TextCDSP", `src/main/janelaPreenchimento.js`), recebendo o código por um named pipe local (`src/main/canalPreenchimento.js`, sem rede). As fontes, o cache e o validador continuam sem `shell`; o comando sempre sai com 0 (senão o Espanso escreveria o erro no documento, docs/ESPANSO-NOTAS.md, P21).
 
 ## Comandos
 

@@ -12,6 +12,7 @@
   const { resultadosDaBusca, MARCAS_DO_RESUMO, ESTILOS_DO_RESUMO } = window.CDSPPainelRapido;
   const { MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { normalizarCor, normalizarEndereco } = window.CDSPFormatacao;
+  const { valoresIniciais, montarCampos, focarPrimeiro, tratarTeclas } = window.CDSPFormularioCampos;
   const $ = (id) => document.getElementById(id);
 
   let itens = [];
@@ -236,28 +237,18 @@
       mensagem((r && r.mensagem) || 'Não foi possível abrir o formulário.', 'erro');
       return;
     }
-    const valores = {};
-    for (const c of r.campos) valores[c.chave] = c.tipo === 'escolha' || c.tipo === 'lista' ? 0 : c.padrao || '';
-    preenchendo = { item, trigger: r.trigger, label: r.label, campos: r.campos, valores };
+    comecarFormulario(item, r, false);
+  }
+
+  // `doGancho` (Marco 26): a pessoa digitou o atalho em outro programa e o formulário abriu sozinho. O Espanso já apagou
+  // o atalho; Cancelar (ou Esc) não escreve nada e, se o painel foi aberto só para isso, ele volta a ser o ícone.
+  function comecarFormulario(item, r, doGancho) {
+    preenchendo = { item, trigger: r.trigger, label: r.label, campos: r.campos, valores: valoresIniciais(r.campos), doGancho };
+    $('formulario-voltar').textContent = doGancho ? 'Cancelar' : 'Voltar';
+    $('formulario-dica').textContent = doGancho ? 'Ctrl+Enter insere. Esc cancela.' : 'Ctrl+Enter insere. Esc volta para a lista.';
     mensagem('');
     desenharFormulario();
     focarFormulario();
-  }
-
-  function controleDoCampo(c, id) {
-    const p = preenchendo;
-    if (c.tipo === 'escolha' || c.tipo === 'lista') {
-      const lista = el('select', { id, 'data-chave': c.chave }, c.opcoes.map((rotulo, i) => el('option', { value: String(i), texto: rotulo })));
-      lista.value = String(p.valores[c.chave]);
-      lista.addEventListener('change', () => { p.valores[c.chave] = Number(lista.value); });
-      return lista;
-    }
-    const caixa = c.tipo === 'texto-longo'
-      ? el('textarea', { id, 'data-chave': c.chave, rows: '3' })
-      : el('input', { id, 'data-chave': c.chave, type: 'text', autocomplete: 'off', spellcheck: 'false' });
-    caixa.value = p.valores[c.chave];
-    caixa.addEventListener('input', () => { p.valores[c.chave] = caixa.value; });
-    return caixa;
   }
 
   function desenharFormulario() {
@@ -270,22 +261,25 @@
     }
     $('formulario-trigger').textContent = preenchendo.trigger;
     $('formulario-nome').textContent = preenchendo.label;
-    $('formulario-campos').replaceChildren(...preenchendo.campos.map((c, i) => {
-      const id = `campo-${i}`;
-      return el('div', { classe: 'formulario-campo' }, el('label', { for: id, texto: c.rotulo }), controleDoCampo(c, id));
-    }));
+    montarCampos($('formulario-campos'), preenchendo.campos, preenchendo.valores);
   }
 
   function focarFormulario() {
-    const primeiro = document.querySelector('#formulario-campos [data-chave]');
-    if (primeiro) primeiro.focus();
+    focarPrimeiro($('formulario-campos'));
+  }
+
+  // Fim de um formulário aberto pelo gancho: o processo principal decide se o painel continua (estava aberto) ou some.
+  function avisarFimDoGancho(p) {
+    if (p && p.doGancho) api.formularioFechado().catch(() => {});
   }
 
   function fecharFormulario() {
+    const p = preenchendo;
     preenchendo = null;
     desenharFormulario();
     desenhar();
     $('busca').focus();
+    avisarFimDoGancho(p);
   }
 
   // Manda só o id e as respostas: o texto é montado no processo principal, que confere as respostas de novo.
@@ -308,6 +302,7 @@
         desenhar();
       }
       mensagem(modo === 'copiar' ? 'Copiado: cole com Ctrl+V.' : `${p.trigger} inserido.`, 'ok');
+      avisarFimDoGancho(p);
     } catch {
       mensagem(modo === 'copiar' ? 'Não foi possível copiar. Tente de novo.' : 'Não foi possível inserir. Use Copiar e cole com Ctrl+V.', 'erro');
     } finally {
@@ -318,22 +313,14 @@
   $('formulario-inserir').addEventListener('click', () => enviarFormulario('inserir'));
   $('formulario-copiar').addEventListener('click', () => enviarFormulario('copiar'));
   $('formulario-voltar').addEventListener('click', fecharFormulario);
-  $('formulario').addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      // No formulário, o Esc só volta para a lista (o painel continua aberto: decisão 7 do Marco 20).
-      e.preventDefault();
-      fecharFormulario();
-    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      enviarFormulario('inserir');
-    } else if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT') {
-      // Enter num campo de uma linha: vai para o próximo campo; no último, insere.
-      e.preventDefault();
-      const controles = Array.from(document.querySelectorAll('#formulario-campos [data-chave]'));
-      const proximo = controles[controles.indexOf(e.target) + 1];
-      if (proximo) proximo.focus();
-      else enviarFormulario('inserir');
-    }
+  // No formulário, o Esc só volta para a lista (o painel continua aberto: decisão 7 do Marco 20); Ctrl+Enter insere;
+  // Enter num campo de uma linha vai para o próximo campo (no último, insere).
+  tratarTeclas($('formulario'), $('formulario-campos'), { aoInserir: () => enviarFormulario('inserir'), aoCancelar: fecharFormulario });
+
+  // Marco 26: a pessoa digitou um atalho com campos em outro programa; o processo principal manda os campos.
+  api.aoAbrirFormulario((dados) => {
+    if (!dados || typeof dados.id !== 'string' || !Array.isArray(dados.campos)) return;
+    comecarFormulario({ id: dados.id, trigger: String(dados.trigger || '') }, dados, true);
   });
 
   // Enter: insere o marcado (com campos, abre o formulário no painel; sem Inserir possível, copia).

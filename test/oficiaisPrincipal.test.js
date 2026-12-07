@@ -84,7 +84,8 @@ async function ambiente(t) {
   const lista = async () => (await carregarBiblioteca(caminhos)).snippets;
   const achar = async (trigger) => (await lista()).find((s) => s.trigger === trigger);
   const idDe = async (trigger) => (await achar(trigger)).id;
-  const lerOficialArquivo = (nome) => fs.readFileSync(path.join(caminhos.oficial, nome), 'utf8');
+  // Marco 26: o oficial em uso como a Biblioteca o vê (sem o gancho do formulário; match\oficial\ tem o gancho).
+  const lerOficialArquivo = (nome) => fs.readFileSync(path.join(caminhos.oficialEmUso, nome), 'utf8');
   const triggersEm = (nome) => lerMatchesOficiais(lerOficialArquivo(nome)).map((m) => m.trigger);
   return { base, caminhos, fonte, aplicador, deps, lista, achar, idDe, lerOficialArquivo, triggersEm };
 }

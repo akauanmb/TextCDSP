@@ -9,6 +9,9 @@
 // cache\ultima-valida\ guarda o oficial PURO. Um ajuste nunca bloqueia nem atrasa uma atualização oficial: se não puder
 // ser aplicado (o oficial mudou, o atalho sumiu, o conjunto ficaria inválido), é ignorado e fica guardado.
 //
+// Gancho do formulário (Marco 26): o resultado com os ajustes vai para cache\oficial-em-uso\ (é o que a Biblioteca
+// lê) e, com o gancho nos atalhos com campos (src/shared/ganchoPreenchimento.js), para match\oficial\ (o Espanso).
+//
 // A lógica de disco está em funções que recebem os caminhos por parâmetro, para testar sem Electron.
 // A pasta temporária da troca fica FORA de match\ (em cache\): o Espanso carrega qualquer .yml de
 // subpastas de match\ (docs/ESPANSO-NOTAS.md, P6), então uma pasta "oficial.novo" lá dentro seria lida.
@@ -19,6 +22,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { validarBiblioteca } = require('../shared/validador');
 const { aplicarAjustes } = require('../shared/oficiais');
+const { aplicarGancho, nomeDoPipe, VERSAO_GANCHO } = require('../shared/ganchoPreenchimento');
 const { lerAjustes, hashDosAjustes } = require('./ajustes');
 
 const TEMPO_MAXIMO_LEITURA_MS = 20000;
@@ -190,7 +194,8 @@ async function substituirPasta({ destino, staging, antigo, arquivos, renomear = 
 }
 
 // Se match\oficial\ estiver sem arquivos e houver uma última versão válida em cache\, restaura dela.
-async function restaurarDoCache({ oficial, ultimaValida, staging, antigo }) {
+// Marco 26: com `emUso` e `prepararParaMotor`, o oficial vai para emUso como está e, com o gancho, para match\oficial\.
+async function restaurarDoCache({ oficial, ultimaValida, staging, antigo, emUso = null, prepararParaMotor = null }) {
   if (await temArquivosYml(oficial)) return false;
   let arquivos;
   try {
@@ -199,7 +204,8 @@ async function restaurarDoCache({ oficial, ultimaValida, staging, antigo }) {
     return false;
   }
   if (arquivos.length === 0) return false;
-  await substituirPasta({ destino: oficial, staging, antigo, arquivos });
+  if (emUso) await substituirPasta({ destino: emUso.destino, staging: emUso.staging, antigo: emUso.antigo, arquivos });
+  await substituirPasta({ destino: oficial, staging, antigo, arquivos: prepararParaMotor ? prepararParaMotor(arquivos) : arquivos });
   return true;
 }
 
@@ -283,6 +289,10 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
   let hashComErroAvisado = null;
   let statusAnterior = null;
   let avisoDeAjustesInvalidos = '';
+  // Marco 26: o named pipe deste usuário, para onde o gancho manda o código do atalho digitado.
+  const pipe = nomeDoPipe(caminhos.dados);
+  const emUso = { destino: caminhos.oficialEmUso, staging: caminhos.stagingEmUso, antigo: caminhos.antigoEmUso };
+  const comGancho = (arquivos, snippets) => aplicarGancho(arquivos, snippets, pipe);
 
   // Os ajustes locais. Arquivo inválido = nenhum ajuste (o oficial segue puro) e um aviso no log; o arquivo não é tocado.
   const lerAjustesDaPessoa = () => {
@@ -354,7 +364,9 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
     const ajustes = lerAjustesDaPessoa();
     const hashAjustes = hashDosAjustes(ajustes);
     // Igual ao que já está aplicado (o oficial e os ajustes): nada a fazer (a menos que alguém tenha esvaziado match\oficial\).
-    if (estado && estado.hash === hash && (estado.hashAjustes || '') === hashAjustes && (await temArquivosYml(caminhos.oficial))) {
+    // Marco 26: também refaz se o gancho mudou de versão ou se ainda não há a cópia sem gancho (versão anterior do app).
+    if (estado && estado.hash === hash && (estado.hashAjustes || '') === hashAjustes && estado.gancho === VERSAO_GANCHO
+      && (await temArquivosYml(caminhos.oficial)) && (await temArquivosYml(caminhos.oficialEmUso))) {
       hashComErroAvisado = null;
       return definir({ status: 'atualizado', ...aplicado, erros: [], avisos: avisosAplicados, mensagem: '' });
     }
@@ -373,8 +385,11 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
     const { arquivos, situacao } = aplicarAjustes(puros, ajustes, validar);
     const validacao = ajustes.length === 0 ? validarBiblioteca(puros, { pessoais }) : validar(arquivos);
 
+    // Marco 26: os atalhos com campos vão para o Espanso com o gancho; a Biblioteca lê a cópia sem ele.
+    const paraOMotor = comGancho(arquivos, validacao.snippets);
     try {
-      await substituirPasta({ destino: caminhos.oficial, staging: caminhos.stagingOficial, antigo: caminhos.antigoOficial, arquivos });
+      await substituirPasta({ ...emUso, arquivos });
+      await substituirPasta({ destino: caminhos.oficial, staging: caminhos.stagingOficial, antigo: caminhos.antigoOficial, arquivos: paraOMotor.arquivos });
     } catch (erro) {
       log.erro('Não foi possível aplicar os snippets oficiais; a versão anterior foi mantida', erro);
       return erroNaFonte([{ arquivo: '(aplicação)', linha: null, regra: 'aplicacao', mensagem: `Não foi possível aplicar os snippets neste computador (${descreverErroDeArquivo(erro)}). A versão anterior foi mantida.` }], hash);
@@ -389,7 +404,7 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
     const aplicadoEm = new Date().toISOString();
     const resumo = situacao.map(({ arquivo, trigger, acao, triggerNovo, labelNovo, estado, desatualizado, motivo }) => ({ arquivo, trigger, acao, triggerNovo, labelNovo, estado, desatualizado, motivo }));
     try {
-      await gravarEstado(caminhos.estado, { hash, hashAjustes: hashDosAjustes(ajustes), aplicadoEm, totalSnippets: validacao.snippets.length, avisos: validacao.avisos, ajustes: resumo });
+      await gravarEstado(caminhos.estado, { hash, hashAjustes: hashDosAjustes(ajustes), gancho: VERSAO_GANCHO, aplicadoEm, totalSnippets: validacao.snippets.length, avisos: validacao.avisos, ajustes: resumo });
     } catch (erro) {
       log.aviso('Não foi possível gravar o estado da aplicação dos oficiais', erro);
     }
@@ -398,7 +413,7 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
       log.aviso(`Ajuste local ignorado (${a.acao} ${a.trigger} em ${a.arquivo}): ${a.motivo}`);
     }
     const ignorados = situacao.filter((x) => x.estado !== 'aplicado').length;
-    log.info(`Snippets oficiais atualizados: ${validacao.snippets.length} snippets em ${arquivos.length} arquivo(s), ${validacao.avisos.length} aviso(s), ${situacao.length - ignorados} ajuste(s) local(is) aplicado(s)${ignorados > 0 ? `, ${ignorados} ignorado(s)` : ''}`);
+    log.info(`Snippets oficiais atualizados: ${validacao.snippets.length} snippets em ${arquivos.length} arquivo(s), ${validacao.avisos.length} aviso(s), ${situacao.length - ignorados} ajuste(s) local(is) aplicado(s)${ignorados > 0 ? `, ${ignorados} ignorado(s)` : ''}; ${paraOMotor.total} atalho(s) com campos preenchidos pelo TextCDSP`);
     // Os avisos dos oficiais não aparecem na tela (quem usa não pode corrigi-los): ficam no log, para quem mantém.
     if (validacao.avisos.length > 0) log.aviso(`Avisos dos snippets oficiais:\n${listarProblemasParaLog(validacao.avisos)}`);
     return definir({ status: 'atualizado', aplicadoEm, totalSnippets: validacao.snippets.length, erros: [], avisos: validacao.avisos, ajustes: resumirAjustes(resumo), mensagem: '' });
@@ -452,7 +467,14 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
     reaplicarAjustes,
     estadoAtual: () => ({ ...atual, aplicando: emExecucao !== null }),
     restaurarDoCache: () =>
-      restaurarDoCache({ oficial: caminhos.oficial, ultimaValida: caminhos.ultimaValida, staging: caminhos.stagingOficial, antigo: caminhos.antigoOficial }),
+      restaurarDoCache({
+        oficial: caminhos.oficial,
+        ultimaValida: caminhos.ultimaValida,
+        staging: caminhos.stagingOficial,
+        antigo: caminhos.antigoOficial,
+        emUso,
+        prepararParaMotor: (arquivos) => comGancho(arquivos, validarBiblioteca(arquivos).snippets).arquivos,
+      }),
     testar: (pasta) => testarFonte(pasta, lerPessoais()),
   };
 }

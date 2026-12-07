@@ -33,6 +33,15 @@ Para ver quantos snippets estão em uso, olhe o rodapé da **Biblioteca**. Os at
 ## 3. Usar
 
 - Digite o atalho (por exemplo, `/hoje`) em qualquer lugar onde você escreve.
+- **Atalho com campos ou escolhas** (por exemplo, `!9pforasus`): ao digitá-lo, o atalho some e os campos aparecem
+  numa tela do TextCDSP (não mais na janelinha "espanso"). Onde eles aparecem depende do que está na tela:
+  - com o **ícone flutuante** (ou nada na tela): o painel rápido abre direto nos campos e, no fim, volta a ser o ícone;
+  - com o **painel rápido** aberto: os campos aparecem no painel, que volta para a lista no fim;
+  - com a **janela completa** aberta: uma janela pequena chamada **TextCDSP** aparece no meio da tela.
+
+  Preencha e clique em **Inserir** (ou **Ctrl+Enter**; num campo de uma linha, o **Enter** passa para o próximo e, no
+  último, insere): o texto entra onde você digitou o atalho. **Copiar** copia o texto preenchido. **Cancelar** (ou
+  **Esc**) fecha sem escrever nada; o atalho digitado não volta, como já acontecia antes.
 - Para ver todos os atalhos, dê **dois cliques no ícone da bandeja**, ou escolha **Abrir biblioteca** no menu dele. A seção **Biblioteca** da janela do TextCDSP mostra os atalhos em pastas que abrem e fecham (clique, ou use as setas do teclado: para a direita abre, para a esquerda fecha). Os botões **Expandir todos** e **Recolher todos**, acima da lista, abrem ou fecham todas as pastas de uma vez. Ao digitar na busca, a lista mostra os resultados com o caminho de cada um, e buscar o nome de uma pasta encontra os atalhos dela. Há botões para copiar o atalho ou o texto.
 
 ### Inserir um texto direto no documento

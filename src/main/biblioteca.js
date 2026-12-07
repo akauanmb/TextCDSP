@@ -42,7 +42,18 @@ const comparar = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
 // Leitura
 // ---------------------------------------------------------------------------
 
+// Marco 26: lê a cópia SEM o gancho do formulário (cache\oficial-em-uso\); match\oficial\ tem o gancho, que a
+// Biblioteca não deve ver. Antes da primeira aplicação com o gancho (versão anterior do app), essa cópia não existe e
+// match\oficial\ ainda está sem gancho: lê de lá.
 async function lerOficiais(caminhos) {
+  if (caminhos.oficialEmUso) {
+    try {
+      const emUso = await lerFonte(caminhos.oficialEmUso);
+      if (emUso.length > 0) return emUso;
+    } catch {
+      // ainda não existe: cai para match\oficial\
+    }
+  }
   try {
     return await lerFonte(caminhos.oficial);
   } catch {

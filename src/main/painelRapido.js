@@ -14,7 +14,9 @@
 // Canais IPC (só da página do próprio painel):
 //   rapido:listar, rapido:inserir, rapido:copiar, rapido:favoritar, rapido:recolher, rapido:abrir-completo,
 //   rapido:favoritos-expandido, rapido:campos (atalho com campos: o formulário de preenchimento abre no próprio painel)
+//   rapido:formulario-fechado (Marco 26: o formulário aberto pelo gancho terminou)
 //   rapido:mostrado   (do processo principal para a página: o painel apareceu; `focar` = pôr o cursor na busca)
+//   rapido:abrir-formulario (do processo principal para a página, Marco 26: a pessoa digitou um atalho com campos)
 // Não carrega conteúdo remoto, não navega, não abre outras janelas e nega qualquer permissão.
 
 const { BrowserWindow, ipcMain, screen } = require('electron');
@@ -39,11 +41,13 @@ const ESPERA_DEPOIS_DE_MINIMIZAR_MS = 60;
  * @param {() => void} p.aoRecolher        botão "Recolher": o ícone deve aparecer
  * @param {() => void} p.aoAbrirCompleto   "Abrir TextCDSP completo"
  * @param {(pedido: {id: string}) => Promise<object>} p.campos  os campos que o formulário pergunta (prepararCampos)
+ * @param {() => void} [p.aoFecharFormulario]  Marco 26: o formulário aberto pelo gancho terminou
  */
-function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, copiar, favoritar, obterFavoritosExpandidos, definirFavoritosExpandidos, aoRecolher, aoAbrirCompleto, campos }) {
+function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, copiar, favoritar, obterFavoritosExpandidos, definirFavoritosExpandidos, aoRecolher, aoAbrirCompleto, campos, aoFecharFormulario = () => {} }) {
   let janela = null;
   let paginaPronta = false;
   let focarAoCarregar = false;
+  let formularioAoCarregar = null; // Marco 26: os campos que a página recebe assim que estiver pronta
 
   const existe = () => janela && !janela.isDestroyed();
 
@@ -98,6 +102,11 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
     return campos({ id: pedido.id });
   }));
 
+  ipcMain.handle('rapido:formulario-fechado', somenteDoPainel(() => {
+    aoFecharFormulario();
+    return { ok: true };
+  }));
+
   ipcMain.handle('rapido:favoritos-expandido', somenteDoPainel((expandido) => {
     definirFavoritosExpandidos(expandido === true);
     return { ok: true };
@@ -139,6 +148,7 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
     propria.webContents.once('did-finish-load', () => {
       paginaPronta = true;
       if (!propria.isDestroyed()) propria.webContents.send('rapido:mostrado', { focar: focarAoCarregar });
+      enviarFormulario();
     });
     propria.on('closed', () => {
       if (janela === propria) {
@@ -182,6 +192,22 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
     if (existe() && janela.isVisible()) janela.hide();
   }
 
+  function enviarFormulario() {
+    if (!formularioAoCarregar || !existe() || !paginaPronta) return;
+    janela.webContents.send('rapido:abrir-formulario', formularioAoCarregar);
+    formularioAoCarregar = null;
+  }
+
+  /**
+   * Marco 26: a pessoa digitou um atalho com campos em outro programa. O painel aparece com o foco (docs/WINDOWS-NOTAS.md,
+   * W9) e abre o formulário com estes campos (de prepararCampos: id, trigger, label, campos).
+   */
+  function abrirFormulario({ id, trigger, label, campos: lista }) {
+    formularioAoCarregar = { id, trigger, label, campos: lista };
+    mostrar({ focar: true });
+    enviarFormulario();
+  }
+
   /**
    * Para inserir: minimiza (o Windows devolve o foco ao programa anterior), esconde e só então volta. Tempo máximo: 1 s.
    * Depois da colagem, quem chamou mostra o painel de novo com mostrar({ focar: false }).
@@ -214,7 +240,7 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
     janela = null;
   }
 
-  return { mostrar, esconder, esconderEAguardar, destruir, estaVisivel: () => Boolean(existe() && janela.isVisible()) };
+  return { mostrar, esconder, esconderEAguardar, abrirFormulario, destruir, estaVisivel: () => Boolean(existe() && janela.isVisible()) };
 }
 
 module.exports = { criarPainelRapido };

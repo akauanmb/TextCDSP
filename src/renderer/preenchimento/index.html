@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TextCDSP</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- Marco 26: os campos de um atalho digitado em outro programa, com a janela completa à vista. -->
+  <section id="formulario" class="formulario" aria-labelledby="formulario-nome">
+    <div class="formulario-topo">
+      <span id="formulario-trigger" class="item-trigger"></span>
+      <span id="formulario-nome" class="formulario-nome"></span>
+    </div>
+    <div id="formulario-campos" class="formulario-campos"></div>
+    <p id="mensagem" class="mensagem" role="status" aria-live="polite"></p>
+    <div class="formulario-acoes">
+      <button id="formulario-inserir" type="button" class="principal">Inserir</button>
+      <button id="formulario-copiar" type="button">Copiar</button>
+      <button id="formulario-cancelar" type="button">Cancelar</button>
+    </div>
+    <p class="formulario-dica">Ctrl+Enter insere. Esc cancela.</p>
+  </section>
+
+  <script src="../comum/formularioCampos.js"></script>
+  <script src="preenchimento.js"></script>
+</body>
+</html>

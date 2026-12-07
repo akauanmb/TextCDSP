@@ -19,6 +19,9 @@ const { criarJanelaPrincipal } = require('./janelaPrincipal');
 const { criarIconeFlutuante } = require('./iconeFlutuante');
 const { criarPainelRapido } = require('./painelRapido');
 const { criarAtalhoGlobal } = require('./atalhoGlobal');
+const { criarJanelaPreenchimento } = require('./janelaPreenchimento');
+const { criarCanalPreenchimento } = require('./canalPreenchimento');
+const { nomeDoPipe, codigoDoAtalho, destinoDoPreenchimento } = require('../shared/ganchoPreenchimento');
 const { acaoDoAtalho } = require('../shared/atalhoGlobal');
 const { carregarBiblioteca, prepararCopia, prepararInsercao, prepararCampos, alternarFavorito } = require('./biblioteca');
 const { criarInseridor } = require('./inserir');
@@ -63,6 +66,10 @@ function iniciarAplicativo() {
   let janelaPrincipal = null;
   let iconeFlutuante = null;
   let painelRapido = null;
+  let janelaPreenchimento = null; // Marco 26: a janela pequena "TextCDSP", com a janela completa à vista
+  // Marco 26: o formulário aberto pelo gancho no painel, quando o painel foi aberto só para isso ("icone" ou "bandeja"):
+  // no fim, ele volta a ser o ícone ou some. null = nenhum, ou o painel já estava aberto.
+  let origemDoFormulario = null;
   let ultimoAplicadoEm = null; // para avisar a Biblioteca só quando uma versão nova foi aplicada
   let estado = 'iniciando'; // "iniciando" | "ativo" | "pausado" | "erro"
   let bloqueadoPorOutroEspanso = false;
@@ -370,12 +377,64 @@ function iniciarAplicativo() {
     // Atalho só com data ou área de transferência: sem formulário, o texto é montado aqui (Marco 21).
     const preparo = await prepararInsercao(caminhos, pedido, undefined, { lerAreaDeTransferencia: () => areaTransferencia.lerTexto() });
     if (!preparo.ok) return preparo;
+    // Marco 26: o formulário aberto pelo gancho com o painel fechado não traz o painel de volta depois de inserir.
+    const doGancho = origemDoFormulario !== null && Boolean(pedido.respostas);
     try {
       return await inseridorDoPainel.inserir({ texto: preparo.texto, html: preparo.html, trigger: preparo.trigger });
     } finally {
       // Inserir não fecha o painel (docs/MARCOS.md, decisão 7): ele volta, sem tirar o foco do programa da pessoa.
-      if (!encerrando) painelRapido.mostrar({ focar: false });
+      if (doGancho) concluirFormularioDoGancho();
+      else if (!encerrando) painelRapido.mostrar({ focar: false });
     }
+  }
+
+  // Marco 26: fim do formulário aberto pelo gancho no painel (inserido, copiado ou cancelado). Se o painel foi aberto
+  // só para isso, volta a ser o ícone (ou some, se nem o ícone estava na tela); se já estava aberto, fica na lista.
+  function concluirFormularioDoGancho() {
+    const origem = origemDoFormulario;
+    origemDoFormulario = null;
+    if (origem === 'icone') {
+      painelRapido.esconder();
+      iconeFlutuante.mostrar();
+    } else if (origem === 'bandeja') {
+      painelRapido.esconder();
+    }
+  }
+
+  // Marco 26: a pessoa digitou um atalho com campos em outro programa; o gancho mandou o código pelo pipe. O Espanso já
+  // apagou o atalho. Os campos aparecem conforme a tela (decisão 2 do marco).
+  async function aoPedirPreenchimento(codigo) {
+    const destino = destinoDoPreenchimento({
+      encerrando,
+      instalando,
+      janelaCompletaVisivel: Boolean(janelaPrincipal.obterJanela() && janelaPrincipal.obterJanela().isVisible() && !janelaPrincipal.obterJanela().isMinimized()),
+      painelVisivel: painelRapido.estaVisivel(),
+      iconeVisivel: iconeFlutuante.estaVisivel(),
+    });
+    if (destino === 'ignorar') {
+      log.info('Atalho com campos digitado enquanto o TextCDSP fecha ou instala uma versão nova: ignorado');
+      return;
+    }
+    const biblioteca = await carregarBiblioteca(caminhos, { aplicadoEm: aplicador.estadoAtual().aplicadoEm });
+    const snippet = biblioteca.snippets.find((s) => s.origem === 'oficial' && codigoDoAtalho(s.arquivo, s.trigger) === codigo);
+    if (!snippet) {
+      log.aviso('Atalho com campos digitado, mas ele não está mais na Biblioteca (os oficiais mudaram?)');
+      return;
+    }
+    const campos = await prepararCampos(caminhos, { id: snippet.id });
+    if (!campos.ok) {
+      log.aviso(`Atalho com campos digitado (${snippet.trigger}), mas não foi possível montar o formulário: ${campos.mensagem || ''}`);
+      return;
+    }
+    log.info(`Atalho com campos digitado: ${campos.trigger} (formulário: ${destino})`);
+    if (destino === 'janela') {
+      janelaPreenchimento.abrir(campos);
+      return;
+    }
+    // Com o painel já aberto, a origem não muda (se ele foi aberto por outro atalho a partir do ícone, volta ao ícone).
+    if (destino !== 'painel') origemDoFormulario = destino;
+    iconeFlutuante.esconder();
+    painelRapido.abrirFormulario(campos);
   }
 
   painelRapido = criarPainelRapido({
@@ -388,10 +447,47 @@ function iniciarAplicativo() {
     favoritar: favoritarDoPainel,
     obterFavoritosExpandidos: () => configuracao.favoritosExpandidos,
     definirFavoritosExpandidos: guardarFavoritosExpandidos,
-    aoRecolher: () => iconeFlutuante.mostrar(),
-    aoAbrirCompleto: () => janelaPrincipal.abrir(),
+    aoRecolher: () => {
+      origemDoFormulario = null;
+      iconeFlutuante.mostrar();
+    },
+    aoAbrirCompleto: () => {
+      origemDoFormulario = null;
+      janelaPrincipal.abrir();
+    },
     // Atalho com campos: o formulário de preenchimento abre no próprio painel.
     campos: (pedido) => prepararCampos(caminhos, pedido),
+    // Marco 26: o formulário aberto pelo gancho terminou (inserido, copiado ou cancelado).
+    aoFecharFormulario: () => {
+      if (origemDoFormulario !== null) concluirFormularioDoGancho();
+    },
+  });
+
+  // Marco 26: a janela pequena "TextCDSP" (atalho com campos digitado com a janela completa à vista). O Inserir dela
+  // usa um inseridor próprio, que a esconde durante a colagem; o texto é montado aqui, pelo id, como no painel.
+  const inseridorDaJanelaPequena = criarInseridor({
+    log,
+    area: areaTransferencia,
+    esconderJanela: () => janelaPreenchimento.esconderEAguardar(),
+    aoFalhar: notificarFalhaAoInserir,
+  });
+
+  janelaPreenchimento = criarJanelaPreenchimento({
+    caminhos,
+    log,
+    inserir: async (pedido) => {
+      const preparo = await prepararInsercao(caminhos, pedido, undefined, { lerAreaDeTransferencia: () => areaTransferencia.lerTexto() });
+      if (!preparo.ok) return preparo;
+      return inseridorDaJanelaPequena.inserir({ texto: preparo.texto, html: preparo.html, trigger: preparo.trigger });
+    },
+    copiar: copiarDoPainel,
+  });
+
+  // Marco 26: o canal por onde o gancho avisa que a pessoa digitou um atalho com campos (named pipe, sem rede).
+  const canalPreenchimento = criarCanalPreenchimento({
+    pipe: nomeDoPipe(caminhos.dados),
+    log,
+    aoCodigo: (codigo) => aoPedirPreenchimento(codigo).catch((erro) => log.erro('Falha ao abrir o formulário de um atalho digitado', erro)),
   });
 
   // Uma só janela, com menu lateral: Biblioteca e Configurações. Minimizada, vira o painel rápido ou o ícone flutuante.
@@ -606,12 +702,14 @@ function iniciarAplicativo() {
     if (primeiraVerificacao) clearTimeout(primeiraVerificacao);
     log.info('Encerrando o TextCDSP');
     atalhoGlobal.liberar();
+    canalPreenchimento.parar();
     motor
       .parar()
       .catch((erro) => log.erro('Falha ao parar o motor na saída', erro))
       .finally(() => {
         if (iconeFlutuante) iconeFlutuante.destruir();
         if (painelRapido) painelRapido.destruir();
+        if (janelaPreenchimento) janelaPreenchimento.destruir();
         if (bandeja) bandeja.destruir();
         app.quit();
       });
@@ -653,6 +751,8 @@ function iniciarAplicativo() {
       janelaPrincipal.abrir('biblioteca');
     }
 
+    // Marco 26: o canal do formulário abre antes do motor, para o primeiro atalho com campos já encontrar quem ouça.
+    await canalPreenchimento.iniciar();
     await exclusivo(arrancar);
     atalhoGlobal.registrar();
     vigia = setInterval(() => vigiar().catch((erro) => log.erro('Falha na verificação periódica', erro)), INTERVALO_VIGIA_MS);

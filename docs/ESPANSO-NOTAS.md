@@ -540,6 +540,50 @@ O app grava o atalho pessoal sempre entre aspas duplas, então o problema só ex
 
 ---
 
+## P21. Formulário, variável `shell` e cancelar (Marco 26)
+
+**Pergunta:** o que o Espanso 2.4.1 faz com o título e o ícone do formulário, com uma variável `shell` e com o atalho digitado quando o formulário é cancelado?
+
+**Fonte: só o código-fonte da tag `v2.4.1`** (github.com/espanso/espanso, lido em 07/12/2026). Nada disto foi testado no motor; cada item é **VERIFICADO NO CÓDIGO, NÃO TESTADO**.
+
+- **Título do formulário fixo.** `espanso/src/gui/modulo/form.rs`, `ModuloFormUI::show`: `title: "espanso"`. Não há chave de configuração para mudar. A estrutura passada ao `modulo form` (`title, layout, fields, max_form_width, max_form_height`) **não tem ícone**. O `formv2.ico` que `espanso/src/icon.rs` grava em `.espanso-runtime\` (só se o arquivo não existir) não é usado por esse adaptador. Ou seja: título e ícone do popup não mudam sem modificar o programa.
+- **`shell` no Windows** (`espanso-render/src/extension/shell.rs` e `util.rs`):
+  - shells aceitos: `cmd` (`cmd /C <cmd>`), `powershell` (padrão no Windows), `pwsh`, `wsl`, `wsl2` e outros de Linux;
+  - o processo sobe com `creation_flags(0x08000000)` (`CREATE_NO_WINDOW`): sem janela de console;
+  - **sem tempo-limite**: o Espanso espera o comando terminar (`command.output()`);
+  - **código de saída diferente de 0 é erro**, e um erro de renderização faz o Espanso **escrever no documento** `[Espanso]: An error occurred during rendering, please examine the logs for more information.` (`render.rs`). O que sai em stderr com saída 0 é ignorado; o stdout é aparado (`trim`).
+- **Ordem: o atalho é apagado ANTES do formulário.** `espanso-engine/src/process/default.rs` põe `CauseCompensateMiddleware` antes de `RenderMiddleware`; em `cause.rs`, ao escolher o match, sai primeiro um `TriggerCompensation` (apagar o atalho) e só depois a renderização (onde o formulário aparece).
+- **Cancelar não devolve o atalho.** Em `render.rs`, um formulário cancelado (`RendererError::Aborted`) vira `NOOP` e interrompe a cadeia, sem desfazer o `TriggerCompensation`. Pelo código, **hoje cancelar deixa o atalho apagado**. Não li o executor do `TriggerCompensation`: confirmar com um teste (digitar `!9pforasus` e apertar Esc no formulário).
+- **Texto vazio:** `render.rs` não trata texto vazio de forma especial; o atalho é apagado do mesmo jeito (a compensação não depende do texto). Não li o injetor com texto vazio: NÃO VERIFICADO.
+
+**VERIFICADO em 07/12/2026, só o `cmd` (sem o Espanso), com `node` chamando `cmd /C` como o Espanso chama:**
+
+| Comando | Saída | stdout |
+|---|---|---|
+| `rem nada` | 0 | vazio |
+| `echo gb>\\.\pipe\<sem ninguém ouvindo> 2>nul & exit /b 0` | 0 | vazio |
+| `echo gc>\\.\pipe\<sem ninguém ouvindo>` (sem a proteção) | **1** | vazio |
+| `echo ge>\\.\pipe\<com um servidor node:net ouvindo> 2>nul & exit /b 0` | 0 | vazio; o servidor recebeu `"ge \r\n"` em 24 ms, e o `cmd` terminou em 26 ms |
+
+O servidor recebe um espaço e `\r\n` depois do código (o `echo` leva o espaço antes do `2>nul`): ele precisa aparar o que recebe.
+
+**VERIFICADO em 07/12/2026 no motor real (cópia em `%TEMP%`, Bloco de Notas, relato do usuário e `espanso.log`):** o kit fica fora do git (`teste-gancho.yml` com `;ga` a `;ge`, `ouvinte.js` e `preparar.ps1`).
+- `;ga` (saída vazia) e `;gb` (pipe sem ninguém, com a proteção): **o atalho é apagado e nada é escrito.** Nenhum erro no log.
+- `;gc` (pipe sem ninguém, sem a proteção): **o Espanso escreveu a mensagem de erro no texto, no lugar do atalho**, e o log tem `shell command exited with code: exit code: 1` e `error during rendering`. A proteção (`2>nul & exit /b 0`) é obrigatória.
+- `;gd` (formulário do Espanso): abriu o popup; cancelado, o log registra `rendering was aborted by extension: form`.
+- `;ge` (gancho para o `ouvinte.js`): a janela de teste do TextCDSP apareceu.
+- **Queda sem explicação na primeira rodada:** cerca de 2 min depois de subir, o worker caiu (`thread 'engine thread' panicked at 'capacity overflow'`, seguido de `received unexpected exit code from worker -1073740791, exiting`), e o motor parou de expandir. Não se sabe qual atalho foi digitado por último. Na segunda rodada, com todos os atalhos de novo, não houve queda. **Não reproduzido**; a vigia do TextCDSP já reinicia o motor quando ele cai. Se voltar a acontecer, anotar o último atalho digitado.
+
+**NÃO VERIFICADO:** se, com o formulário do Espanso aberto e depois do Esc, o atalho continua na tela (o código diz que não); o tempo entre digitar e o aviso chegar; o foco da janela no `;ge` (W9); o Google Docs e o Word.
+
+**Consequências para o Marco 26:**
+- o comando do gancho precisa **sempre** sair com 0 (por exemplo, `... 2>nul & exit /b 0`), senão, com o TextCDSP fechado ou o pipe ocupado, o Espanso escreve a mensagem de erro no documento;
+- **formato final** (`comandoDoGancho`): `echo <código> >\\.\pipe\textcdsp-preencher-<...> 2>nul & exit /b 0`. O espaço antes do `>` é obrigatório: sem ele, um código terminado em dígito (`...a5>`) seria lido pelo `cmd` como redirecionamento do descritor 5. VERIFICADO por `test/canalPreenchimento.test.js` (código terminado em `5`, `cmd /C` real, saída 0 e o código entregue ao pipe);
+- o servidor do pipe precisa ler o código e fechar a conexão na hora: o Espanso fica parado esperando o `cmd`;
+- o popup do Espanso não pode ser renomeado nem ganhar o ícone do TextCDSP: a janela pequena do próprio TextCDSP (decisão 2 do marco) é o único caminho.
+
+---
+
 ## Roteiro de teste manual (a partir do zero)
 
 Use uma **cópia**, para não sujar `vendor\`: qualquer comando rodado de dentro de `vendor\` (até `service status`) grava log e pastas em `.espanso\` e `.espanso-runtime\`. Se isso acontecer, apague `vendor\` e rode `npm run baixar-espanso`. Não funciona com outro Espanso rodando (feche o instalado, se houver).
