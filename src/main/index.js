@@ -39,6 +39,9 @@ const INTERVALO_CONFERIR_VERIFICACAO_MS = 30 * 60 * 1000;
 // Se a aplicação dos snippets oficiais falhar, nova tentativa a cada 5 min (só enquanto estiver falhando).
 const INTERVALO_NOVA_TENTATIVA_APLICACAO_MS = 5 * 60 * 1000;
 const NOME_DA_ENTRADA_DE_INICIO = 'TextCDSP';
+// Marco 26: o Espanso apaga o atalho (Backspaces no programa em foco) só DEPOIS de rodar o gancho. A tela dos campos
+// espera isto, contado da chegada do aviso, antes de tomar o foco (ESPANSO-NOTAS, P21).
+const ESPERA_PARA_O_ESPANSO_APAGAR_MS = 400;
 
 // Os dados ficam em %APPDATA%\TextCDSP, também em desenvolvimento (sem isso viraria %APPDATA%\textcdsp).
 app.setPath('userData', path.join(app.getPath('appData'), 'TextCDSP'));
@@ -416,15 +419,17 @@ function iniciarAplicativo() {
       log.info('Atalho com campos digitado enquanto o TextCDSP fecha ou instala uma versão nova: ignorado');
       return;
     }
-    // A tela aparece e pega o foco JÁ, antes de ler a Biblioteca: o Windows recusa o foco se o pedido demorar depois
-    // de a pessoa digitar (teste do usuário, 07/12/2026: falhava no primeiro atalho depois de abrir o programa).
+    // A tela aparece JÁ, mas SEM tirar o foco do documento: o Espanso roda o gancho e só DEPOIS manda os Backspaces
+    // que apagam o atalho, para o programa em foco (teste do usuário, 07/12/2026: com o foco tomado na hora, o atalho
+    // ficava no documento). O foco vem com os campos, passada a ESPERA_PARA_O_ESPANSO_APAGAR_MS.
     // Com o painel já aberto, a origem não muda (se ele foi aberto por outro atalho a partir do ícone, volta ao ícone).
+    const chegada = Date.now();
     if (destino === 'janela') {
-      janelaPreenchimento.abrir(null);
+      janelaPreenchimento.mostrarSemFoco();
     } else {
       if (destino !== 'painel') origemDoFormulario = destino;
       iconeFlutuante.esconder();
-      painelRapido.mostrar({ focar: true, forcarFoco: true });
+      painelRapido.mostrar({ focar: false });
     }
     // Não deu para montar os campos: a tela que apareceu só para isso some (o painel volta a ser o ícone).
     const desistir = () => {
@@ -446,6 +451,8 @@ function iniciarAplicativo() {
       return;
     }
     log.info(`Atalho com campos digitado: ${campos.trigger} (formulário: ${destino})`);
+    const falta = ESPERA_PARA_O_ESPANSO_APAGAR_MS - (Date.now() - chegada);
+    if (falta > 0) await new Promise((resolver) => setTimeout(resolver, falta));
     if (destino === 'janela') janelaPreenchimento.abrir(campos);
     else painelRapido.abrirFormulario(campos);
   }

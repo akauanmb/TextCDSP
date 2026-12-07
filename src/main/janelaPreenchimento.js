@@ -164,6 +164,25 @@ function criarJanelaPreenchimento({ caminhos, log, inserir, copiar, focarJanela 
     if (existe() && janela.isVisible()) janela.hide();
   }
 
+  /**
+   * Aparece na hora, com "Abrindo o atalho...", SEM tirar o foco do programa da pessoa: o Espanso ainda vai mandar os
+   * Backspaces que apagam o atalho, e eles iriam para esta janela (teste do usuário, 07/12/2026). O foco vem depois,
+   * com abrir(campos).
+   */
+  function mostrarSemFoco() {
+    dadosAoCarregar = { carregando: true };
+    if (!existe()) criar();
+    const propria = janela;
+    if (propria.isMinimized()) {
+      enviarDados();
+      return; // restore() ativaria a janela; ela aparece com o foco em abrir(campos)
+    }
+    posicionar();
+    propria.setAlwaysOnTop(true, 'screen-saver');
+    if (paginaPronta) propria.showInactive();
+    enviarDados();
+  }
+
   /** Cria a janela escondida (a página já carregada) ao abrir o programa: o primeiro atalho não espera ela nascer. */
   function preparar() {
     if (!existe()) criar();
@@ -199,7 +218,7 @@ function criarJanelaPreenchimento({ caminhos, log, inserir, copiar, focarJanela 
     janela = null;
   }
 
-  return { abrir, esconder, esconderEAguardar, preparar, destruir, estaVisivel: () => Boolean(existe() && janela.isVisible()) };
+  return { abrir, mostrarSemFoco, esconder, esconderEAguardar, preparar, destruir, estaVisivel: () => Boolean(existe() && janela.isVisible()) };
 }
 
 module.exports = { criarJanelaPreenchimento };

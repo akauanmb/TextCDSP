@@ -72,10 +72,19 @@ test('index.js: o canal abre antes do motor e para ao sair; a janela é destruí
   // O primeiro atalho não espera janela nascer: as duas já ficam criadas, escondidas.
   assert.ok(index.indexOf('painelRapido.preparar();') < index.indexOf('await exclusivo(arrancar);'));
   assert.ok(index.indexOf('janelaPreenchimento.preparar();') < index.indexOf('await exclusivo(arrancar);'));
-  // A tela pega o foco antes de ler a Biblioteca.
+  // A tela aparece SEM foco antes de ler a Biblioteca; o foco só vem com os campos, depois de o Espanso apagar o atalho.
   const pedido = index.slice(index.indexOf('async function aoPedirPreenchimento'));
-  assert.ok(pedido.indexOf('janelaPreenchimento.abrir(null);') < pedido.indexOf('await carregarBiblioteca('));
-  assert.ok(pedido.indexOf('painelRapido.mostrar({ focar: true, forcarFoco: true });') < pedido.indexOf('await carregarBiblioteca('));
+  const posicao = (trecho) => {
+    const i = pedido.indexOf(trecho);
+    assert.ok(i >= 0, `falta: ${trecho}`);
+    return i;
+  };
+  assert.ok(posicao('janelaPreenchimento.mostrarSemFoco();') < posicao('await carregarBiblioteca('));
+  assert.ok(posicao('painelRapido.mostrar({ focar: false });') < posicao('await carregarBiblioteca('));
+  assert.ok(posicao('const falta = ESPERA_PARA_O_ESPANSO_APAGAR_MS - (Date.now() - chegada);') < posicao('janelaPreenchimento.abrir(campos);'));
+  assert.ok(posicao('const falta = ESPERA_PARA_O_ESPANSO_APAGAR_MS') < posicao('painelRapido.abrirFormulario(campos);'));
+  assert.match(index, /const ESPERA_PARA_O_ESPANSO_APAGAR_MS = \d+;/);
+  assert.doesNotMatch(pedido.slice(0, posicao('const falta')), /focar: true|janelaPreenchimento\.abrir\(/, 'nada pega o foco antes da espera');
 });
 
 test('foco forçado (W9): o ajudante de foco, só quando aberto pelo atalho digitado', () => {

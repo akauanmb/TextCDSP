@@ -576,6 +576,13 @@ O servidor recebe um espaço e `\r\n` depois do código (o `echo` leva o espaço
 
 **NÃO VERIFICADO:** se, com o formulário do Espanso aberto e depois do Esc, o atalho continua na tela (o código diz que não); o tempo entre digitar e o aviso chegar; o foco da janela no `;ge` (W9); o Google Docs e o Word.
 
+**Observado em 07/12/2026 (teste do usuário com o TextCDSP):** o atalho é apagado **depois** de o gancho rodar, por
+Backspaces mandados ao programa que estiver em foco. Quando o TextCDSP passou a tomar o foco assim que o aviso chegava
+(W9), os Backspaces caíram no painel e o atalho ficou no documento. Isso contradiz a leitura do código acima ("apagado
+antes do formulário"): a compensação sai antes da renderização na cadeia de eventos, mas as teclas só são mandadas depois.
+Por isso a tela dos campos aparece sem foco e só toma o foco 400 ms depois do aviso (`ESPERA_PARA_O_ESPANSO_APAGAR_MS`,
+`src/main/index.js`). Se o atalho continuar no documento em algum computador mais lento, aumente essa espera.
+
 **Consequências para o Marco 26:**
 - o comando do gancho precisa **sempre** sair com 0 (por exemplo, `... 2>nul & exit /b 0`), senão, com o TextCDSP fechado ou o pipe ocupado, o Espanso escreve a mensagem de erro no documento;
 - **formato final** (`comandoDoGancho`): `echo <código> >\\.\pipe\textcdsp-preencher-<...> 2>nul & exit /b 0`. O espaço antes do `>` é obrigatório: sem ele, um código terminado em dígito (`...a5>`) seria lido pelo `cmd` como redirecionamento do descritor 5. VERIFICADO por `test/canalPreenchimento.test.js` (código terminado em `5`, `cmd /C` real, saída 0 e o código entregue ao pipe);
