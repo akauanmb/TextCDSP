@@ -15,16 +15,21 @@
   // ---- Minimizar ----
   // Dois destinos (Marco 20): o painel rápido (também o do Esc e o do minimizar da barra de título) ou o ícone.
   const minimizar = () => api.minimizarParaPainel().catch(() => {});
+  const minimizarParaIcone = () => api.minimizarParaIcone().catch(() => {});
   $('minimizar-painel').addEventListener('click', minimizar);
-  $('minimizar').addEventListener('click', () => api.minimizarParaIcone().catch(() => {}));
+  $('minimizar').addEventListener('click', minimizarParaIcone);
 
-  // Esc leva ao painel, salvo na Biblioteca, onde ele primeiro fecha o formulário ou a confirmação que estiver aberta
-  // (biblioteca.js cuida disso e chama minimizar() quando não há nada a fechar).
-  window.CDSPComum.minimizar = minimizar;
+  // Esc leva ao painel COM o foco, para um segundo Esc levá-lo ao ícone; Shift+Esc vai direto ao ícone (07/12/2026).
+  // Na Biblioteca, o Esc primeiro fecha o formulário ou a confirmação que estiver aberta (biblioteca.js cuida disso e
+  // chama estas funções quando não há nada a fechar; o Shift+Esc vai ao ícone mesmo com algo aberto).
+  const minimizarPeloEsc = () => api.minimizarParaPainel({ focar: true }).catch(() => {});
+  window.CDSPComum.minimizar = minimizarPeloEsc;
+  window.CDSPComum.minimizarParaIcone = minimizarParaIcone;
   document.addEventListener('keydown', (evento) => {
     if (evento.key === 'Escape' && secaoAtiva() !== 'biblioteca') {
       evento.preventDefault();
-      minimizar();
+      if (evento.shiftKey) minimizarParaIcone();
+      else minimizarPeloEsc();
     }
   });
 

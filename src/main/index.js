@@ -535,13 +535,14 @@ function iniciarAplicativo() {
     },
     // Minimizada: o painel rápido aparece SEM tirar o foco do programa da pessoa (o Inserir da janela depende disso),
     // ou o ícone, se foi o botão "Minimizar para ícone".
-    aoEsconder: (destino) => {
+    aoEsconder: (destino, { focar = false } = {}) => {
       if (destino === 'icone') {
         painelRapido.esconder();
         iconeFlutuante.mostrar();
       } else {
         iconeFlutuante.esconder();
-        painelRapido.mostrar({ focar: false });
+        // Esc na janela completa (07/12/2026): o painel vem com o foco, para um segundo Esc levá-lo ao ícone.
+        painelRapido.mostrar(focar ? { focar: true, forcarFoco: true } : { focar: false });
       }
     },
     aoFechar: () => iconeFlutuante.esconder(), // fechar (X) não deixa o ícone: o app segue na bandeja

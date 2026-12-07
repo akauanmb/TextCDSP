@@ -106,10 +106,13 @@ test('cores: o azul da interface é o do ícone da CDSP', () => {
   assert.match(ler('src', 'renderer', 'principal', 'estilo.css'), /--azul: #232c77;/);
 });
 
-test('Esc: não recolhe nem fecha o painel; só volta do formulário de preenchimento para a lista', () => {
+test('Esc: fora do formulário recolhe o painel no ícone; no formulário, só volta para a lista', () => {
   const codigo = semComentarios(script);
+  // 07/12/2026: o Esc fora do formulário recolhe o painel (antes, decisão 7 do Marco 20, não fazia nada). Ignora o Esc
+  // que o formulário já tratou (defaultPrevented) e o que vem com o formulário aberto.
+  assert.equal(codigo.split('Escape').length - 1, 1, 'um só tratador de Esc no painel');
+  assert.match(codigo, /if \(e\.key !== 'Escape' \|\| e\.defaultPrevented \|\| preenchendo\) return;\s*e\.preventDefault\(\);\s*api\.recolher\(\)/);
   // Marco 26: o teclado do formulário está em src/renderer/comum/formularioCampos.js (o mesmo da janela pequena).
-  assert.equal(codigo.split('Escape').length - 1, 0, 'o painel não trata o Esc fora do formulário');
   const comum = semComentarios(ler('src', 'renderer', 'comum', 'formularioCampos.js'));
   assert.equal(comum.split('Escape').length - 1, 1);
   assert.ok(comum.indexOf("e.key === 'Escape'") < comum.indexOf('aoCancelar()'));
@@ -145,6 +148,22 @@ test('janela completa: dois botões ("Minimizar para o painel" e "Minimizar para
   assert.match(html, /id="minimizar" type="button">Minimizar para ícone</);
   const js = ler('src', 'renderer', 'principal', 'principal.js');
   assert.match(js, /const minimizar = \(\) => api\.minimizarParaPainel\(\)/);
+});
+
+test('janela completa (07/12/2026): o Esc leva ao painel COM o foco; Shift+Esc vai direto ao ícone; o botão segue sem foco', () => {
+  const js = ler('src', 'renderer', 'principal', 'principal.js');
+  assert.match(js, /const minimizarPeloEsc = \(\) => api\.minimizarParaPainel\(\{ focar: true \}\)/);
+  assert.match(js, /if \(evento\.shiftKey\) minimizarParaIcone\(\);\s*else minimizarPeloEsc\(\);/);
+  assert.match(js, /\$\('minimizar-painel'\)\.addEventListener\('click', minimizar\)/);
+  const biblioteca = ler('src', 'renderer', 'principal', 'biblioteca.js');
+  assert.match(biblioteca, /if \(evento\.shiftKey\) window\.CDSPComum\.minimizarParaIcone\(\);\s*else if \(formulario\) cancelarFormulario\(\);/);
+  const preloadPrincipal = ler('src', 'preload', 'principal.js');
+  assert.match(preloadPrincipal, /invoke\('janela:minimizar-para-painel', \{ focar: Boolean\(opcoes && opcoes\.focar\) \}\)/);
+  const janela = ler('src', 'main', 'janelaPrincipal.js');
+  // Com foco: o painel aparece ANTES de a janela sumir, e sem minimizar (minimizar devolveria o foco ao documento).
+  assert.match(janela, /if \(pedido && pedido\.focar === true\) trocarPeloPainelComFoco\(\);\s*else minimizar\('painel'\);/);
+  assert.match(janela, /aoEsconder\('painel', \{ focar: true \}\);\s*janela\.hide\(\);/);
+  assert.match(ler('src', 'main', 'index.js'), /painelRapido\.mostrar\(focar \? \{ focar: true, forcarFoco: true \} : \{ focar: false \}\)/);
 });
 
 test('ícone: o clique abre o painel com o cursor na busca; o menu tem "Busca rápida" e "Abrir TextCDSP"', () => {

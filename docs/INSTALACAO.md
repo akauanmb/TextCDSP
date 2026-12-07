@@ -80,13 +80,15 @@ A **Biblioteca** e as **Configurações** ficam numa só janela, com um menu à 
 
 Ao **minimizar** a janela (o botão da barra de título, o botão **Minimizar para ícone** no fim do menu, ou a tecla **Esc**), ela some e aparece um **ícone pequeno e redondo**, sempre à vista, no canto da tela:
 
+- **Esc** na janela leva ao **painel rápido**, já com o cursor nele: um segundo **Esc** transforma o painel no ícone, sem precisar clicar. **Shift+Esc** vai direto ao ícone.
+
 - **Clique** no ícone para abrir a janela de novo, na seção em que ela estava.
 - **Arraste** o ícone para onde quiser. O programa lembra o lugar. Ele não tira o cursor do programa em que você está escrevendo.
 - **Botão direito** no ícone: **Abrir TextCDSP** ou **Esconder ícone**. Com o ícone escondido, a janela continua acessível pelo ícone da bandeja.
 - Para a janela minimizar para a barra de tarefas como qualquer outra, desmarque **Ao minimizar, transformar a janela num ícone flutuante** em **Configurações**.
 - O botão **X** da janela só a fecha: o programa continua na bandeja e o ícone flutuante não aparece.
 - Abrir o TextCDSP de novo pelo menu Iniciar, com ele já rodando, traz a janela para a frente.
-- De qualquer programa, aperte **Alt+Espaço**: o **painel rápido** abre com o cursor na busca. Digite parte do nome ou do atalho e aperte **Enter** para inserir no lugar em que você estava escrevendo. Com o painel já aberto, o **Alt+Espaço** só devolve o cursor à busca. No painel, a busca fica em cima e os **Favoritos** embaixo. Enquanto você digita na busca, os Favoritos saem da tela para dar lugar aos resultados, e os seus favoritos que combinam com o que você digitou aparecem primeiro. O painel sai da tela pelo botão **Recolher (–)**. Se outro programa já usa o Alt+Espaço (o PowerToys, por exemplo), o atalho não funciona, mas o painel continua abrindo pelo clique no ícone.
+- De qualquer programa, aperte **Alt+Espaço**: o **painel rápido** abre com o cursor na busca. Digite parte do nome ou do atalho e aperte **Enter** para inserir no lugar em que você estava escrevendo. Com o painel já aberto, o **Alt+Espaço** só devolve o cursor à busca. No painel, a busca fica em cima e os **Favoritos** embaixo. Enquanto você digita na busca, os Favoritos saem da tela para dar lugar aos resultados, e os seus favoritos que combinam com o que você digitou aparecem primeiro. O painel sai da tela e vira o ícone pelo botão **Recolher (–)** ou pela tecla **Esc** (com os campos de um atalho abertos, o Esc fecha só os campos). Se outro programa já usa o Alt+Espaço (o PowerToys, por exemplo), o atalho não funciona, mas o painel continua abrindo pelo clique no ícone.
 
 ### Favoritos
 

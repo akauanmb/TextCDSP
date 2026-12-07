@@ -1037,10 +1037,12 @@
     // As demais teclas só valem com a Biblioteca à vista (as Configurações têm campos próprios).
     if (secaoAtiva() !== 'biblioteca') return;
 
-    // Esc: fecha o formulário ou a confirmação aberta; se não houver nada, minimiza a janela (Marco 11).
+    // Esc: fecha o formulário ou a confirmação aberta; se não houver nada, vai ao painel rápido com o foco (Marco 11;
+    // 07/12/2026). Shift+Esc: direto ao ícone, mesmo com algo aberto (nada se perde: a janela só fica escondida).
     if (evento.key === 'Escape') {
       evento.preventDefault();
-      if (formulario) cancelarFormulario();
+      if (evento.shiftKey) window.CDSPComum.minimizarParaIcone();
+      else if (formulario) cancelarFormulario();
       else if (preenchendo) cancelarPreenchimento();
       else if (confirmandoExclusao) {
         confirmandoExclusao = false;

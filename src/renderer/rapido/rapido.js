@@ -5,7 +5,8 @@
 //
 // Teclado: as setas andam pela lista (os resultados da busca; sem busca, os favoritos abertos), Enter insere no programa
 // em que a pessoa estava (com campos, abre a janela completa no formulário; com um recurso que o TextCDSP não preenche,
-// copia). O Esc não fecha nem recolhe o painel (docs/MARCOS.md, decisão 7): fica com o comportamento normal da busca.
+// copia). O Esc recolhe o painel no ícone (mudança de 07/12/2026; antes, decisão 7 do Marco 20, ele não fazia nada);
+// com o formulário de um atalho aberto, o Esc só fecha o formulário.
 
 (function () {
   const api = window.textcdspRapido;
@@ -313,7 +314,7 @@
   $('formulario-inserir').addEventListener('click', () => enviarFormulario('inserir'));
   $('formulario-copiar').addEventListener('click', () => enviarFormulario('copiar'));
   $('formulario-voltar').addEventListener('click', fecharFormulario);
-  // No formulário, o Esc só volta para a lista (o painel continua aberto: decisão 7 do Marco 20); Ctrl+Enter insere;
+  // No formulário, o Esc só volta para a lista (o painel continua aberto); Ctrl+Enter insere;
   // Enter num campo de uma linha vai para o próximo campo (no último, insere).
   tratarTeclas($('formulario'), $('formulario-campos'), { aoInserir: () => enviarFormulario('inserir'), aoCancelar: fecharFormulario });
   focarAoAtivar($('formulario-campos'), () => Boolean(preenchendo));
@@ -389,6 +390,14 @@
   });
 
   $('recolher').addEventListener('click', () => api.recolher().catch(() => {}));
+
+  // Esc fora do formulário: o painel vira o ícone, como o botão "Recolher" (07/12/2026). Dentro do formulário, o Esc já
+  // foi tratado (fecha só o formulário, com preventDefault) e não chega aqui como pedido de recolher.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || preenchendo) return;
+    e.preventDefault();
+    api.recolher().catch(() => {});
+  });
   $('abrir-completo').addEventListener('click', () => api.abrirCompleto().catch(() => {}));
 
   // O painel apareceu: relê a lista (os favoritos podem ter mudado na janela completa) e, se foi pelo clique no ícone,

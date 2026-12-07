@@ -39,7 +39,8 @@ const SECOES = Object.freeze(['biblioteca', 'configuracoes']);
  * @param {() => Promise<object>} [p.analisarAtualizacao]  consulta se há versão nova (o botão Analisar)
  * @param {() => Promise<void>} [p.instalarAtualizacao]    confirma e instala a versão nova (o botão Instalar)
  * @param {() => void} [p.aoMostrar]           a janela apareceu (o ícone flutuante deve sumir)
- * @param {(destino: "painel"|"icone") => void} [p.aoEsconder]  a janela foi escondida ao minimizar: o painel rápido ou o ícone deve aparecer
+ * @param {(destino: "painel"|"icone", opcoes?: {focar?: boolean}) => void} [p.aoEsconder]  a janela foi escondida ao
+ *   minimizar: o painel rápido ou o ícone deve aparecer (`focar`: o painel vem com o foco; só no Esc)
  * @param {() => void} [p.aoFechar]             a janela foi fechada (X)
  */
 function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplicador, obterAplicadoEm, inserirTexto = async () => ({ ok: false }), versaoApp = '', analisarAtualizacao = async () => ({ situacao: 'erro', mensagem: 'Indisponível.' }), instalarAtualizacao = async () => {}, aoMostrar = () => {}, aoEsconder = () => {}, aoFechar = () => {} }) {
@@ -276,10 +277,20 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
   }));
 
   // Marco 20: o botão "Minimizar para o painel" e o Esc da janela.
-  ipcMain.handle('janela:minimizar-para-painel', somenteDaJanela(() => {
-    minimizar('painel');
+  // 07/12/2026: o Esc pede `focar`: o painel aparece COM o foco (um segundo Esc o leva ao ícone) e a janela só é
+  // escondida, sem minimizar (minimizar devolveria o foco ao programa anterior). O painel aparece antes de a janela
+  // sumir, enquanto o TextCDSP ainda está na frente, para o Windows deixar o foco passar. O botão segue sem foco.
+  ipcMain.handle('janela:minimizar-para-painel', somenteDaJanela((pedido) => {
+    if (pedido && pedido.focar === true) trocarPeloPainelComFoco();
+    else minimizar('painel');
     return { ok: true };
   }));
+
+  function trocarPeloPainelComFoco() {
+    if (!existe()) return;
+    aoEsconder('painel', { focar: true });
+    janela.hide();
+  }
 
   // Pede à página que abra numa seção. Valores desconhecidos são ignorados.
   // Marco 21: abre a janela no formulário de preenchimento de um atalho (o Inserir do painel rápido, para atalhos com

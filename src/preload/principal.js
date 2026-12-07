@@ -47,7 +47,8 @@ contextBridge.exposeInMainWorld('textcdsp', {
 
   // Janela
   minimizarParaIcone: () => ipcRenderer.invoke('janela:minimizar-para-icone'),
-  minimizarParaPainel: () => ipcRenderer.invoke('janela:minimizar-para-painel'),
+  // `focar` (só o Esc): o painel aparece com o foco.
+  minimizarParaPainel: (opcoes) => ipcRenderer.invoke('janela:minimizar-para-painel', { focar: Boolean(opcoes && opcoes.focar) }),
   // O processo principal pede para abrir numa seção ("biblioteca" ou "configuracoes").
   aoAbrirSecao: (chamar) => {
     ipcRenderer.on('janela:secao', (_evento, secao) => chamar(secao));
