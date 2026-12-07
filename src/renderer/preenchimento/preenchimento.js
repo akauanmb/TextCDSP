@@ -5,7 +5,7 @@
 
 (function () {
   const api = window.textcdspPreencher;
-  const { valoresIniciais, montarCampos, focarPrimeiro, tratarTeclas } = window.CDSPFormularioCampos;
+  const { valoresIniciais, montarCampos, focarPrimeiro, tratarTeclas, focarAoAtivar } = window.CDSPFormularioCampos;
   const $ = (id) => document.getElementById(id);
 
   // O atalho aberto: { id, trigger, label, campos, valores } ou null.
@@ -23,6 +23,18 @@
   }
 
   function abrir(dados) {
+    // A janela aparece assim que a pessoa digita o atalho; os campos chegam logo depois.
+    if (dados && dados.carregando === true) {
+      atual = null;
+      document.title = 'TextCDSP';
+      $('formulario-trigger').textContent = '';
+      $('formulario-nome').textContent = '';
+      $('formulario-campos').replaceChildren();
+      mensagem('Abrindo o atalho...');
+      $('formulario-inserir').disabled = true;
+      $('formulario-copiar').disabled = true;
+      return;
+    }
     if (!dados || typeof dados.id !== 'string' || !Array.isArray(dados.campos)) return;
     atual = { id: dados.id, trigger: String(dados.trigger || ''), label: String(dados.label || ''), campos: dados.campos, valores: valoresIniciais(dados.campos) };
     document.title = atual.trigger ? `TextCDSP - ${atual.trigger}` : 'TextCDSP';
@@ -63,6 +75,7 @@
   $('formulario-copiar').addEventListener('click', () => enviar('copiar'));
   $('formulario-cancelar').addEventListener('click', cancelar);
   tratarTeclas($('formulario'), $('formulario-campos'), { aoInserir: () => enviar('inserir'), aoCancelar: cancelar });
+  focarAoAtivar($('formulario-campos'), () => Boolean(atual));
 
   api.aoReceber(abrir);
 })();

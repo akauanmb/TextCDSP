@@ -1447,11 +1447,12 @@ Commit: "Marco 25: tabelas nos textos formatados"
 - Painel: `abrirFormulario` e os canais `rapido:abrir-formulario` e `rapido:formulario-fechado`; no formulário aberto pelo gancho, o botão é **Cancelar** e a dica diz "Esc cancela".
 - Janela pequena: `src/main/janelaPreenchimento.js`, `src/preload/preenchimento.js` e `src/renderer/preenchimento/` (título TextCDSP, ícone do programa, com moldura, por cima, no centro da tela em que está o mouse; o X é Cancelar).
 - `src/renderer/comum/formularioCampos.js` (novo): a montagem dos campos e o teclado, usados pelo painel e pela janela pequena.
+- **Correção do foco (07/12/2026, no primeiro teste do usuário):** o formulário abria, mas não dava para digitar sem clicar. Diferente da janela de teste da W9, o painel e a janela pequena apareciam antes de a página carregar e não davam o foco à página. Agora, recém-criados, só aparecem no `ready-to-show`; ao pegar o foco, chamam também `webContents.focus()`; e a página põe o cursor no primeiro campo quando a janela ganha o foco (`focarAoAtivar`). Depois disso, falhava só **no primeiro atalho depois de abrir o programa**: o foco era pedido depois de criar a janela, carregar a página e ler a Biblioteca, e o Windows recusa um pedido de foco que demora. Agora o painel e a janela pequena são criados escondidos ao abrir o programa (`preparar`), e a tela aparece e pega o foco assim que o aviso chega; os campos vêm logo depois (a janela pequena mostra "Abrindo o atalho..." nesse meio-tempo). Ainda falhava no primeiro: o Windows recusa o foco a uma janela que só o pede, mas aceita restaurar uma minimizada (os atalhos seguintes funcionavam porque a janela ficava minimizada depois de inserir). Minimizar e restaurar antes de pedir o foco também não resolveu. Agora um ajudante de foco (`src/main/focador.js`, um PowerShell escondido aberto com o programa, `AttachThreadInput` + `SetForegroundWindow`) traz a janela para a frente quando ela abre pelo atalho digitado (WINDOWS-NOTAS, W9). **Confirmado no teste do usuário (07/12/2026).**
 - Nos 257 oficiais: **27** ganham o gancho (15 mistos, 6 formulários, 6 escolhas); o número de atalhos continua 257. Os 4 com só data ou área de transferência continuam com o Espanso (não abrem janela).
 - Testes: `ganchoPreenchimento`, `canalPreenchimento` (com o `cmd` e o pipe de verdade), `janelaPreenchimento`, e os de `aplicacaoOficiais`, `oficiaisPrincipal`, `painelRapidoJanela` e `principal` atualizados.
 
 **Critérios de aceite:**
-- `npm test`: passa (949).
+- `npm test`: passa (956).
 - P21 e W9: registradas.
 - **Pendentes (teste manual com o programa novo):** os atalhos nas três telas (ícone, painel, janela completa) no Google Docs, no Word e no Bloco de Notas; `match list -t` com 257 atalhos.
 

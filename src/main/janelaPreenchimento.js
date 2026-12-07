@@ -27,8 +27,9 @@ const ESPERA_DEPOIS_DE_MINIMIZAR_MS = 60;
  * @param {object} p.log
  * @param {(pedido: {id: string, respostas: object}) => Promise<object>} p.inserir  monta o texto e insere (a janela some)
  * @param {(pedido: {id: string, respostas: object}) => Promise<object>} p.copiar   monta o texto e copia
+ * @param {(janela: object) => Promise<boolean>} [p.focarJanela]  o ajudante de foco (src/main/focador.js)
  */
-function criarJanelaPreenchimento({ caminhos, log, inserir, copiar }) {
+function criarJanelaPreenchimento({ caminhos, log, inserir, copiar, focarJanela = async () => false }) {
   let janela = null;
   let paginaPronta = false;
   let dadosAoCarregar = null;
@@ -127,20 +128,45 @@ function criarJanelaPreenchimento({ caminhos, log, inserir, copiar }) {
     });
   }
 
-  /** Mostra a janela com os campos (de prepararCampos: id, trigger, label, campos) e pega o foco. */
-  function abrir({ id, trigger, label, campos }) {
-    dadosAoCarregar = { id, trigger, label, campos };
-    if (!existe()) criar();
-    if (janela.isMinimized()) janela.restore();
-    posicionar();
-    janela.setAlwaysOnTop(true, 'screen-saver');
-    janela.show();
-    janela.focus();
+  /**
+   * Mostra a janela e pega o foco. Com `dados` (de prepararCampos: id, trigger, label, campos), mostra os campos; sem
+   * eles (null), aparece na hora com "Abrindo o atalho..." e os campos chegam numa segunda chamada. Assim o foco é
+   * pedido logo depois de a pessoa digitar, antes de ler a Biblioteca (o Windows recusa o foco se demorar).
+   */
+  function abrir(dados) {
+    dadosAoCarregar = dados ? { id: dados.id, trigger: dados.trigger, label: dados.label, campos: dados.campos } : { carregando: true };
+    const nova = !existe();
+    if (nova) criar();
+    const propria = janela;
+    const exibir = () => {
+      if (propria.isDestroyed()) return;
+      posicionar();
+      if (propria.isMinimized()) propria.restore();
+      propria.setAlwaysOnTop(true, 'screen-saver');
+      propria.show();
+      propria.focus();
+      propria.webContents.focus(); // o foco do teclado vai também para a página (W9)
+      // A pessoa está escrevendo em outro programa e o Windows recusa o foco a quem só pede (W9): o ajudante de foco
+      // (src/main/focador.js) traz a janela para a frente.
+      focarJanela(propria).then(() => {
+        if (propria.isDestroyed()) return;
+        propria.focus();
+        propria.webContents.focus();
+      });
+    };
+    // Janela recém-criada: só aparece depois do primeiro desenho da página (como na verificação W9).
+    if (nova) propria.once('ready-to-show', exibir);
+    else exibir();
     enviarDados();
   }
 
   function esconder() {
     if (existe() && janela.isVisible()) janela.hide();
+  }
+
+  /** Cria a janela escondida (a página já carregada) ao abrir o programa: o primeiro atalho não espera ela nascer. */
+  function preparar() {
+    if (!existe()) criar();
   }
 
   /** Para inserir: minimiza (o Windows devolve o foco ao programa anterior) e esconde. Tempo máximo: 1 s. */
@@ -173,7 +199,7 @@ function criarJanelaPreenchimento({ caminhos, log, inserir, copiar }) {
     janela = null;
   }
 
-  return { abrir, esconder, esconderEAguardar, destruir, estaVisivel: () => Boolean(existe() && janela.isVisible()) };
+  return { abrir, esconder, esconderEAguardar, preparar, destruir, estaVisivel: () => Boolean(existe() && janela.isVisible()) };
 }
 
 module.exports = { criarJanelaPreenchimento };

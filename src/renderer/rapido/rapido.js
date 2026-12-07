@@ -12,7 +12,7 @@
   const { resultadosDaBusca, MARCAS_DO_RESUMO, ESTILOS_DO_RESUMO } = window.CDSPPainelRapido;
   const { MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { normalizarCor, normalizarEndereco } = window.CDSPFormatacao;
-  const { valoresIniciais, montarCampos, focarPrimeiro, tratarTeclas } = window.CDSPFormularioCampos;
+  const { valoresIniciais, montarCampos, focarPrimeiro, tratarTeclas, focarAoAtivar } = window.CDSPFormularioCampos;
   const $ = (id) => document.getElementById(id);
 
   let itens = [];
@@ -316,6 +316,7 @@
   // No formulário, o Esc só volta para a lista (o painel continua aberto: decisão 7 do Marco 20); Ctrl+Enter insere;
   // Enter num campo de uma linha vai para o próximo campo (no último, insere).
   tratarTeclas($('formulario'), $('formulario-campos'), { aoInserir: () => enviarFormulario('inserir'), aoCancelar: fecharFormulario });
+  focarAoAtivar($('formulario-campos'), () => Boolean(preenchendo));
 
   // Marco 26: a pessoa digitou um atalho com campos em outro programa; o processo principal manda os campos.
   api.aoAbrirFormulario((dados) => {

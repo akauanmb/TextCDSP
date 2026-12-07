@@ -123,6 +123,22 @@ Se o item 1 falhar (o painel aparece sem foco ou piscando na barra de tarefas), 
 de teste apareceu rápido, o terminal mostrou "a janela tem o foco? SIM" e deu para digitar nela sem clicar.
 **NÃO VERIFICADO:** o item 2 (a janela já aberta atrás do documento).
 
+**Atenção (07/12/2026, no TextCDSP de verdade):** o teste acima não valia para o programa. A janela de teste tinha acabado
+de ser aberta pelo terminal, e o Windows dá a um programa recém-aberto uma permissão de foco (que o TextCDSP já gasta ao
+abrir a janela principal). No TextCDSP, o **primeiro** atalho com campos abria o painel ou a janela pequena **sem o foco**
+(o cursor ficava no documento), mesmo com `show()`, `focus()` e `webContents.focus()`, com a janela criada antes e
+pedindo o foco logo que o aviso chegava. Os atalhos **seguintes** funcionavam: depois de inserir, a janela fica
+minimizada, e a volta é por `restore()`. Minimizar e restaurar antes de pedir o foco **também não resolveu** (teste do
+usuário).
+
+**Agora (VERIFICADO em 07/12/2026, relato do usuário: o primeiro atalho depois de abrir o programa já abre com o cursor
+nos campos):** um ajudante (`src/main/focador.js`): um `powershell.exe` escondido, aberto junto com o
+programa, com uma classe C# compilada uma vez (cerca de 0,7 s). Para cada pedido, ele recebe só o número da janela
+(HWND), liga por um instante a fila de entrada dele à do programa que está na frente (`AttachThreadInput`) e chama
+`BringWindowToTop` e `SetForegroundWindow`. Usado só quando a janela abre pelo atalho digitado (`forcarFoco` no painel;
+sempre na janela pequena); o clique no ícone e o Alt+Espaço não mudaram. Não dá para testar daqui: um programa aberto a
+partir do VS Code (que está na frente) recebe o foco até com `focus()` sozinho.
+
 No Marco 26, quem avisa o TextCDSP de que a pessoa digitou um atalho com campos é um `cmd` que o Espanso
 roda e que escreve num *named pipe* (docs/ESPANSO-NOTAS.md, P21). Diferente do W8, o TextCDSP **não** recebeu a última tecla:
 quem a recebeu foi o Espanso. O Windows pode recusar a troca de foco, e o painel apareceria sem o cursor nos campos (ou

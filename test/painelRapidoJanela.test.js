@@ -65,7 +65,10 @@ test('clicar fora não fecha: nenhum tratador de "blur" esconde o painel', () =>
 
 test('inserir não fecha: o painel minimiza para devolver o foco, esconde, e volta com showInactive', () => {
   assert.match(principal, /propria\.minimize\(\)/);
-  assert.match(principal, /janela\.showInactive\(\)/);
+  assert.match(principal, /propria\.showInactive\(\)/);
+  // Marco 26 (W9): com o foco pedido, o teclado vai também para a página; recém-criado, só aparece no ready-to-show.
+  assert.match(principal, /propria\.focus\(\);[\s\S]*?propria\.webContents\.focus\(\);/);
+  assert.match(principal, /if \(nova\) propria\.once\('ready-to-show', exibir\);/);
   const index = ler('src', 'main', 'index.js');
   assert.match(index, /esconderJanela: \(\) => painelRapido\.esconderEAguardar\(\)/);
   assert.match(index, /painelRapido\.mostrar\(\{ focar: false \}\)/);

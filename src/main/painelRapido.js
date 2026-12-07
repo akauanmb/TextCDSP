@@ -42,8 +42,9 @@ const ESPERA_DEPOIS_DE_MINIMIZAR_MS = 60;
  * @param {() => void} p.aoAbrirCompleto   "Abrir TextCDSP completo"
  * @param {(pedido: {id: string}) => Promise<object>} p.campos  os campos que o formulário pergunta (prepararCampos)
  * @param {() => void} [p.aoFecharFormulario]  Marco 26: o formulário aberto pelo gancho terminou
+ * @param {(janela: object) => Promise<boolean>} [p.focarJanela]  Marco 26: o ajudante de foco (src/main/focador.js)
  */
-function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, copiar, favoritar, obterFavoritosExpandidos, definirFavoritosExpandidos, aoRecolher, aoAbrirCompleto, campos, aoFecharFormulario = () => {} }) {
+function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, copiar, favoritar, obterFavoritosExpandidos, definirFavoritosExpandidos, aoRecolher, aoAbrirCompleto, campos, aoFecharFormulario = () => {}, focarJanela = async () => false }) {
   let janela = null;
   let paginaPronta = false;
   let focarAoCarregar = false;
@@ -172,24 +173,54 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
    * Mostra o painel junto do ícone. `focar` = true (clique no ícone): pega o foco e põe o cursor na busca. false
    * (minimizar a janela completa, ou a volta depois de inserir): aparece sem tirar o foco do programa da pessoa.
    */
-  function mostrar({ focar = false } = {}) {
-    if (!existe()) criar();
+  function mostrar({ focar = false, forcarFoco = false } = {}) {
+    const nova = !existe();
+    if (nova) criar();
     posicionar();
-    if (focar) {
-      if (janela.isMinimized()) janela.restore();
-      janela.show();
-      janela.focus();
-    } else {
-      // Sem restore(): no Windows ele ATIVA a janela e tiraria o foco do programa da pessoa (logo depois de inserir,
-      // por exemplo). O showInactive mostra de novo, inclusive depois de minimizado, sem ativar (a confirmar no W6).
-      janela.showInactive();
-    }
+    const propria = janela;
+    const exibir = () => {
+      if (propria.isDestroyed()) return;
+      if (focar) {
+        if (propria.isMinimized()) propria.restore();
+        propria.show();
+        propria.focus();
+        // Marco 26 (W9): o foco do teclado vai também para a página.
+        propria.webContents.focus();
+        // Marco 26 (W9): aberto pelo atalho digitado, a pessoa está escrevendo em outro programa e o Windows recusa o
+        // foco a quem só pede (show/focus/webContents.focus e minimizar/restaurar não bastaram). O ajudante de foco
+        // (src/main/focador.js) traz o painel para a frente.
+        if (forcarFoco) {
+          focarJanela(propria).then(() => {
+            if (propria.isDestroyed()) return;
+            propria.focus();
+            propria.webContents.focus();
+          });
+        }
+      } else {
+        // Sem restore(): no Windows ele ATIVA a janela e tiraria o foco do programa da pessoa (logo depois de inserir,
+        // por exemplo). O showInactive mostra de novo, inclusive depois de minimizado, sem ativar (a confirmar no W6).
+        propria.showInactive();
+      }
+    };
+    // Painel recém-criado: só aparece depois do primeiro desenho da página (como na verificação W9). Mostrado antes de
+    // carregar, ele ficava ativo sem o teclado chegar aos campos.
+    if (nova) propria.once('ready-to-show', exibir);
+    else exibir();
     focarAoCarregar = focar;
-    if (paginaPronta) janela.webContents.send('rapido:mostrado', { focar });
+    if (paginaPronta) propria.webContents.send('rapido:mostrado', { focar });
   }
 
   function esconder() {
     if (existe() && janela.isVisible()) janela.hide();
+  }
+
+  /**
+   * Marco 26: cria o painel escondido (a página já carregada) ao abrir o programa. Sem isso, o primeiro atalho com
+   * campos esperava a janela nascer e a página carregar antes de pedir o foco, e o Windows não o dava (teste do usuário,
+   * 07/12/2026: falhava só no primeiro atalho depois de abrir o programa).
+   */
+  function preparar() {
+    if (!existe()) criar();
   }
 
   function enviarFormulario() {
@@ -204,7 +235,7 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
    */
   function abrirFormulario({ id, trigger, label, campos: lista }) {
     formularioAoCarregar = { id, trigger, label, campos: lista };
-    mostrar({ focar: true });
+    mostrar({ focar: true, forcarFoco: true });
     enviarFormulario();
   }
 
@@ -240,7 +271,7 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
     janela = null;
   }
 
-  return { mostrar, esconder, esconderEAguardar, abrirFormulario, destruir, estaVisivel: () => Boolean(existe() && janela.isVisible()) };
+  return { mostrar, esconder, esconderEAguardar, abrirFormulario, preparar, destruir, estaVisivel: () => Boolean(existe() && janela.isVisible()) };
 }
 
 module.exports = { criarPainelRapido };

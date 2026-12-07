@@ -37,6 +37,12 @@ test('janela: com moldura, título TextCDSP, o ícone do programa, por cima e co
   assert.match(pagina, /<title>TextCDSP<\/title>/);
 });
 
+test('foco (W9): a janela nova só aparece no ready-to-show, e o teclado vai também para a página', () => {
+  assert.match(principal, /if \(nova\) propria\.once\('ready-to-show', exibir\);/);
+  assert.match(principal, /propria\.focus\(\);[\s\S]*?propria\.webContents\.focus\(\);/);
+  assert.match(script, /focarAoAtivar\(\$\('formulario-campos'\), \(\) => Boolean\(atual\)\)/);
+});
+
 test('o X é Cancelar: a janela só some (e é destruída ao sair do app)', () => {
   assert.match(principal, /on\('close', \(evento\) => \{\s*if \(destruindo\) return;\s*evento\.preventDefault\(\);\s*propria\.hide\(\);/);
 });
@@ -63,6 +69,26 @@ test('código comum: Esc cancela, Ctrl+Enter insere, Enter num campo de uma linh
 
 test('index.js: o canal abre antes do motor e para ao sair; a janela é destruída ao sair', () => {
   assert.ok(index.indexOf('await canalPreenchimento.iniciar();') < index.indexOf('await exclusivo(arrancar);'));
+  // O primeiro atalho não espera janela nascer: as duas já ficam criadas, escondidas.
+  assert.ok(index.indexOf('painelRapido.preparar();') < index.indexOf('await exclusivo(arrancar);'));
+  assert.ok(index.indexOf('janelaPreenchimento.preparar();') < index.indexOf('await exclusivo(arrancar);'));
+  // A tela pega o foco antes de ler a Biblioteca.
+  const pedido = index.slice(index.indexOf('async function aoPedirPreenchimento'));
+  assert.ok(pedido.indexOf('janelaPreenchimento.abrir(null);') < pedido.indexOf('await carregarBiblioteca('));
+  assert.ok(pedido.indexOf('painelRapido.mostrar({ focar: true, forcarFoco: true });') < pedido.indexOf('await carregarBiblioteca('));
+});
+
+test('foco forçado (W9): o ajudante de foco, só quando aberto pelo atalho digitado', () => {
+  assert.match(principal, /focarJanela\(propria\)\.then\(/);
+  const painel = ler('src', 'main', 'painelRapido.js');
+  assert.match(painel, /if \(forcarFoco\) \{\s*focarJanela\(propria\)\.then\(/);
+  assert.match(painel, /mostrar\(\{ focar: true, forcarFoco: true \}\)/);
+  assert.doesNotMatch(principal + painel, /propria\.minimize\(\);\s*propria\.restore\(\)/, 'minimizar/restaurar não resolvia e piscava');
+  assert.equal((index.match(/focarJanela: \(janela\) => focador\.focar\(janela\)/g) || []).length, 2);
+  assert.match(index, /focador\.iniciar\(\);/);
+  assert.match(index, /focador\.parar\(\);/);
+  // O clique no ícone e o Alt+Espaço continuam sem forçar.
+  assert.doesNotMatch(index.slice(0, index.indexOf('async function aoPedirPreenchimento')), /forcarFoco/);
   assert.match(index, /canalPreenchimento\.parar\(\);/);
   assert.match(index, /if \(janelaPreenchimento\) janelaPreenchimento\.destruir\(\);/);
 });

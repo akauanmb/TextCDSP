@@ -21,6 +21,7 @@ const { criarPainelRapido } = require('./painelRapido');
 const { criarAtalhoGlobal } = require('./atalhoGlobal');
 const { criarJanelaPreenchimento } = require('./janelaPreenchimento');
 const { criarCanalPreenchimento } = require('./canalPreenchimento');
+const { criarFocador } = require('./focador');
 const { nomeDoPipe, codigoDoAtalho, destinoDoPreenchimento } = require('../shared/ganchoPreenchimento');
 const { acaoDoAtalho } = require('../shared/atalhoGlobal');
 const { carregarBiblioteca, prepararCopia, prepararInsercao, prepararCampos, alternarFavorito } = require('./biblioteca');
@@ -415,27 +416,43 @@ function iniciarAplicativo() {
       log.info('Atalho com campos digitado enquanto o TextCDSP fecha ou instala uma versão nova: ignorado');
       return;
     }
+    // A tela aparece e pega o foco JÁ, antes de ler a Biblioteca: o Windows recusa o foco se o pedido demorar depois
+    // de a pessoa digitar (teste do usuário, 07/12/2026: falhava no primeiro atalho depois de abrir o programa).
+    // Com o painel já aberto, a origem não muda (se ele foi aberto por outro atalho a partir do ícone, volta ao ícone).
+    if (destino === 'janela') {
+      janelaPreenchimento.abrir(null);
+    } else {
+      if (destino !== 'painel') origemDoFormulario = destino;
+      iconeFlutuante.esconder();
+      painelRapido.mostrar({ focar: true, forcarFoco: true });
+    }
+    // Não deu para montar os campos: a tela que apareceu só para isso some (o painel volta a ser o ícone).
+    const desistir = () => {
+      if (destino === 'janela') janelaPreenchimento.esconder();
+      else if (origemDoFormulario !== null) concluirFormularioDoGancho();
+    };
+
     const biblioteca = await carregarBiblioteca(caminhos, { aplicadoEm: aplicador.estadoAtual().aplicadoEm });
     const snippet = biblioteca.snippets.find((s) => s.origem === 'oficial' && codigoDoAtalho(s.arquivo, s.trigger) === codigo);
     if (!snippet) {
       log.aviso('Atalho com campos digitado, mas ele não está mais na Biblioteca (os oficiais mudaram?)');
+      desistir();
       return;
     }
     const campos = await prepararCampos(caminhos, { id: snippet.id });
     if (!campos.ok) {
       log.aviso(`Atalho com campos digitado (${snippet.trigger}), mas não foi possível montar o formulário: ${campos.mensagem || ''}`);
+      desistir();
       return;
     }
     log.info(`Atalho com campos digitado: ${campos.trigger} (formulário: ${destino})`);
-    if (destino === 'janela') {
-      janelaPreenchimento.abrir(campos);
-      return;
-    }
-    // Com o painel já aberto, a origem não muda (se ele foi aberto por outro atalho a partir do ícone, volta ao ícone).
-    if (destino !== 'painel') origemDoFormulario = destino;
-    iconeFlutuante.esconder();
-    painelRapido.abrirFormulario(campos);
+    if (destino === 'janela') janelaPreenchimento.abrir(campos);
+    else painelRapido.abrirFormulario(campos);
   }
+
+  // Marco 26 (W9): o ajudante que traz o painel ou a janela pequena para a frente com o foco, quando a pessoa digita
+  // um atalho com campos em outro programa (o Windows recusa o foco a quem só o pede).
+  const focador = criarFocador({ log });
 
   painelRapido = criarPainelRapido({
     caminhos,
@@ -461,6 +478,7 @@ function iniciarAplicativo() {
     aoFecharFormulario: () => {
       if (origemDoFormulario !== null) concluirFormularioDoGancho();
     },
+    focarJanela: (janela) => focador.focar(janela),
   });
 
   // Marco 26: a janela pequena "TextCDSP" (atalho com campos digitado com a janela completa à vista). O Inserir dela
@@ -481,6 +499,7 @@ function iniciarAplicativo() {
       return inseridorDaJanelaPequena.inserir({ texto: preparo.texto, html: preparo.html, trigger: preparo.trigger });
     },
     copiar: copiarDoPainel,
+    focarJanela: (janela) => focador.focar(janela),
   });
 
   // Marco 26: o canal por onde o gancho avisa que a pessoa digitou um atalho com campos (named pipe, sem rede).
@@ -703,6 +722,7 @@ function iniciarAplicativo() {
     log.info('Encerrando o TextCDSP');
     atalhoGlobal.liberar();
     canalPreenchimento.parar();
+    focador.parar();
     motor
       .parar()
       .catch((erro) => log.erro('Falha ao parar o motor na saída', erro))
@@ -753,6 +773,11 @@ function iniciarAplicativo() {
 
     // Marco 26: o canal do formulário abre antes do motor, para o primeiro atalho com campos já encontrar quem ouça.
     await canalPreenchimento.iniciar();
+    // O painel e a janela pequena já ficam criados (escondidos e com a página carregada): o primeiro atalho com campos
+    // não espera nenhuma janela nascer para pedir o foco.
+    painelRapido.preparar();
+    janelaPreenchimento.preparar();
+    focador.iniciar();
     await exclusivo(arrancar);
     atalhoGlobal.registrar();
     vigia = setInterval(() => vigiar().catch((erro) => log.erro('Falha na verificação periódica', erro)), INTERVALO_VIGIA_MS);

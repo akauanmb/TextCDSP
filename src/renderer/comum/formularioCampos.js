@@ -88,5 +88,15 @@
     });
   }
 
-  window.CDSPFormularioCampos = { valoresIniciais, montarCampos, focarPrimeiro, tratarTeclas };
+  /**
+   * Marco 26 (W9): quando a janela ganha o foco com um formulário aberto e o cursor fora dos campos, ele vai para o
+   * primeiro campo (a página pode ter pedido o foco antes de a janela estar ativa). Se a pessoa já estava num campo, fica.
+   */
+  function focarAoAtivar(recipiente, formularioAberto) {
+    window.addEventListener('focus', () => {
+      if (formularioAberto() && !recipiente.contains(document.activeElement)) focarPrimeiro(recipiente);
+    });
+  }
+
+  window.CDSPFormularioCampos = { valoresIniciais, montarCampos, focarPrimeiro, tratarTeclas, focarAoAtivar };
 })();
