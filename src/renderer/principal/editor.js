@@ -822,10 +822,32 @@
         e.preventDefault();
         abrirLink();
       } else if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        // Marco 25: numa célula, Tab e Shift+Tab andam entre as células (fora dela, o Tab continua saindo do editor).
+        // Marco 25: numa célula, Tab e Shift+Tab andam entre as células.
         if (irParaCelula(e.shiftKey ? -1 : 1)) e.preventDefault();
+        // Fora dela, o Tab põe uma tabulação (o recuo, ESPANSO-NOTAS P19) e o Shift+Tab tira a do começo do parágrafo;
+        // sem recuo para tirar, o Shift+Tab sai do editor, como antes.
+        else if (!e.shiftKey ? inserirTabulacao() : tirarRecuo()) e.preventDefault();
       }
     });
+
+    function inserirTabulacao() {
+      const { ini, fim } = comecarOperacao();
+      const base = fim > ini ? M.apagar(modelo, ini, fim) : modelo;
+      const r = M.inserirTexto(base, ini, '\t', formatoBase(ini));
+      aplicar(r.modelo, r.pos, r.pos, 'digitar');
+      return true;
+    }
+
+    function tirarRecuo() {
+      const { ini, fim } = comecarOperacao();
+      const { i, d } = M.localizar(modelo, ini);
+      const bloco = modelo[i];
+      if (!bloco || !bloco.runs.length || !bloco.runs[0].t.startsWith('\t')) return false;
+      const comeco = ini - d;
+      const novo = M.apagar(modelo, comeco, comeco + 1);
+      aplicar(novo, Math.max(comeco, ini - 1), Math.max(comeco, fim - 1));
+      return true;
+    }
     // Esc fecha a paleta aberta (e só isso: o Esc da janela, que fecha o formulário, não chega a ver este).
     conteiner.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !caixaTabela.hidden) {

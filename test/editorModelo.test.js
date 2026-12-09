@@ -447,3 +447,27 @@ test('Marco 25: lista não entra em célula', () => {
   assert.deepEqual(l.filter(M.ehCelula).length, 4);
   assert.ok(l.filter((b) => b.tipo === 'li').length >= 1);
 });
+
+// Correção de 09/12/2026: o recuo colado (text-indent do Google Docs, do Word e das páginas; mso-tab-count do Word)
+// vira tabulação no começo do parágrafo, e texto com tabulação conta como formatado (só no html ela dá recuo, P19).
+test('recuo colado: text-indent vira tabulação no começo do parágrafo', () => {
+  const m = M.htmlParaModelo('<p style="text-indent:36pt">Primeiro</p><p style="text-indent: 1.25cm;margin:0">Segundo</p><p>Sem</p>');
+  assert.deepEqual(m.map((b) => M.modeloParaTexto([b])), ['\tPrimeiro', '\tSegundo', 'Sem']);
+  assert.match(F.limparHtml('<p style="text-indent:72pt">x</p>').html, /^<p>&#9;&#9;x<\/p>$/);
+});
+
+test('recuo colado: div com text-indent, recuo pequeno ou negativo', () => {
+  assert.equal(M.modeloParaTexto(M.htmlParaModelo('<div style="text-indent:48px">Texto</div>')), '\tTexto');
+  assert.equal(M.modeloParaTexto(M.htmlParaModelo('<p style="text-indent:2pt">a</p>')), 'a');
+  assert.equal(M.modeloParaTexto(M.htmlParaModelo('<p style="margin-left:36pt;text-indent:-18pt">a</p>')), 'a');
+});
+
+test('recuo colado: a tabulação do Word (mso-tab-count) vira tabulação', () => {
+  const html = "<p class=MsoNormal><span style='mso-tab-count:1'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span>Texto</p>";
+  assert.equal(M.modeloParaTexto(M.htmlParaModelo(html)), '\tTexto');
+});
+
+test('texto com tabulação conta como formatado', () => {
+  assert.equal(M.temFormatacao(M.textoParaModelo('\tRecuado')), true);
+  assert.equal(M.temFormatacao(M.textoParaModelo('Sem recuo')), false);
+});

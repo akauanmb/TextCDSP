@@ -118,7 +118,8 @@
   }
 
   function temFormatacao(modelo) {
-    return modelo.some((b) => b.tipo === 'li' || ehCelula(b) || (b.alinhamento && b.alinhamento !== 'left') || b.runs.some((r) => !semFormato(r.f)));
+    // A tabulação também conta: só no html ela dá recuo no Google Docs; em texto simples (replace:) não (ESPANSO-NOTAS P19).
+    return modelo.some((b) => b.tipo === 'li' || ehCelula(b) || (b.alinhamento && b.alinhamento !== 'left') || b.runs.some((r) => !semFormato(r.f) || r.t.includes('	')));
   }
 
   // ---------------------------------------------------------------------------
@@ -660,10 +661,11 @@
       atual = novoBloco(extra);
       blocos.push(atual);
     };
-    const texto = (t, f) => {
+    const texto = (t, f, recuo) => {
       if (t === '') return;
-      // Espaços e quebras de linha entre dois blocos (o html "bonito" tem) não são um parágrafo.
-      if (!atual && t.trim() === '') return;
+      // Espaços e quebras de linha entre dois blocos (o html "bonito" tem) não são um parágrafo. O recuo que a limpeza
+      // gerou (text-indent ou tabulação do Word colados) é o começo de um parágrafo.
+      if (!atual && t.trim() === '' && !recuo) return;
       if (!atual) abrir();
       atual.runs.push({ t, f: { ...f } });
     };
@@ -672,7 +674,7 @@
       for (const no of lista) {
         if (no.tipo === 'texto') {
           // "&ldquo;" escrito como texto (gravado assim antes da tabela completa de nomes) volta a ser “ ao abrir.
-          texto(F.repararEntidadesLiterais(no.valor).split(NBSP).join(' '), f);
+          texto(F.repararEntidadesLiterais(no.valor).split(NBSP).join(' '), f, no.recuo);
           continue;
         }
         if (no.tipo !== 'elemento') continue;

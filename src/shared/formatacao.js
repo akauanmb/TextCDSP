@@ -530,6 +530,27 @@
 
   const novoElemento = (tag, filhos = [], estilo = {}) => ({ tipo: 'elemento', tag, atributos: {}, estilo, filhos });
 
+  // Recuo da primeira linha de um texto colado (text-indent no Google Docs, no Word e nas páginas): o TextCDSP não
+  // grava esse estilo, mas guarda o recuo como tabulação (ESPANSO-NOTAS P19). Um Tab do Docs são 36 pt (0,5 pol.);
+  // de 9 pt para cima vale ao menos uma tabulação, até 4. Recuo negativo (deslocado) ou desconhecido: nenhuma.
+  const PONTOS_POR_UNIDADE = Object.freeze({ pt: 1, px: 0.75, cm: 72 / 2.54, mm: 72 / 25.4, in: 72, pc: 12, em: 12, rem: 12 });
+  function tabulacoesDoRecuo(estilo) {
+    const m = /^(\d*\.?\d+)\s*(pt|px|cm|mm|in|pc|em|rem)$/i.exec(String((estilo && estilo['text-indent']) || '').replace(/!important/i, '').trim());
+    if (!m) return 0;
+    const pontos = parseFloat(m[1]) * PONTOS_POR_UNIDADE[m[2].toLowerCase()];
+    if (!(pontos >= 9)) return 0;
+    return Math.min(4, Math.max(1, Math.round(pontos / 36)));
+  }
+  // O Word cola a tabulação como <span style="mso-tab-count:N">&nbsp;&nbsp;... </span>: vira N tabulações.
+  function tabulacoesDoWord(estilo) {
+    const n = parseInt(String((estilo && estilo['mso-tab-count']) || ''), 10);
+    return Number.isInteger(n) && n > 0 ? Math.min(n, 8) : 0;
+  }
+  const comRecuo = (filhos, estilo) => {
+    const n = tabulacoesDoRecuo(estilo);
+    return n > 0 ? [{ tipo: 'texto', valor: '\t'.repeat(n), recuo: true }, ...filhos] : filhos;
+  };
+
   // Marco 25: o texto de uma lista de nós (blocos viram espaço), para tabela que vira texto.
   function textoDosNos(nos) {
     let t = '';
@@ -582,7 +603,7 @@
     };
     for (const no of nos) {
       if (no.tipo === 'texto') {
-        saida.push({ tipo: 'texto', valor: no.valor });
+        saida.push(no.recuo ? { tipo: 'texto', valor: no.valor, recuo: true } : { tipo: 'texto', valor: no.valor });
         continue;
       }
       let tag = no.tag;
@@ -651,7 +672,8 @@
       if (BLOCOS_COMO_QUEBRA.includes(tag)) {
         removidos.push(`<${no.tag}>`);
         if (!terminaEmBloco()) saida.push(quebra());
-        saida.push(...(ehTitulo(tag) ? [novoElemento('b', filhos)] : filhos));
+        const doBloco = comRecuo(filhos, no.estilo);
+        saida.push(...(ehTitulo(tag) ? [novoElemento('b', doBloco)] : doBloco));
         saida.push(quebra());
         continue;
       }
@@ -676,7 +698,9 @@
       }
       if (tag === 'span') {
         const estilo = limparEstilo(no.estilo, tag, removidos);
-        let embrulhados = Object.keys(estilo).length === 0 ? filhos : [novoElemento('span', filhos, estilo)];
+        const tabulacoes = tabulacoesDoWord(no.estilo);
+        const conteudo = tabulacoes > 0 ? [{ tipo: 'texto', valor: '\t'.repeat(tabulacoes), recuo: true }] : filhos;
+        let embrulhados = Object.keys(estilo).length === 0 ? conteudo : [novoElemento('span', conteudo, estilo)];
         for (const marca of ['s', 'u', 'i', 'b']) {
           if (enfase[marca] === true) embrulhados = [novoElemento(marca, embrulhados)];
         }
@@ -684,7 +708,7 @@
         continue;
       }
       if (tag === 'p') {
-        saida.push(novoElemento('p', filhos, limparEstilo(no.estilo, tag, removidos)));
+        saida.push(novoElemento('p', comRecuo(filhos, no.estilo), limparEstilo(no.estilo, tag, removidos)));
         continue;
       }
       saida.push(novoElemento(tag, SEM_FECHAMENTO.includes(tag) ? [] : filhos));
