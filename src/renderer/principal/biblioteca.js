@@ -9,7 +9,7 @@
   const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, chaveDeOrdem, caminhoDoSnippet, NOME_FAVORITOS, SEPARADOR, CHAVE_RAIZ } = window.CDSPArvore;
   const { podeInserir, MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { criarEditor } = window.CDSPEditor;
-  const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, PROPRIEDADES_PARAGRAFO, normalizarCor, normalizarAlinhamento, normalizarFonte, normalizarTamanho, normalizarEndereco, normalizarBorda } = window.CDSPFormatacao;
+  const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, PROPRIEDADES_PARAGRAFO, normalizarCor, normalizarAlinhamento, normalizarRecuo, normalizarFonte, normalizarTamanho, normalizarEndereco, normalizarBorda } = window.CDSPFormatacao;
 
   const ROTULO_TIPO = {
     texto: 'Texto',
@@ -31,6 +31,7 @@
   // a Content-Security-Policy da janela (style-src 'self', sem 'unsafe-inline') permite.
   function valorDeEstilo(propriedade, valor) {
     if (propriedade === 'text-align') return normalizarAlinhamento(valor);
+    if (propriedade === 'margin-left') return normalizarRecuo(valor);
     if (propriedade === 'color' || propriedade === 'background-color') return normalizarCor(valor);
     if (propriedade === 'font-family') return normalizarFonte(valor);
     if (propriedade === 'font-size') {

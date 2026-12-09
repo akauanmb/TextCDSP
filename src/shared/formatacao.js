@@ -12,7 +12,8 @@
 //             https://, sem variável (normalizarEndereco). Um <a> sem endereço válido vira só o texto.
 //   estilos   no span: color e background-color (grifo), sempre #rrggbb; font-family só da lista FONTES; font-size
 //             só da lista TAMANHOS_PT, em pt
-//             no p: text-align (left, center, right ou justify), verificado em ESPANSO-NOTAS P14
+//             no p: text-align (left, center, right ou justify), verificado em ESPANSO-NOTAS P14; margin-left (o recuo do
+//             parágrafo inteiro), só em múltiplos de RECUO_PT até NIVEIS_DE_RECUO níveis, verificado em ESPANSO-NOTAS P22
 
 (function (raiz, fabrica) {
   const api = fabrica();
@@ -32,7 +33,10 @@
   const COLUNAS_MAXIMAS = 10;
   // Estilos do <span> (texto) e do <p> (parágrafo).
   const PROPRIEDADES_PERMITIDAS = Object.freeze(['color', 'background-color', 'font-family', 'font-size']);
-  const PROPRIEDADES_PARAGRAFO = Object.freeze(['text-align']);
+  const PROPRIEDADES_PARAGRAFO = Object.freeze(['text-align', 'margin-left']);
+  // Recuo do parágrafo (Aumentar/Diminuir recuo): cada nível é um Tab do Google Docs (36 pt), até 8 níveis (ESPANSO-NOTAS P22).
+  const RECUO_PT = 36;
+  const NIVEIS_DE_RECUO = 8;
   // Marco 25: só a borda fina de uma cor, na célula (sem estilo, o Google Docs não mostra borda: ESPANSO-NOTAS P18).
   const PROPRIEDADES_CELULA = Object.freeze(['border']);
   const ALINHAMENTOS = Object.freeze(['left', 'center', 'right', 'justify']);
@@ -445,6 +449,26 @@
     return melhor;
   }
 
+  // Uma medida de CSS em pt (pt, px, cm, mm, in, pc, em, rem; em e rem contam como 12 pt), ou null.
+  const PONTOS_POR_UNIDADE = Object.freeze({ pt: 1, px: 0.75, cm: 72 / 2.54, mm: 72 / 25.4, in: 72, pc: 12, em: 12, rem: 12 });
+  function pontosDaMedida(valor) {
+    const m = /^(-?\d*\.?\d+)\s*(pt|px|cm|mm|in|pc|em|rem)$/i.exec(String(valor == null ? '' : valor).replace(/!important/i, '').trim());
+    return m ? parseFloat(m[1]) * PONTOS_POR_UNIDADE[m[2].toLowerCase()] : null;
+  }
+
+  /** O nível de recuo (0 a NIVEIS_DE_RECUO) de um margin-left em qualquer unidade: o múltiplo de RECUO_PT mais próximo. */
+  function nivelDoRecuo(valor) {
+    const pontos = pontosDaMedida(valor);
+    if (!(pontos > 0)) return 0;
+    return Math.min(NIVEIS_DE_RECUO, Math.round(pontos / RECUO_PT));
+  }
+
+  /** O margin-left gravado ('36pt', '72pt'...) de um valor em qualquer unidade; null sem recuo. */
+  function normalizarRecuo(valor) {
+    const nivel = nivelDoRecuo(valor);
+    return nivel > 0 ? `${nivel * RECUO_PT}pt` : null;
+  }
+
   /** 'left', 'center', 'right' ou 'justify'; null para qualquer outro valor. */
   function normalizarAlinhamento(valor) {
     const v = String(valor).trim().toLowerCase();
@@ -483,6 +507,8 @@
     if (tag === 'p') {
       const alinhamento = estilo['text-align'] !== undefined ? normalizarAlinhamento(estilo['text-align']) : null;
       if (alinhamento) limpo['text-align'] = alinhamento;
+      const recuo = estilo['margin-left'] !== undefined ? normalizarRecuo(estilo['margin-left']) : null;
+      if (recuo) limpo['margin-left'] = recuo;
       for (const [nome, valor] of Object.entries(estilo)) {
         if (!PROPRIEDADES_PARAGRAFO.includes(nome)) removidos.push(`estilo ${nome}`);
         else if (limpo[nome] === undefined) removidos.push(`${nome}: ${valor}`);
@@ -533,11 +559,8 @@
   // Recuo da primeira linha de um texto colado (text-indent no Google Docs, no Word e nas páginas): o TextCDSP não
   // grava esse estilo, mas guarda o recuo como tabulação (ESPANSO-NOTAS P19). Um Tab do Docs são 36 pt (0,5 pol.);
   // de 9 pt para cima vale ao menos uma tabulação, até 4. Recuo negativo (deslocado) ou desconhecido: nenhuma.
-  const PONTOS_POR_UNIDADE = Object.freeze({ pt: 1, px: 0.75, cm: 72 / 2.54, mm: 72 / 25.4, in: 72, pc: 12, em: 12, rem: 12 });
   function tabulacoesDoRecuo(estilo) {
-    const m = /^(\d*\.?\d+)\s*(pt|px|cm|mm|in|pc|em|rem)$/i.exec(String((estilo && estilo['text-indent']) || '').replace(/!important/i, '').trim());
-    if (!m) return 0;
-    const pontos = parseFloat(m[1]) * PONTOS_POR_UNIDADE[m[2].toLowerCase()];
+    const pontos = pontosDaMedida(estilo && estilo['text-indent']);
     if (!(pontos >= 9)) return 0;
     return Math.min(4, Math.max(1, Math.round(pontos / 36)));
   }
@@ -869,7 +892,7 @@
         // Texto para quem usa (o validador o põe depois de "tem uma formatação que o TextCDSP não aceita: "). O código
         // (<tag>, nome do estilo) vai entre parênteses no fim, para quem mantém os snippets achar o trecho.
         if (!TAGS_PERMITIDAS.includes(no.tag) && !ESTRUTURA_DE_TABELA.includes(no.tag)) {
-          relatar('tag', `tag:${no.tag}`, `um elemento que não é texto formatado, como imagem ou título (<${no.tag}>). Só valem negrito, itálico, sublinhado, tachado, cor, grifo, fonte, tamanho, listas, alinhamento, links e tabelas`);
+          relatar('tag', `tag:${no.tag}`, `um elemento que não é texto formatado, como imagem ou título (<${no.tag}>). Só valem negrito, itálico, sublinhado, tachado, cor, grifo, fonte, tamanho, listas, alinhamento, recuo, links e tabelas`);
           if (REMOVER_COM_CONTEUDO.includes(no.tag)) continue;
         }
         conferirTabela(no, pais);
@@ -893,9 +916,11 @@
           const permitidas = propriedadesDe(no.tag);
           for (const [nome, valor] of Object.entries(no.estilo)) {
             if (!permitidas.includes(nome)) {
-              relatar('estilo', `estilo:${no.tag}:${nome}`, `um estilo que o TextCDSP não usa ("${nome}"). Só valem cor, grifo, fonte, tamanho e alinhamento`);
+              relatar('estilo', `estilo:${no.tag}:${nome}`, `um estilo que o TextCDSP não usa ("${nome}"). Só valem cor, grifo, fonte, tamanho, alinhamento e recuo`);
             } else if (nome === 'text-align' && !ALINHAMENTOS.includes(valor)) {
               relatar('estilo', `valor:${nome}:${valor}`, `um alinhamento que o TextCDSP não usa ("${valor}"). Use à esquerda, centralizado, à direita ou justificado`);
+            } else if (nome === 'margin-left' && normalizarRecuo(valor) !== valor) {
+              relatar('estilo', `valor:${nome}:${valor}`, `um recuo que o TextCDSP não usa ("${valor}"). Use os botões Aumentar e Diminuir recuo (de ${RECUO_PT} em ${RECUO_PT} pt, até ${NIVEIS_DE_RECUO} níveis)`);
             } else if ((nome === 'color' || nome === 'background-color') && !/^#[0-9a-fA-F]{6}$/.test(valor)) {
               relatar('estilo', `valor:${nome}:${valor}`, `uma ${nome === 'color' ? 'cor de texto' : 'cor de grifo'} que o TextCDSP não usa ("${valor}"). Escolha uma das cores da paleta`);
             } else if (nome === 'font-family' && !FONTES.some((f) => f.toLowerCase() === semAspas(valor).toLowerCase())) {
@@ -944,6 +969,10 @@
     htmlTemEntidadeLiteral,
     normalizarCor,
     normalizarAlinhamento,
+    normalizarRecuo,
+    nivelDoRecuo,
+    RECUO_PT,
+    NIVEIS_DE_RECUO,
     normalizarFonte,
     normalizarTamanho,
   };

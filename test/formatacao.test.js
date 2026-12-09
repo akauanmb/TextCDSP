@@ -140,7 +140,8 @@ test('alinhamento do parágrafo: text-align no <p> (left, center, right, justify
   assert.equal(alinha('JUSTIFY'), '<p style="text-align:justify">x</p>');
   assert.equal(alinha('both'), '<p>x</p>');
   assert.equal(alinha('start'), '<p>x</p>');
-  assert.equal(limpo('<p style="text-align:center;margin-left:40px;color:#ff0000">x</p>'), '<p style="text-align:center">x</p>');
+  // margin-left (recuo do parágrafo, P22) fica, arredondado ao nível de 36 pt mais próximo (40 px = 30 pt: um nível).
+  assert.equal(limpo('<p style="text-align:center;margin-left:40px;color:#ff0000">x</p>'), '<p style="text-align:center;margin-left:36pt">x</p>');
   // No <span> e em outras tags o alinhamento não vale.
   assert.equal(limpo('<span style="text-align:center">x</span>'), 'x');
   assert.equal(limpo('<li style="text-align:center">x</li>'), '<li>x</li>');
@@ -499,4 +500,31 @@ test('Marco 25: conferirHtml aceita a tabela limpa e acusa o que sai da regra', 
 
 test('Marco 25: em texto puro, uma linha por linha da tabela, células separadas por tabulação', () => {
   assert.equal(F.htmlParaTexto('<p>Antes</p><table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>'), 'Antes\nA\tB\n1\t2\n');
+});
+
+// Recuo do parágrafo inteiro (Aumentar/Diminuir recuo, ESPANSO-NOTAS P22): margin-left só em múltiplos de 36 pt, até 8 níveis.
+test('recuo do parágrafo: limpeza arredonda ao nível e fica entre 1 e 8 níveis', () => {
+  assert.equal(limpo('<p style="margin-left:36pt">x</p>'), '<p style="margin-left:36pt">x</p>');
+  assert.equal(limpo('<p style="margin-left:35.4pt">x</p>'), '<p style="margin-left:36pt">x</p>'); // Word (1,25 cm)
+  assert.equal(limpo('<p style="margin-left:1.27cm">x</p>'), '<p style="margin-left:36pt">x</p>');
+  assert.equal(limpo('<p style="margin-left:96px">x</p>'), '<p style="margin-left:72pt">x</p>');
+  assert.equal(limpo('<p style="margin-left:1000pt">x</p>'), '<p style="margin-left:288pt">x</p>');
+  assert.equal(limpo('<p style="margin-left:10pt">x</p>'), '<p>x</p>');
+  assert.equal(limpo('<p style="margin-left:-36pt">x</p>'), '<p>x</p>');
+  assert.equal(limpo('<p style="margin-left:auto">x</p>'), '<p>x</p>');
+  // padding-left não dá recuo no Google Docs (P22): sai.
+  assert.equal(limpo('<p style="padding-left:36pt">x</p>'), '<p>x</p>');
+  // Só no <p>.
+  assert.equal(limpo('<span style="margin-left:36pt">x</span>'), 'x');
+  assert.equal(F.normalizarRecuo('72pt'), '72pt');
+  assert.equal(F.nivelDoRecuo('108pt'), 3);
+  assert.equal(F.nivelDoRecuo(''), 0);
+});
+
+test('recuo do parágrafo: a conferência aceita só os níveis gravados', () => {
+  assert.deepEqual(F.conferirHtml('<p style="margin-left:36pt">x</p><p style="text-align:justify;margin-left:288pt">y</p>'), []);
+  for (const valor of ['40pt', '48px', '324pt', '0pt', '1.27cm']) {
+    assert.deepEqual(tipos(`<p style="margin-left:${valor}">x</p>`), ['estilo'], valor);
+  }
+  assert.deepEqual(tipos('<span style="margin-left:36pt">x</span>'), ['estilo']);
 });

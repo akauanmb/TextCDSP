@@ -7,7 +7,8 @@
 // Escrito para rodar no Node e na janela (carregado por <script> depois de formatacao.js: window.CDSPEditorModelo).
 //
 // O modelo é uma lista de BLOCOS; cada bloco tem TRECHOS (runs) de texto com um formato:
-//   bloco   { tipo: 'p' | 'li', lista?: 'ul' | 'ol', nivel?: 0 | 1, alinhamento?: 'left'|'center'|'right'|'justify', runs }
+//   bloco   { tipo: 'p' | 'li', lista?: 'ul' | 'ol', nivel?: 0 | 1 | 2, alinhamento?: 'left'|'center'|'right'|'justify',
+//             recuo?: 1 a F.NIVEIS_DE_RECUO (só no 'p': o recuo do parágrafo inteiro, F.RECUO_PT por nível), runs }
 //   trecho  { t: texto (um "\n" dentro dele é uma quebra de linha do mesmo parágrafo), f: formato }
 //   formato { b, i, u, s: true; cor, fundo: '#rrggbb'; fonte: nome da lista FONTES; tamanho: número da lista TAMANHOS_PT;
 //             link: endereço aceito por F.normalizarEndereco (Marco 24) }
@@ -119,7 +120,7 @@
 
   function temFormatacao(modelo) {
     // A tabulação também conta: só no html ela dá recuo no Google Docs; em texto simples (replace:) não (ESPANSO-NOTAS P19).
-    return modelo.some((b) => b.tipo === 'li' || ehCelula(b) || (b.alinhamento && b.alinhamento !== 'left') || b.runs.some((r) => !semFormato(r.f) || r.t.includes('	')));
+    return modelo.some((b) => b.tipo === 'li' || ehCelula(b) || (b.alinhamento && b.alinhamento !== 'left') || b.recuo > 0 || b.runs.some((r) => !semFormato(r.f) || r.t.includes('	')));
   }
 
   // ---------------------------------------------------------------------------
@@ -243,16 +244,52 @@
     return { ini: comeco + trechos[a].a, fim: comeco + trechos[z].z, link };
   }
 
-  /** Tira todo o formato do texto do intervalo e o alinhamento dos blocos que ele toca. As listas ficam. */
+  // O bloco k (de `comeco` = inicios(modelo)) é tocado pelo intervalo [ini, fim] (o cursor parado conta)?
+  const tocaBloco = (modelo, comeco, k, ini, fim) => comeco[k] <= fim && comeco[k] + comprimento(modelo[k]) >= ini;
+
+  /** Tira todo o formato do texto do intervalo e o alinhamento e o recuo dos blocos que ele toca. As listas ficam. */
   function limparFormatacao(modelo, ini, fim) {
     const comeco = inicios(modelo);
     const limpo = mapearIntervalo(modelo, ini, fim, () => ({}));
     return limpo.map((b, k) => {
-      const toca = comeco[k] <= fim && comeco[k] + comprimento(modelo[k]) >= ini;
-      if (!toca || !b.alinhamento) return b;
-      const { alinhamento, ...resto } = b;
+      if (!tocaBloco(modelo, comeco, k, ini, fim) || (!b.alinhamento && !b.recuo)) return b;
+      const { alinhamento, recuo, ...resto } = b;
       return resto;
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Recuo do parágrafo (Aumentar e Diminuir recuo)
+  // ---------------------------------------------------------------------------
+
+  // O nível mais fundo de uma sublista (0, 1 e 2: três níveis, verificado no Google Docs em ESPANSO-NOTAS P22).
+  const NIVEL_MAXIMO_DA_LISTA = 2;
+
+  /**
+   * Aumenta (passo 1) ou diminui (passo -1) o recuo de cada bloco que o intervalo toca. Parágrafo: o recuo do parágrafo
+   * inteiro, de 0 a F.NIVEIS_DE_RECUO. Item de lista: o nível da sublista, até um abaixo do item de cima (o primeiro
+   * item de uma lista fica no nível 0) e até NIVEL_MAXIMO_DA_LISTA. Célula de tabela: nada muda. As posições não mudam.
+   */
+  function mudarRecuo(modelo, ini, fim, passo) {
+    const comeco = inicios(modelo);
+    const saida = [];
+    modelo.forEach((b, k) => {
+      const anterior = saida[k - 1];
+      if (ehCelula(b) || !tocaBloco(modelo, comeco, k, ini, fim)) {
+        saida.push(clonarBloco(b));
+      } else if (b.tipo === 'li') {
+        const atual = b.nivel || 0;
+        const teto = anterior && anterior.tipo === 'li' ? Math.min(NIVEL_MAXIMO_DA_LISTA, (anterior.nivel || 0) + 1) : 0;
+        // Aumentar nunca desce um item (o teto só barra a subida); diminuir para no nível 0.
+        const nivel = passo > 0 ? Math.max(atual, Math.min(teto, atual + 1)) : Math.max(0, atual - 1);
+        saida.push({ ...clonarBloco(b), nivel });
+      } else {
+        const { recuo, ...resto } = clonarBloco(b);
+        const novo = Math.max(0, Math.min(F.NIVEIS_DE_RECUO, (recuo || 0) + passo));
+        saida.push(novo > 0 ? { ...resto, recuo: novo } : resto);
+      }
+    });
+    return normalizar(saida);
   }
 
   // ---------------------------------------------------------------------------
@@ -321,7 +358,7 @@
     if (todosJa) {
       return modelo.map((b, k) => {
         if (!tocados.has(k)) return b;
-        const { lista, nivel, alinhamento, ...resto } = b;
+        const { lista, nivel, alinhamento, recuo, ...resto } = b;
         return { ...resto, tipo: 'p' };
       });
     }
@@ -333,7 +370,8 @@
         saida.push(clonarBloco(b));
         return;
       }
-      const { lista, nivel, alinhamento, ...resto } = b;
+      // O item de lista não tem recuo de parágrafo: o recuo dele é o nível da sublista.
+      const { lista, nivel, alinhamento, recuo, ...resto } = b;
       // A linha que continua um item de sublista fica no mesmo nível dele.
       const nivelDoItem = b.tipo === 'li' ? nivel || 0 : 0;
       if (t.primeira > 0) saida.push({ ...clonarBloco(b), runs: juntarLinhas(t.linhas, 0, t.primeira) });
@@ -724,7 +762,8 @@
             visitar(no.filhos, f, contextoDeLista);
           } else {
             atual = null;
-            abrir({ alinhamento: (no.estilo && no.estilo['text-align']) || '' });
+            const recuo = F.nivelDoRecuo(no.estilo && no.estilo['margin-left']);
+            abrir({ alinhamento: (no.estilo && no.estilo['text-align']) || '', ...(recuo > 0 ? { recuo } : {}) });
             visitar(no.filhos, f, contextoDeLista);
             atual = null;
           }
@@ -734,7 +773,7 @@
           atual = null;
         } else if (tag === 'li') {
           atual = null;
-          abrir({ tipo: 'li', lista: contextoDeLista ? contextoDeLista.tag : 'ul', nivel: Math.min(contextoDeLista ? contextoDeLista.nivel : 0, 1) });
+          abrir({ tipo: 'li', lista: contextoDeLista ? contextoDeLista.tag : 'ul', nivel: Math.min(contextoDeLista ? contextoDeLista.nivel : 0, NIVEL_MAXIMO_DA_LISTA) });
           visitar(no.filhos, f, contextoDeLista);
           atual = null;
         } else {
@@ -771,7 +810,10 @@
       // Um <br> no fim do bloco é só o marcador do navegador para uma linha vazia, não uma quebra.
       const ultimo = runs[runs.length - 1];
       if (ultimo && ultimo.t.endsWith('\n')) runs = [...runs.slice(0, -1), { t: ultimo.t.slice(0, -1), f: ultimo.f }];
-      if (runs.every((r) => r.t.trim() === '')) runs = [];
+      // Só espaços em branco é parágrafo vazio, menos se forem tabulações na mesma linha: é o recuo que a pessoa está
+      // digitando (sem isso, cada Tab num parágrafo ainda sem texto apagava o anterior).
+      const conteudo = runs.map((r) => r.t).join('');
+      if (conteudo.trim() === '' && !/^[ \t]*\t[ \t]*$/.test(conteudo)) runs = [];
       return { ...b, runs };
     }));
   }
@@ -929,6 +971,8 @@
       fecharLista();
       const alinhado = bloco.alinhamento && bloco.alinhamento !== 'left';
       const estilo = alinhado ? { 'text-align': bloco.alinhamento } : {};
+      const recuo = Math.min(F.NIVEIS_DE_RECUO, Math.max(0, Math.floor(Number(bloco.recuo) || 0)));
+      if (recuo > 0) estilo['margin-left'] = `${recuo * F.RECUO_PT}pt`;
       if (editor) {
         const p = noElemento('p', nosDoBloco(bloco, true), estilo);
         p.atributos['data-b'] = String(indice);
@@ -970,6 +1014,7 @@
     apagarTabela,
     celulaVizinha,
     limparFormatacao,
+    mudarRecuo,
     alternarLista,
     apagar,
     inserirTexto,

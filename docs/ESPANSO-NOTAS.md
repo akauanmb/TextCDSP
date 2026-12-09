@@ -628,3 +628,30 @@ Remove-Item -Recurse -Force $T
 ```
 
 Depois de iniciar, abra o Google Docs e teste os seis atalhos do `docs\TESTE-MANUAL.md` (`/cont`, `/hoje`, `/prazo`, `/qualif`, `/prelim`, `/fmt`). Se houver um Espanso instalado e rodando, o do teste não inicia (P4).
+
+---
+
+## P22. Recuo do parágrafo inteiro (`margin-left`) no Google Docs
+
+**Pergunta:** num match `html:`, o Google Docs respeita o recuo do parágrafo inteiro (`margin-left` no `<p>`), como os botões Aumentar e Diminuir recuo do Word? Era a condição para o recuo de parágrafo do editor (aprovado em 09/12/2026).
+
+**Resposta (VERIFICADO em 09/12/2026, Google Docs, pelas capturas do usuário): sim. `margin-left` dá o recuo em todas as linhas do parágrafo, em pt, px e cm; `padding-left` não dá recuo.**
+
+**Como foi testado:** kit fora do git em `%TEMP%\textcdsp-kit-recuo\` (cópia do portable com `search_shortcut: off`, `base.yml` vazio e os `kvs`; `iniciar.cmd`, `parar.cmd` e `LEIA-ME.txt`), com o TextCDSP fechado (P4). O `match list` da cópia listou os 10 casos (P12). Cada caso tem um parágrafo sem recuo antes e depois.
+
+| Caso | Forma | Resultado no Google Docs |
+|---|---|---|
+| `;ma` | `margin-left:36pt` num parágrafo de várias linhas | Todas as linhas começam no recuo |
+| `;mb` | `margin-left:72pt` | O dobro do `;ma` |
+| `;mc` | `margin-left:48px` | Igual ao `;ma` |
+| `;md` | `margin-left:1.27cm` | Igual ao `;ma` |
+| `;me` | `margin-left:36pt` e `&#9;` no começo | A 1ª linha entra um Tab além do recuo; as outras ficam no recuo |
+| `;mf` | escada 0, 36, 72, 108, 36 e 0 pt | Cada parágrafo no seu nível; o recuo não passa para o seguinte |
+| `;mg` | `padding-left:36pt` | **Sem recuo** |
+| `;mh` | `text-align:justify;margin-left:36pt` | Recuo e justificado juntos |
+| `;mi` | `margin-left:288pt` (oito níveis) | **NÃO VERIFICADO** (não apareceu nas capturas) |
+| `;mj` | lista com três níveis | Os três níveis chegaram |
+
+**No projeto:** `margin-left` entra na lista do `<p>` (`src/shared/formatacao.js`), sempre gravado em múltiplos de 36 pt, de 36 a 288 pt (`normalizarRecuo`; na colagem, qualquer unidade vira o nível mais próximo). O editor tem os botões Aumentar e Diminuir recuo; num item de lista eles mudam o nível da sublista, que passa a ir até o terceiro.
+
+**NÃO VERIFICADO:** os oito níveis (`;mi`); o caminho do Inserir/Copiar; PJe, Word e Bloco de Notas.

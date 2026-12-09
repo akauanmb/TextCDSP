@@ -471,3 +471,83 @@ test('texto com tabulação conta como formatado', () => {
   assert.equal(M.temFormatacao(M.textoParaModelo('\tRecuado')), true);
   assert.equal(M.temFormatacao(M.textoParaModelo('Sem recuo')), false);
 });
+
+test('vários Tab num parágrafo ainda sem texto: as tabulações ficam ao reler o editor', () => {
+  let m = M.textoParaModelo('');
+  for (let k = 0; k < 3; k += 1) {
+    const lido = M.arvoreParaModelo(F.limparArvore(F.serializarArvore(M.modeloParaArvore(m, { editor: true }))).arvore);
+    m = M.inserirTexto(lido, k, '\t').modelo;
+  }
+  assert.equal(M.modeloParaTexto(m), '\t\t\t');
+  // O html "bonito" (quebra e recuo entre as tags) continua sem virar parágrafo.
+  assert.deepEqual(M.htmlParaModelo('<p>\n\t\t</p>')[0].runs, []);
+});
+
+// Recuo do parágrafo inteiro (Aumentar/Diminuir recuo, ESPANSO-NOTAS P22).
+test('recuo do parágrafo: lido do html, gravado como margin-left e contado como formatação', () => {
+  const m = M.htmlParaModelo('<p style="margin-left:72pt">a</p><p>b</p>');
+  assert.equal(m[0].recuo, 2);
+  assert.equal(m[1].recuo, undefined);
+  assert.equal(M.modeloParaHtml(m), '<p style="margin-left:72pt">a</p><p>b</p>');
+  assert.equal(M.temFormatacao(M.htmlParaModelo('<p style="margin-left:36pt">a</p>')), true);
+  // Junto com o alinhamento e a tabulação da primeira linha.
+  const junto = M.htmlParaModelo('<p style="text-align:justify;margin-left:36pt">&#9;a</p>');
+  assert.equal(M.modeloParaHtml(junto), '<p style="text-align:justify;margin-left:36pt">&#9;a</p>');
+  // Colado do Google Docs (margin-left com outros estilos) e do Word (35,4 pt; recuo deslocado sem tabulação).
+  assert.equal(M.htmlParaModelo('<p dir="ltr" style="line-height:1.38;margin-left:36pt;margin-top:0pt">a</p>')[0].recuo, 1);
+  const word = M.htmlParaModelo('<p class=MsoNormal style=\'margin-left:70.8pt;text-indent:-18pt\'>a</p>');
+  assert.equal(word[0].recuo, 2);
+  assert.equal(M.modeloParaTexto(word), 'a');
+});
+
+test('recuo do parágrafo: o desenho do editor mostra o recuo e a releitura o devolve', () => {
+  const m = M.htmlParaModelo('<p style="margin-left:108pt">a</p>');
+  const arvore = M.modeloParaArvore(m, { editor: true });
+  assert.equal(arvore[0].estilo['margin-left'], '108pt');
+  const lido = M.arvoreParaModelo(F.limparArvore(F.serializarArvore(arvore)).arvore);
+  assert.equal(lido[0].recuo, 3);
+});
+
+test('mudarRecuo: aumenta e diminui os parágrafos tocados, entre 0 e 8 níveis', () => {
+  let m = M.textoParaModelo('um\ndois\ntres');
+  m = M.mudarRecuo(m, 0, 4, 1); // "um" e "dois"
+  assert.deepEqual(m.map((b) => b.recuo), [1, 1, undefined]);
+  m = M.mudarRecuo(m, 0, 0, 1); // cursor parado em "um"
+  assert.deepEqual(m.map((b) => b.recuo), [2, 1, undefined]);
+  m = M.mudarRecuo(m, 3, 3, -1);
+  assert.deepEqual(m.map((b) => b.recuo), [2, undefined, undefined]);
+  for (let k = 0; k < 20; k += 1) m = M.mudarRecuo(m, 0, 0, 1);
+  assert.equal(m[0].recuo, F.NIVEIS_DE_RECUO);
+  for (let k = 0; k < 20; k += 1) m = M.mudarRecuo(m, 0, 0, -1);
+  assert.equal(m[0].recuo, undefined);
+  assert.equal(M.temFormatacao(m), false);
+});
+
+test('mudarRecuo: num item de lista muda o nível da sublista (até três níveis)', () => {
+  let m = M.htmlParaModelo('<ul><li>a</li><li>b</li><li>c</li></ul>');
+  m = M.mudarRecuo(m, 0, 0, 1); // o primeiro item não desce
+  assert.deepEqual(m.map((b) => b.nivel), [0, 0, 0]);
+  m = M.mudarRecuo(m, 2, 5, 1); // "b" e "c"
+  assert.deepEqual(m.map((b) => b.nivel), [0, 1, 1]);
+  m = M.mudarRecuo(m, 4, 4, 1);
+  m = M.mudarRecuo(m, 4, 4, 1); // o terceiro nível é o último
+  assert.deepEqual(m.map((b) => b.nivel), [0, 1, 2]);
+  assert.equal(M.modeloParaHtml(m), '<ul><li>a<ul><li>b<ul><li>c</li></ul></li></ul></li></ul>');
+  assert.deepEqual(M.htmlParaModelo(M.modeloParaHtml(m)).map((b) => b.nivel), [0, 1, 2]);
+  m = M.mudarRecuo(m, 0, 5, -1);
+  assert.deepEqual(m.map((b) => b.nivel), [0, 0, 1]);
+  assert.ok(m.every((b) => b.recuo === undefined));
+});
+
+test('mudarRecuo: célula de tabela não muda; Limpar e lista tiram o recuo do parágrafo', () => {
+  const t = M.inserirTabela(M.textoParaModelo(''), 0, 1, 1);
+  assert.deepEqual(M.mudarRecuo(t.modelo, t.pos, t.pos, 1), t.modelo);
+  let m = M.mudarRecuo(M.textoParaModelo('um\ndois'), 0, 0, 1);
+  assert.equal(M.limparFormatacao(m, 0, 0)[0].recuo, undefined);
+  m = M.alternarLista(m, 0, 0, 'ul');
+  assert.equal(m[0].tipo, 'li');
+  assert.equal(m[0].recuo, undefined);
+  // Enter num parágrafo com recuo: o parágrafo novo continua com o recuo.
+  const r = M.quebrarBloco(M.mudarRecuo(M.textoParaModelo('ab'), 0, 0, 1), 1);
+  assert.deepEqual(r.modelo.map((b) => b.recuo), [1, 1]);
+});

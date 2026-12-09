@@ -189,6 +189,8 @@
       criarSelecao('tamanho', 'Tamanho da letra (pt)', 'Tamanho', F.TAMANHOS_PT, (valor) => mudarFormato({ tamanho: valor ? Number(valor) : null })),
       criarBotao('ol', '1.', 'Lista numerada', '', () => lista('ol')),
       criarBotao('ul', '•', 'Lista com marcadores', '', () => lista('ul')),
+      criarBotao('recuoMenos', '⇤', 'Diminuir recuo (Ctrl+[)', 'editor-botao-recuo', () => recuar(-1)),
+      criarBotao('recuoMais', '⇥', 'Aumentar recuo (Ctrl+])', 'editor-botao-recuo', () => recuar(1)),
       criarBotao('link', 'Link', 'Link (Ctrl+K): o texto marcado vira um link', 'editor-botao-link', abrirLink),
       criarBotao('tabela', 'Tabela', 'Inserir uma tabela', 'editor-botao-tabela', abrirTabela),
       criarBotao('limpar', 'Limpar', 'Limpar formatação', '', limparFormatacao));
@@ -449,6 +451,12 @@
     function lista(tag) {
       const { ini, fim } = comecarOperacao();
       aplicar(M.alternarLista(modelo, ini, fim, tag), ini, fim);
+    }
+
+    // Aumentar (1) ou diminuir (-1) o recuo do parágrafo inteiro; num item de lista, o nível da sublista.
+    function recuar(passo) {
+      const { ini, fim } = comecarOperacao();
+      aplicar(M.mudarRecuo(modelo, ini, fim, passo), ini, fim);
     }
 
     function limparFormatacao() {
@@ -821,6 +829,10 @@
       } else if (comando === 'k') {
         e.preventDefault();
         abrirLink();
+      } else if (comando === ']' || comando === '[' || comando === 'm') {
+        // Recuo do parágrafo: Ctrl+] e Ctrl+[ (como no Google Docs); Ctrl+M e Ctrl+Shift+M (como no Word).
+        e.preventDefault();
+        recuar(comando === ']' || (comando === 'm' && !e.shiftKey) ? 1 : -1);
       } else if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) {
         // Marco 25: numa célula, Tab e Shift+Tab andam entre as células.
         if (irParaCelula(e.shiftKey ? -1 : 1)) e.preventDefault();
@@ -901,7 +913,7 @@
       obterHtml: () => F.limparHtml(M.modeloParaHtml(lerModelo())).html,
       /** O texto puro: um parágrafo por linha. */
       obterTexto: () => M.modeloParaTexto(lerModelo()),
-      /** true se o texto tem algo além de texto simples (estilo, lista ou alinhamento). */
+      /** true se o texto tem algo além de texto simples (estilo, lista, alinhamento, recuo ou tabulação). */
       temFormatacao: () => M.temFormatacao(lerModelo()),
       definirHtml: (html) => carregar(M.htmlParaModelo(html)),
       definirTexto: (texto) => carregar(M.textoParaModelo(texto)),
