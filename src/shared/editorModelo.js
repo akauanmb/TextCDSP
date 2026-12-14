@@ -8,9 +8,11 @@
 //
 // O modelo é uma lista de BLOCOS; cada bloco tem TRECHOS (runs) de texto com um formato:
 //   bloco   { tipo: 'p' | 'li', lista?: 'ul' | 'ol', nivel?: 0 | 1 | 2, alinhamento?: 'left'|'center'|'right'|'justify',
-//             recuo?: 1 a F.NIVEIS_DE_RECUO (só no 'p': o recuo do parágrafo inteiro, F.RECUO_PT por nível), runs }
+//             recuo?: 1 a F.NIVEIS_DE_RECUO (só no 'p': o recuo do parágrafo inteiro, F.RECUO_PT por nível),
+//             fundo?: '#rrggbb' (só no 'p': o fundo do parágrafo inteiro, ESPANSO-NOTAS P23),
+//             bordas?: { cima?, direita?, baixo?, esquerda?: '#rrggbb' } (só no 'p': a cor da linha de cada lado), runs }
 //   trecho  { t: texto (um "\n" dentro dele é uma quebra de linha do mesmo parágrafo), f: formato }
-//   formato { b, i, u, s: true; cor, fundo: '#rrggbb'; fonte: nome da lista FONTES; tamanho: número da lista TAMANHOS_PT;
+//   formato { b, i, u, s, sup (sobrescrito, ESPANSO-NOTAS P24): true; cor, fundo: '#rrggbb'; fonte: nome da lista FONTES; tamanho: número da lista TAMANHOS_PT;
 //             link: endereço aceito por F.normalizarEndereco (Marco 24) }
 // POSIÇÕES são números: os caracteres de todos os blocos em ordem, com 1 a mais entre um bloco e o seguinte (a "quebra
 // de parágrafo"). 0 é o começo do primeiro bloco. Um intervalo [ini, fim) vai de uma posição a outra.
@@ -21,9 +23,12 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else raiz.CDSPEditorModelo = api;
 })(typeof self !== 'undefined' ? self : this, function (F) {
-  const CHAVES_LIGA_DESLIGA = Object.freeze(['b', 'i', 'u', 's']);
+  const CHAVES_LIGA_DESLIGA = Object.freeze(['b', 'i', 'u', 's', 'sup']);
   const CHAVES_DE_VALOR = Object.freeze(['cor', 'fundo', 'fonte', 'tamanho', 'link']);
   const NBSP = String.fromCharCode(160);
+  // ESPANSO-NOTAS P23: os lados da borda do parágrafo, no modelo e no estilo.
+  const LADOS = Object.freeze([['cima', 'border-top'], ['direita', 'border-right'], ['baixo', 'border-bottom'], ['esquerda', 'border-left']]);
+  const FORMAS_DE_BORDA = Object.freeze({ linhas: ['cima', 'baixo'], caixa: ['cima', 'direita', 'baixo', 'esquerda'] });
 
   // ---------------------------------------------------------------------------
   // Formato, trechos e blocos
@@ -33,9 +38,11 @@
     const r = {};
     for (const k of CHAVES_LIGA_DESLIGA) if (f && f[k]) r[k] = true;
     for (const k of CHAVES_DE_VALOR) if (f && f[k]) r[k] = f[k];
+    // P25: metadados dos parágrafos de uma célula; nunca viram atributos HTML.
+    for (const k of ['titulo2', 'quebraParagrafo']) if (f && f[k]) r[k] = true;
     return r;
   }
-  const chaveDoFormato = (f) => JSON.stringify([!!f.b, !!f.i, !!f.u, !!f.s, f.cor || '', f.fundo || '', f.fonte || '', f.tamanho || 0, f.link || '']);
+  const chaveDoFormato = (f) => JSON.stringify([!!f.b, !!f.i, !!f.u, !!f.s, f.cor || '', f.fundo || '', f.fonte || '', f.tamanho || 0, f.link || '', !!f.sup, !!f.titulo2, !!f.quebraParagrafo]);
   const semFormato = (f) => chaveDoFormato(f) === chaveDoFormato({});
 
   const novoBloco = (extra = {}) => ({ tipo: 'p', runs: [], ...extra });
@@ -48,13 +55,14 @@
   const comprimento = (b) => b.runs.reduce((n, r) => n + r.t.length, 0);
   const total = (modelo) => modelo.reduce((n, b, k) => n + comprimento(b) + (k > 0 ? 1 : 0), 0);
   const blocoEmBranco = (b) => b.runs.every((r) => r.t.trim() === '');
+  const temBordas = (b) => Boolean(b && b.bordas && LADOS.some(([lado]) => b.bordas[lado]));
 
   // Junta trechos vizinhos de mesmo formato, tira os vazios e garante pelo menos um bloco.
   function normalizar(modelo) {
     const saida = modelo.map((b) => {
       const runs = [];
       for (const r of b.runs) {
-        if (r.t === '') continue;
+        if (r.t === '' && !r.f.titulo2) continue;
         const ultimo = runs[runs.length - 1];
         if (ultimo && chaveDoFormato(ultimo.f) === chaveDoFormato(r.f)) ultimo.t += r.t;
         else runs.push({ t: r.t, f: formatoLimpo(r.f) });
@@ -119,8 +127,9 @@
   }
 
   function temFormatacao(modelo) {
+    if (modelo.some((b) => b.titulo === 2)) return true;
     // A tabulação também conta: só no html ela dá recuo no Google Docs; em texto simples (replace:) não (ESPANSO-NOTAS P19).
-    return modelo.some((b) => b.tipo === 'li' || ehCelula(b) || (b.alinhamento && b.alinhamento !== 'left') || b.recuo > 0 || b.runs.some((r) => !semFormato(r.f) || r.t.includes('	')));
+    return modelo.some((b) => b.tipo === 'li' || ehCelula(b) || (b.alinhamento && b.alinhamento !== 'left') || b.recuo > 0 || Boolean(b.fundo) || temBordas(b) || b.runs.some((r) => !semFormato(r.f) || r.t.includes('	')));
   }
 
   // ---------------------------------------------------------------------------
@@ -142,7 +151,7 @@
   }
 
   /**
-   * @param {object} mudanca  b, i, u, s: true liga e false desliga; cor, fundo, fonte, tamanho: o valor, ou null
+   * @param {object} mudanca  b, i, u, s, sup: true liga e false desliga; cor, fundo, fonte, tamanho: o valor, ou null
    *   para tirar. O que não aparece não muda.
    */
   function aplicarFormato(modelo, ini, fim, mudanca) {
@@ -176,7 +185,7 @@
     return achados;
   }
 
-  /** Liga ou desliga b, i, u ou s: desliga se TODO o texto do intervalo já tem; senão liga em todo ele. */
+  /** Liga ou desliga b, i, u, s ou sup: desliga se TODO o texto do intervalo já tem; senão liga em todo ele. */
   function alternarFormato(modelo, ini, fim, chave) {
     const trechos = trechosDoIntervalo(modelo, ini, fim);
     if (trechos.length === 0) return modelo;
@@ -213,7 +222,74 @@
     for (const k of CHAVES_LIGA_DESLIGA) if (f[k]) r[k] = true;
     // O próximo caractere digitado (e a linha nova do Enter) não herda o link: digitar depois de um link não o estica.
     for (const k of CHAVES_DE_VALOR) if (f[k] && k !== 'link') r[k] = f[k];
+    if (ehCelula(modelo[localizar(modelo, pos).i]) && tituloNaPosicao(modelo, pos) === 2) r.titulo2 = true;
     return r;
+  }
+
+  // Cada célula continua contando como um bloco para o cursor e o desfazer. Uma quebra marcada separa
+  // parágrafos; um <br> não marcado continua dentro do mesmo parágrafo, inclusive dentro de um título.
+  function paragrafosDaCelula(bloco) {
+    const paragrafos = [{ runs: [], ini: 0 }];
+    let pos = 0;
+    for (const run of bloco.runs) {
+      if (run.t === '' && run.f.titulo2) paragrafos[paragrafos.length - 1].runs.push({ t: '', f: { ...run.f } });
+      for (const parte of run.t.split(/(\n)/)) {
+        if (!parte) continue;
+        if (parte === '\n' && (run.f.quebraParagrafo || !bloco.paragrafos)) {
+          paragrafos[paragrafos.length - 1].fim = pos;
+          paragrafos.push({ runs: [], ini: pos + 1 });
+        } else {
+          const f = { ...run.f };
+          delete f.quebraParagrafo;
+          paragrafos[paragrafos.length - 1].runs.push({ t: parte, f });
+        }
+        pos += parte.length;
+      }
+    }
+    paragrafos[paragrafos.length - 1].fim = pos;
+    return paragrafos;
+  }
+
+  function tituloNaPosicao(modelo, pos) {
+    const { i, d } = localizar(modelo, pos);
+    const b = modelo[i];
+    if (!ehCelula(b)) return b.titulo === 2 ? 2 : 0;
+    const p = paragrafosDaCelula(b).find((p) => d >= p.ini && d <= p.fim);
+    return p && p.runs.some((r) => r.f.titulo2) ? 2 : 0;
+  }
+
+  /** Texto normal (0) ou Título 2 nos parágrafos selecionados, inclusive dentro de células. */
+  function mudarTitulo(modelo, ini, fim, nivel) {
+    const comeco = inicios(modelo);
+    return normalizar(modelo.map((b, k) => {
+      const copia = clonarBloco(b);
+      if (!tocaBloco(modelo, comeco, k, ini, fim) || (fim > ini && comeco[k] === fim)) return copia;
+      if (!ehCelula(b)) {
+        delete copia.titulo;
+        if (nivel === 2) {
+          copia.tipo = 'p';
+          delete copia.lista;
+          delete copia.nivel;
+          copia.titulo = 2;
+        }
+        return copia;
+      }
+      if (nivel !== 2 && !b.paragrafos && !b.runs.some((r) => r.f.titulo2)) return copia;
+      copia.paragrafos = true;
+      copia.runs = [];
+      paragrafosDaCelula(b).forEach((p, j) => {
+        if (j > 0) copia.runs.push({ t: '\n', f: { quebraParagrafo: true } });
+        const a = comeco[k] + p.ini, z = comeco[k] + p.fim;
+        const toca = a <= fim && z >= ini && !(fim > ini && a === fim);
+        if (toca && nivel === 2 && p.runs.length === 0) copia.runs.push({ t: '', f: { titulo2: true } });
+        copia.runs.push(...p.runs.map((r) => {
+          const f = { ...r.f };
+          if (toca) { delete f.titulo2; if (nivel === 2) f.titulo2 = true; }
+          return { t: r.t, f };
+        }));
+      });
+      return copia;
+    }));
   }
 
   /**
@@ -247,15 +323,101 @@
   // O bloco k (de `comeco` = inicios(modelo)) é tocado pelo intervalo [ini, fim] (o cursor parado conta)?
   const tocaBloco = (modelo, comeco, k, ini, fim) => comeco[k] <= fim && comeco[k] + comprimento(modelo[k]) >= ini;
 
-  /** Tira todo o formato do texto do intervalo e o alinhamento e o recuo dos blocos que ele toca. As listas ficam. */
+  /** Tira todo o formato do texto do intervalo e o alinhamento, o recuo, o fundo e as bordas dos blocos que ele toca. As listas ficam. */
   function limparFormatacao(modelo, ini, fim) {
     const comeco = inicios(modelo);
-    const limpo = mapearIntervalo(modelo, ini, fim, () => ({}));
+    const semTitulos = mudarTitulo(modelo, ini, fim, 0);
+    const limpo = mapearIntervalo(semTitulos, ini, fim, (f) => f.quebraParagrafo ? { quebraParagrafo: true } : {});
     return limpo.map((b, k) => {
-      if (!tocaBloco(modelo, comeco, k, ini, fim) || (!b.alinhamento && !b.recuo)) return b;
-      const { alinhamento, recuo, ...resto } = b;
+      if (!tocaBloco(modelo, comeco, k, ini, fim) || (!b.alinhamento && !b.recuo && !b.fundo && !b.bordas && !b.titulo)) return b;
+      const { alinhamento, recuo, fundo, bordas, titulo, ...resto } = b;
       return resto;
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Fundo e bordas do parágrafo (ESPANSO-NOTAS P23)
+  // ---------------------------------------------------------------------------
+
+  // Muda `mudar(bloco)` em cada parágrafo que o intervalo toca (item de lista e célula de tabela ficam como estão).
+  function mudarParagrafos(modelo, ini, fim, mudar) {
+    const comeco = inicios(modelo);
+    return normalizar(modelo.map((b, k) => {
+      const copia = clonarBloco(b);
+      if (b.tipo !== 'p' || !tocaBloco(modelo, comeco, k, ini, fim)) return copia;
+      return mudar(copia);
+    }));
+  }
+
+  /** Põe (cor '#rrggbb') ou tira (null) o fundo dos parágrafos que o intervalo toca. As posições não mudam. */
+  function mudarFundo(modelo, ini, fim, cor) {
+    const valor = cor ? F.normalizarCor(cor) : null;
+    return mudarParagrafos(modelo, ini, fim, (b) => {
+      const { fundo, ...resto } = b;
+      return valor ? { ...resto, fundo: valor } : resto;
+    });
+  }
+
+  /**
+   * As bordas dos parágrafos que o intervalo toca: forma 'linhas' (acima e abaixo), 'caixa' (os quatro lados) ou
+   * 'nenhuma', numa cor '#rrggbb' (preta se faltar). As posições não mudam.
+   */
+  function mudarBordas(modelo, ini, fim, forma, cor) {
+    const lados = FORMAS_DE_BORDA[forma] || [];
+    const valor = F.normalizarCor(cor || '') || '#000000';
+    return mudarParagrafos(modelo, ini, fim, (b) => {
+      const { bordas, ...resto } = b;
+      if (lados.length === 0) return resto;
+      const novas = {};
+      for (const lado of lados) novas[lado] = valor;
+      return { ...resto, bordas: novas };
+    });
+  }
+
+  /**
+   * O fundo e as bordas do bloco da posição (para a barra do editor): { fundo: '#rrggbb' | '', forma: 'linhas' |
+   * 'caixa' | 'outra' | '', corDaBorda: '#rrggbb' | '' }.
+   */
+  function paragrafoNaPosicao(modelo, pos) {
+    const b = modelo[localizar(modelo, pos).i];
+    const resumo = { fundo: '', forma: '', corDaBorda: '' };
+    if (!b || b.tipo !== 'p') return resumo;
+    resumo.fundo = b.fundo || '';
+    if (!temBordas(b)) return resumo;
+    const usados = LADOS.map(([lado]) => lado).filter((lado) => b.bordas[lado]);
+    resumo.corDaBorda = b.bordas[usados[0]];
+    const igual = (lista) => lista.length === usados.length && lista.every((l) => usados.includes(l));
+    resumo.forma = igual(FORMAS_DE_BORDA.caixa) ? 'caixa' : igual(FORMAS_DE_BORDA.linhas) ? 'linhas' : 'outra';
+    return resumo;
+  }
+
+  // O fundo e as bordas de um <p> limpo (estilo de formatacao.js) para o bloco.
+  function fundoEBordasDoEstilo(estilo) {
+    const r = {};
+    if (!estilo) return r;
+    const fundo = estilo['background-color'] ? F.normalizarCor(estilo['background-color']) : null;
+    if (fundo) r.fundo = fundo;
+    const bordas = {};
+    for (const [lado, propriedade] of LADOS) {
+      const cor = /#[0-9a-fA-F]{6}/.exec(estilo[propriedade] || '');
+      if (cor) bordas[lado] = cor[0].toLowerCase();
+    }
+    if (Object.keys(bordas).length > 0) r.bordas = bordas;
+    return r;
+  }
+
+  // O estilo de fundo e bordas de um bloco (o contrário de fundoEBordasDoEstilo).
+  function estiloDeFundoEBordas(bloco) {
+    const estilo = {};
+    const fundo = bloco.fundo ? F.normalizarCor(bloco.fundo) : null;
+    if (fundo) estilo['background-color'] = fundo;
+    if (bloco.bordas) {
+      for (const [lado, propriedade] of LADOS) {
+        const cor = bloco.bordas[lado] ? F.normalizarCor(bloco.bordas[lado]) : null;
+        if (cor) estilo[propriedade] = `1px solid ${cor}`;
+      }
+    }
+    return estilo;
   }
 
   // ---------------------------------------------------------------------------
@@ -358,7 +520,7 @@
     if (todosJa) {
       return modelo.map((b, k) => {
         if (!tocados.has(k)) return b;
-        const { lista, nivel, alinhamento, recuo, ...resto } = b;
+        const { lista, nivel, alinhamento, recuo, fundo, bordas, titulo, ...resto } = b;
         return { ...resto, tipo: 'p' };
       });
     }
@@ -370,8 +532,8 @@
         saida.push(clonarBloco(b));
         return;
       }
-      // O item de lista não tem recuo de parágrafo: o recuo dele é o nível da sublista.
-      const { lista, nivel, alinhamento, recuo, ...resto } = b;
+      // O item de lista não tem recuo de parágrafo (o recuo dele é o nível da sublista), nem fundo ou bordas.
+      const { lista, nivel, alinhamento, recuo, fundo, bordas, titulo, ...resto } = b;
       // A linha que continua um item de sublista fica no mesmo nível dele.
       const nivelDoItem = b.tipo === 'li' ? nivel || 0 : 0;
       if (t.primeira > 0) saida.push({ ...clonarBloco(b), runs: juntarLinhas(t.linhas, 0, t.primeira) });
@@ -440,11 +602,15 @@
       const colados = [];
       frag.forEach((b, k) => {
         if (k > 0) colados.push({ t: '\n', f: {} });
-        colados.push(...copiaDe(b));
+        colados.push(...copiaDe(b).map((r) => b.titulo === 2 ? { t: r.t, f: { ...r.f, titulo2: true } } : r));
       });
       const tamanho = colados.reduce((n, r) => n + r.t.length, 0);
       const copia = base.map(clonarBloco);
-      copia[i] = { ...clonarBloco(alvo), runs: [...esquerda, ...colados, ...direita] };
+      const comTitulo = frag.some((b) => b.titulo === 2 || b.runs.some((r) => r.f.titulo2));
+      if (comTitulo || alvo.paragrafos) {
+        for (const r of colados) if (r.t === '\n' && Object.keys(r.f).length === 0) r.f.quebraParagrafo = true;
+      }
+      copia[i] = { ...clonarBloco(alvo), ...(comTitulo ? { paragrafos: true } : {}), runs: [...esquerda, ...colados, ...direita] };
       return { modelo: normalizar(copia), pos: ini + tamanho };
     }
     // Marco 25: colar uma tabela fora de uma tabela: os blocos colados entram inteiros entre as metades do bloco do
@@ -517,7 +683,7 @@
     const { i, d } = localizar(modelo, pos);
     const bloco = modelo[i];
     // Marco 25: numa célula, o Enter quebra a linha dentro dela (a célula não se divide).
-    if (ehCelula(bloco)) return inserirTexto(modelo, pos, '\n', formatoNoCursor(modelo, pos));
+    if (ehCelula(bloco)) return inserirTexto(modelo, pos, '\n', bloco.paragrafos ? { quebraParagrafo: true } : formatoNoCursor(modelo, pos));
     const copia = clonar(modelo);
     if (bloco.tipo === 'li' && comprimento(bloco) === 0) {
       const { lista, nivel, alinhamento, ...resto } = bloco;
@@ -525,7 +691,9 @@
       return { modelo: copia, pos: posicaoDe(copia, i, 0) };
     }
     const [esquerda, direita] = dividirTrechos(bloco.runs, d);
-    copia.splice(i, 1, { ...clonarBloco(bloco), runs: esquerda }, { ...clonarBloco(bloco), runs: direita });
+    const seguinte = { ...clonarBloco(bloco), runs: direita };
+    if (direita.length === 0) delete seguinte.titulo;
+    copia.splice(i, 1, { ...clonarBloco(bloco), runs: esquerda }, seguinte);
     const resultado = normalizar(copia);
     return { modelo: resultado, pos: posicaoDe(resultado, i + 1, 0) };
   }
@@ -737,7 +905,8 @@
             for (const cel of tr.filhos || []) {
               if (cel.tipo !== 'elemento' || (cel.tag !== 'td' && cel.tag !== 'th')) continue;
               const borda = ((/#[0-9a-fA-F]{6}/.exec((cel.estilo && cel.estilo.border) || '') || [])[0] || '').toLowerCase();
-              abrir({ tipo: 'celula', tabela: id, linha, coluna, alinhamento: '', ...(cel.tag === 'th' ? { cabecalho: true } : {}), ...(borda ? { borda } : {}) });
+              const temTitulo = (nos) => nos.some((n) => n.tipo === 'elemento' && (n.tag === 'h2' || temTitulo(n.filhos || [])));
+              abrir({ tipo: 'celula', tabela: id, linha, coluna, alinhamento: '', ...(temTitulo(cel.filhos || []) ? { paragrafos: true } : {}), ...(cel.tag === 'th' ? { cabecalho: true } : {}), ...(borda ? { borda } : {}) });
               celulaAtual = atual;
               visitar(cel.filhos, f, null);
               celulaAtual = null;
@@ -747,14 +916,14 @@
             linha += 1;
           }
           atual = null;
-        } else if (celulaAtual && (tag === 'p' || tag === 'li')) {
+        } else if (celulaAtual && (tag === 'p' || tag === 'h2' || tag === 'li')) {
           // Dentro da célula: um parágrafo ou item novo é uma linha nova dela; o primeiro alinhamento vale para a célula.
-          if (celulaAtual.runs.length > 0) texto('\n', f);
-          if (tag === 'p' && no.estilo && no.estilo['text-align'] && !celulaAtual.alinhamento) celulaAtual.alinhamento = no.estilo['text-align'];
-          visitar(no.filhos, f, contextoDeLista);
+          if (celulaAtual.runs.length > 0) texto('\n', celulaAtual.paragrafos ? { quebraParagrafo: true } : f);
+          if ((tag === 'p' || tag === 'h2') && no.estilo && no.estilo['text-align'] && !celulaAtual.alinhamento) celulaAtual.alinhamento = no.estilo['text-align'];
+          visitar(no.filhos, tag === 'h2' ? { ...f, titulo2: true } : f, contextoDeLista);
         } else if (celulaAtual && (tag === 'ul' || tag === 'ol' || tag === 'table')) {
           visitar(no.filhos, f, contextoDeLista);
-        } else if (tag === 'p') {
+        } else if (tag === 'p' || tag === 'h2') {
           const dentroDeItem = atual && atual.tipo === 'li';
           if (dentroDeItem) {
             // <li><p>texto</p></li> (como o Google Docs cola): o texto é do item; vários parágrafos viram linhas dele.
@@ -763,7 +932,7 @@
           } else {
             atual = null;
             const recuo = F.nivelDoRecuo(no.estilo && no.estilo['margin-left']);
-            abrir({ alinhamento: (no.estilo && no.estilo['text-align']) || '', ...(recuo > 0 ? { recuo } : {}) });
+            abrir({ alinhamento: (no.estilo && no.estilo['text-align']) || '', ...(tag === 'h2' ? { titulo: 2 } : {}), ...(recuo > 0 ? { recuo } : {}), ...fundoEBordasDoEstilo(no.estilo) });
             visitar(no.filhos, f, contextoDeLista);
             atual = null;
           }
@@ -782,6 +951,7 @@
           else if (tag === 'i') n.i = true;
           else if (tag === 'u') n.u = true;
           else if (tag === 's') n.s = true;
+          else if (tag === 'sup') n.sup = true;
           else if (tag === 'a') {
             const link = no.atributos ? F.normalizarEndereco(no.atributos.href) : null;
             if (link) n.link = link;
@@ -813,7 +983,7 @@
       // Só espaços em branco é parágrafo vazio, menos se forem tabulações na mesma linha: é o recuo que a pessoa está
       // digitando (sem isso, cada Tab num parágrafo ainda sem texto apagava o anterior).
       const conteudo = runs.map((r) => r.t).join('');
-      if (conteudo.trim() === '' && !/^[ \t]*\t[ \t]*$/.test(conteudo)) runs = [];
+      if (conteudo.trim() === '' && !/^[ \t]*\t[ \t]*$/.test(conteudo)) runs = b.paragrafos && runs.some((r) => r.f.titulo2) ? [{ t: '', f: { titulo2: true } }] : [];
       return { ...b, runs };
     }));
   }
@@ -850,7 +1020,8 @@
     if (run.f.fonte) estilo['font-family'] = run.f.fonte;
     if (run.f.tamanho) estilo['font-size'] = `${run.f.tamanho}pt`;
     if (Object.keys(estilo).length > 0) nos = [noElemento('span', nos, estilo)];
-    for (const tag of ['s', 'u', 'i', 'b']) {
+    // O sobrescrito fica por dentro das outras marcas: <b><sup>1</sup></b>.
+    for (const tag of ['sup', 's', 'u', 'i', 'b']) {
       if (run.f[tag]) nos = [noElemento(tag, nos)];
     }
     return nos;
@@ -929,7 +1100,12 @@
     const trs = linhas.map((linha) => {
       const tds = linha.map((c) => {
         let conteudo = nosDoBloco(c, editor);
-        if (c.alinhamento && c.alinhamento !== 'left') conteudo = [noElemento('p', conteudo, { 'text-align': c.alinhamento })];
+        if (c.paragrafos || c.runs.some((r) => r.f.titulo2)) {
+          conteudo = paragrafosDaCelula(c).map((p) => {
+            const tag = p.runs.some((r) => r.f.titulo2) ? 'h2' : 'p';
+            return noElemento(tag, p.runs.some((r) => r.t !== '') ? nosDoBloco({ tipo: 'p', runs: p.runs }, editor) : editor ? [] : [noTexto(NBSP)], c.alinhamento && c.alinhamento !== 'left' ? { 'text-align': c.alinhamento } : {});
+          });
+        } else if (c.alinhamento && c.alinhamento !== 'left') conteudo = [noElemento('p', conteudo, { 'text-align': c.alinhamento })];
         const estilo = c.borda ? { border: `1px solid ${c.borda}` } : {};
         const td = noElemento(c.cabecalho ? 'th' : 'td', conteudo, estilo);
         if (editor) {
@@ -973,14 +1149,20 @@
       const estilo = alinhado ? { 'text-align': bloco.alinhamento } : {};
       const recuo = Math.min(F.NIVEIS_DE_RECUO, Math.max(0, Math.floor(Number(bloco.recuo) || 0)));
       if (recuo > 0) estilo['margin-left'] = `${recuo * F.RECUO_PT}pt`;
+      // Fundo e bordas (P23): também na linha em branco, para uma citação com fundo continuar um bloco só.
+      const fundoEBordas = estiloDeFundoEBordas(bloco);
+      Object.assign(estilo, fundoEBordas);
       if (editor) {
-        const p = noElemento('p', nosDoBloco(bloco, true), estilo);
+        const p = noElemento(bloco.titulo === 2 ? 'h2' : 'p', nosDoBloco(bloco, true), estilo);
         p.atributos['data-b'] = String(indice);
+        // O navegador desmembra as bordas em várias propriedades: a janela as relê de data-bordas.
+        const bordas = LADOS.filter(([, propriedade]) => fundoEBordas[propriedade]).map(([lado]) => `${lado}:${bloco.bordas[lado].toLowerCase()}`);
+        if (bordas.length > 0) p.atributos['data-bordas'] = bordas.join(' ');
         arvore.push(p);
       } else if (blocoEmBranco(bloco)) {
-        arvore.push(noElemento('p', [noTexto(NBSP)]));
+        arvore.push(noElemento(bloco.titulo === 2 ? 'h2' : 'p', [noTexto(NBSP)], fundoEBordas));
       } else {
-        arvore.push(noElemento('p', nosDoBloco(bloco), estilo));
+        arvore.push(noElemento(bloco.titulo === 2 ? 'h2' : 'p', nosDoBloco(bloco), estilo));
       }
     });
     fecharLista();
@@ -1015,6 +1197,12 @@
     celulaVizinha,
     limparFormatacao,
     mudarRecuo,
+    mudarFundo,
+    mudarBordas,
+    mudarTitulo,
+    tituloNaPosicao,
+    paragrafoNaPosicao,
+    LADOS,
     alternarLista,
     apagar,
     inserirTexto,

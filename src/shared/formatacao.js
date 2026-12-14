@@ -7,13 +7,15 @@
 // funções ficam em window.CDSPFormatacao (mesmo padrão de src/shared/inserir.js).
 //
 // O que vale (decisão 4 de "Marcos 14 a 17" em docs/MARCOS.md; verificado no Google Docs, ESPANSO-NOTAS P13):
-//   tags      p br b i u s span ol ul li a   (strong vira b e em vira i ao limpar)
+//   tags      p br b i u s sup span ol ul li a   (strong vira b e em vira i ao limpar; sup é o sobrescrito, ESPANSO-NOTAS P24)
 //   atributo  `style`, só no span e no p; `href`, só no a (Marco 24, ESPANSO-NOTAS P17): endereço completo http:// ou
 //             https://, sem variável (normalizarEndereco). Um <a> sem endereço válido vira só o texto.
 //   estilos   no span: color e background-color (grifo), sempre #rrggbb; font-family só da lista FONTES; font-size
 //             só da lista TAMANHOS_PT, em pt
 //             no p: text-align (left, center, right ou justify), verificado em ESPANSO-NOTAS P14; margin-left (o recuo do
-//             parágrafo inteiro), só em múltiplos de RECUO_PT até NIVEIS_DE_RECUO níveis, verificado em ESPANSO-NOTAS P22
+//             parágrafo inteiro), só em múltiplos de RECUO_PT até NIVEIS_DE_RECUO níveis, verificado em ESPANSO-NOTAS P22;
+//             background-color (o fundo do parágrafo inteiro, #rrggbb) e border-top/-right/-bottom/-left (as linhas do
+//             parágrafo, sempre 1px solid #rrggbb), verificados em ESPANSO-NOTAS P23
 
 (function (raiz, fabrica) {
   const api = fabrica();
@@ -22,7 +24,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const FONTES = Object.freeze(['Arial', 'Times New Roman', 'Calibri', 'Verdana', 'Courier New']);
   const TAMANHOS_PT = Object.freeze([10, 11, 12, 14, 16, 18]);
-  const TAGS_PERMITIDAS = Object.freeze(['p', 'br', 'b', 'i', 'u', 's', 'span', 'ol', 'ul', 'li', 'a', 'table', 'tr', 'td', 'th']);
+  const TAGS_PERMITIDAS = Object.freeze(['p', 'h2', 'br', 'b', 'i', 'u', 's', 'sup', 'span', 'ol', 'ul', 'li', 'a', 'table', 'tr', 'td', 'th']);
   // Marco 24: o tamanho máximo de um endereço de link.
   const TAMANHO_MAXIMO_ENDERECO = 2000;
   // Marco 25: tabelas. thead, tbody e tfoot são aceitos na conferência (não fazem mal), mas a limpeza os tira: a forma
@@ -33,16 +35,20 @@
   const COLUNAS_MAXIMAS = 10;
   // Estilos do <span> (texto) e do <p> (parágrafo).
   const PROPRIEDADES_PERMITIDAS = Object.freeze(['color', 'background-color', 'font-family', 'font-size']);
-  const PROPRIEDADES_PARAGRAFO = Object.freeze(['text-align', 'margin-left']);
+  // Fundo e bordas do parágrafo (ESPANSO-NOTAS P23): o fundo é uma faixa da largura do parágrafo e cada lado é uma linha
+  // fina de uma cor (1px solid #rrggbb), como na célula de tabela.
+  const LADOS_DA_BORDA = Object.freeze(['border-top', 'border-right', 'border-bottom', 'border-left']);
+  const PROPRIEDADES_PARAGRAFO = Object.freeze(['text-align', 'margin-left', 'background-color', ...LADOS_DA_BORDA]);
   // Recuo do parágrafo (Aumentar/Diminuir recuo): cada nível é um Tab do Google Docs (36 pt), até 8 níveis (ESPANSO-NOTAS P22).
   const RECUO_PT = 36;
   const NIVEIS_DE_RECUO = 8;
   // Marco 25: só a borda fina de uma cor, na célula (sem estilo, o Google Docs não mostra borda: ESPANSO-NOTAS P18).
   const PROPRIEDADES_CELULA = Object.freeze(['border']);
   const ALINHAMENTOS = Object.freeze(['left', 'center', 'right', 'justify']);
-  // Ordem em que os estilos são gravados (sempre a mesma, para limpar o já limpo não mudar nada).
-  const ORDEM_DOS_ESTILOS = Object.freeze([...PROPRIEDADES_PARAGRAFO, ...PROPRIEDADES_PERMITIDAS, ...PROPRIEDADES_CELULA]);
-  const propriedadesDe = (tag) => (tag === 'p' ? PROPRIEDADES_PARAGRAFO : tag === 'span' ? PROPRIEDADES_PERMITIDAS : CELULAS.includes(tag) ? PROPRIEDADES_CELULA : []);
+  // Ordem em que os estilos são gravados (sempre a mesma, para limpar o já limpo não mudar nada). background-color está
+  // no parágrafo e no span: aparece uma vez só, na posição de sempre do span (depois de color).
+  const ORDEM_DOS_ESTILOS = Object.freeze([...new Set(['text-align', 'margin-left', ...PROPRIEDADES_PERMITIDAS, ...LADOS_DA_BORDA, ...PROPRIEDADES_CELULA])]);
+  const propriedadesDe = (tag) => (tag === 'p' || tag === 'h2' ? PROPRIEDADES_PARAGRAFO : tag === 'span' ? PROPRIEDADES_PERMITIDAS : CELULAS.includes(tag) ? PROPRIEDADES_CELULA : []);
 
   // Saem COM o conteúdo (nunca viram texto).
   const REMOVER_COM_CONTEUDO = Object.freeze(['script', 'style', 'iframe', 'object', 'template', 'head', 'noscript', 'embed', 'svg', 'math']);
@@ -493,6 +499,51 @@
     return null;
   }
 
+  // Valores que dizem "sem borda" (não são uma borda que o TextCDSP recusa: só não há linha).
+  const semBorda = (valor) => /^(none|hidden|0|0(px|pt)?|nil)$/i.test(String(valor).replace(/!important/i, '').trim())
+    || /\b(none|hidden)\b/i.test(String(valor));
+
+  /**
+   * ESPANSO-NOTAS P23: um lado da borda do parágrafo ('solid #000000 1pt', '1px solid red', 'solid windowtext 1.0pt'...),
+   * sempre como '1px solid #rrggbb', ou null. Só a linha sólida; a espessura vira 1px. Sem cor que se saiba ler (o
+   * "windowtext" e o "auto" do Word), a linha é preta. Espessura zero ou "none": sem linha.
+   */
+  function normalizarLadoDaBorda(valor) {
+    if (typeof valor !== 'string' || !/\bsolid\b/i.test(valor) || semBorda(valor)) return null;
+    const resto = valor.replace(/!important/i, ' ').replace(/\bsolid\b/i, ' ');
+    const espessura = /(-?\d*\.?\d+)\s*(pt|px|cm|mm|in|pc|em|rem)\b/i.exec(resto);
+    if (espessura && !(pontosDaMedida(`${espessura[1]}${espessura[2]}`) > 0)) return null;
+    const partes = resto.replace(/(-?\d*\.?\d+)\s*(pt|px|cm|mm|in|pc|em|rem)\b/gi, ' ').match(/#[0-9a-fA-F]{3,6}\b|rgba?\([^)]*\)|[a-z]+/gi) || [];
+    for (const parte of partes) {
+      const cor = normalizarCor(parte);
+      if (cor) return `1px solid ${cor}`;
+    }
+    return '1px solid #000000';
+  }
+
+  /**
+   * Os lados da borda de um parágrafo, de `border` (os quatro) e de `border-top`/`-right`/`-bottom`/`-left` (cada um
+   * vale sobre o `border`). { 'border-top': '1px solid #rrggbb', ... }, só com os lados que têm linha.
+   */
+  function bordasDoParagrafo(estilo) {
+    const lados = {};
+    const geral = estilo && typeof estilo.border === 'string' ? normalizarLadoDaBorda(estilo.border) : null;
+    for (const lado of LADOS_DA_BORDA) {
+      const proprio = estilo && estilo[lado];
+      const valor = typeof proprio === 'string' ? normalizarLadoDaBorda(proprio) : geral;
+      if (valor) lados[lado] = valor;
+    }
+    return lados;
+  }
+
+  /** O fundo do parágrafo: '#rrggbb' de background-color (ou de `background` só com a cor, como o Word cola); null sem fundo ou branco. */
+  function fundoDoParagrafo(estilo) {
+    if (!estilo) return null;
+    const valor = estilo['background-color'] !== undefined ? estilo['background-color'] : estilo.background;
+    const cor = valor !== undefined ? normalizarCor(String(valor).replace(/!important/i, '').trim()) : null;
+    return cor && cor !== '#ffffff' ? cor : null;
+  }
+
   // Estilo limpo, na ordem canônica. `tag` diz quais estilos valem (p: alinhamento; span: texto). `removidos` recebe o que saiu.
   function limparEstilo(estilo, tag, removidos) {
     const limpo = {};
@@ -504,14 +555,27 @@
       }
       return limpo;
     }
-    if (tag === 'p') {
+    if (tag === 'p' || tag === 'h2') {
       const alinhamento = estilo['text-align'] !== undefined ? normalizarAlinhamento(estilo['text-align']) : null;
       if (alinhamento) limpo['text-align'] = alinhamento;
       const recuo = estilo['margin-left'] !== undefined ? normalizarRecuo(estilo['margin-left']) : null;
       if (recuo) limpo['margin-left'] = recuo;
+      const fundo = fundoDoParagrafo(estilo);
+      if (fundo) limpo['background-color'] = fundo;
+      Object.assign(limpo, bordasDoParagrafo(estilo));
       for (const [nome, valor] of Object.entries(estilo)) {
-        if (!PROPRIEDADES_PARAGRAFO.includes(nome)) removidos.push(`estilo ${nome}`);
-        else if (limpo[nome] === undefined) removidos.push(`${nome}: ${valor}`);
+        // As formas que viram fundo e bordas (background, border) e o "sem borda"/"sem fundo" não são perda.
+        if (nome === 'background') {
+          if (!fundo && estilo['background-color'] === undefined && !/^(none|transparent|#fff(fff)?|white)$/i.test(String(valor).trim())) removidos.push(`${nome}: ${valor}`);
+        } else if (nome === 'border' || LADOS_DA_BORDA.includes(nome)) {
+          if (!normalizarLadoDaBorda(valor) && !semBorda(valor)) removidos.push(`${nome}: ${valor}`);
+        } else if (nome === 'background-color') {
+          if (!fundo && !/^(transparent|#fff(fff)?|white)$/i.test(String(valor).trim())) removidos.push(`${nome}: ${valor}`);
+        } else if (!PROPRIEDADES_PARAGRAFO.includes(nome)) {
+          removidos.push(`estilo ${nome}`);
+        } else if (limpo[nome] === undefined) {
+          removidos.push(`${nome}: ${valor}`);
+        }
       }
       return limpo;
     }
@@ -547,6 +611,10 @@
       r.u = decoracao.includes('underline');
       r.s = decoracao.includes('line-through');
     }
+    // Sobrescrito (ESPANSO-NOTAS P24): o Google Docs e as páginas colam vertical-align:super; o estilo não é gravado
+    // (no Docs ele sobe o texto, mas não o diminui), vira a tag sup. baseline e sub dizem "não é sobrescrito".
+    const alinhamentoVertical = String(estilo['vertical-align'] || '').trim().toLowerCase();
+    if (alinhamentoVertical !== '') r.sup = alinhamentoVertical === 'super';
     return r;
   }
 
@@ -580,7 +648,7 @@
     for (const no of nos || []) {
       if (no.tipo === 'texto') t += no.valor;
       else if (no.tipo === 'elemento') {
-        const bloco = ['p', 'li', 'br', 'div', 'tr', 'ul', 'ol'].includes(no.tag);
+        const bloco = ['p', 'h2', 'li', 'br', 'div', 'tr', 'ul', 'ol'].includes(no.tag);
         if (bloco && t !== '' && !/\s$/.test(t)) t += ' ';
         t += textoDosNos(no.filhos);
       }
@@ -622,7 +690,7 @@
     const quebra = () => ({ ...novoElemento('br'), gerado: true });
     const terminaEmBloco = () => {
       const ultimo = saida[saida.length - 1];
-      return !ultimo || (ultimo.tipo === 'elemento' && ['br', 'p', 'ul', 'ol', 'table'].includes(ultimo.tag));
+      return !ultimo || (ultimo.tipo === 'elemento' && ['br', 'p', 'h2', 'ul', 'ol', 'table'].includes(ultimo.tag));
     };
     for (const no of nos) {
       if (no.tipo === 'texto') {
@@ -692,7 +760,7 @@
       }
 
       const filhos = limparNos(no.filhos, removidos, dentroDeLink, dentroDeTabela);
-      if (BLOCOS_COMO_QUEBRA.includes(tag)) {
+      if (tag !== 'h2' && BLOCOS_COMO_QUEBRA.includes(tag)) {
         removidos.push(`<${no.tag}>`);
         if (!terminaEmBloco()) saida.push(quebra());
         const doBloco = comRecuo(filhos, no.estilo);
@@ -711,11 +779,11 @@
         continue;
       }
       for (const atributo of Object.keys(no.atributos)) {
-        if (atributo !== 'style' || (tag !== 'span' && tag !== 'p')) removidos.push(`atributo ${atributo}`);
+        if (atributo !== 'style' || (tag !== 'span' && tag !== 'p' && tag !== 'h2')) removidos.push(`atributo ${atributo}`);
       }
       const enfase = enfaseDoEstilo(no.estilo);
       // <b style="font-weight:normal">, <i style="font-style:normal">...: a tag diz uma coisa e o estilo desfaz.
-      if (['b', 'i', 'u', 's'].includes(tag) && enfase[tag] === false) {
+      if (['b', 'i', 'u', 's', 'sup'].includes(tag) && enfase[tag] === false) {
         saida.push(...filhos);
         continue;
       }
@@ -724,14 +792,24 @@
         const tabulacoes = tabulacoesDoWord(no.estilo);
         const conteudo = tabulacoes > 0 ? [{ tipo: 'texto', valor: '\t'.repeat(tabulacoes), recuo: true }] : filhos;
         let embrulhados = Object.keys(estilo).length === 0 ? conteudo : [novoElemento('span', conteudo, estilo)];
-        for (const marca of ['s', 'u', 'i', 'b']) {
+        for (const marca of ['sup', 's', 'u', 'i', 'b']) {
           if (enfase[marca] === true) embrulhados = [novoElemento(marca, embrulhados)];
         }
         saida.push(...embrulhados);
         continue;
       }
-      if (tag === 'p') {
-        saida.push(novoElemento('p', comRecuo(filhos, no.estilo), limparEstilo(no.estilo, tag, removidos)));
+      if (tag === 'p' || tag === 'h2') {
+        let conteudo = comRecuo(filhos, no.estilo);
+        const estiloDoBloco = { ...no.estilo };
+        if (tag === 'h2') {
+          // O Docs pode pôr a fonte e a cor no próprio título; a forma canônica as guarda num span interno.
+          const propriedadesDoTexto = Object.fromEntries(Object.entries(no.estilo).filter(([k]) => ['color', 'font-family', 'font-size'].includes(k)));
+          const texto = limparEstilo(propriedadesDoTexto, 'span', removidos);
+          if (Object.keys(texto).length) conteudo = [novoElemento('span', conteudo, texto)];
+          for (const marca of ['sup', 's', 'u', 'i', 'b']) if (enfase[marca] === true) conteudo = [novoElemento(marca, conteudo)];
+          for (const k of Object.keys(propriedadesDoTexto)) delete estiloDoBloco[k];
+        }
+        saida.push(novoElemento(tag, conteudo, limparEstilo(estiloDoBloco, tag, removidos)));
         continue;
       }
       saida.push(novoElemento(tag, SEM_FECHAMENTO.includes(tag) ? [] : filhos));
@@ -892,7 +970,7 @@
         // Texto para quem usa (o validador o põe depois de "tem uma formatação que o TextCDSP não aceita: "). O código
         // (<tag>, nome do estilo) vai entre parênteses no fim, para quem mantém os snippets achar o trecho.
         if (!TAGS_PERMITIDAS.includes(no.tag) && !ESTRUTURA_DE_TABELA.includes(no.tag)) {
-          relatar('tag', `tag:${no.tag}`, `um elemento que não é texto formatado, como imagem ou título (<${no.tag}>). Só valem negrito, itálico, sublinhado, tachado, cor, grifo, fonte, tamanho, listas, alinhamento, recuo, links e tabelas`);
+          relatar('tag', `tag:${no.tag}`, `um elemento que não é texto formatado, como imagem ou título (<${no.tag}>). Só valem negrito, itálico, sublinhado, tachado, sobrescrito, cor, grifo, fonte, tamanho, listas, alinhamento, recuo, fundo e bordas do parágrafo, links e tabelas`);
           if (REMOVER_COM_CONTEUDO.includes(no.tag)) continue;
         }
         conferirTabela(no, pais);
@@ -907,22 +985,25 @@
           if (dentroDeLink(no.filhos)) relatar('tag', 'link:dentro-de-link', 'um link dentro de outro link');
         }
         for (const atributo of Object.keys(no.atributos)) {
-          if (atributo === 'style' && (no.tag === 'span' || no.tag === 'p' || CELULAS.includes(no.tag))) continue;
+          if (atributo === 'style' && (no.tag === 'span' || no.tag === 'p' || no.tag === 'h2' || CELULAS.includes(no.tag))) continue;
           if (atributo === 'href' && no.tag === 'a') continue;
           if ((atributo === 'colspan' || atributo === 'rowspan') && CELULAS.includes(no.tag)) continue; // já acusado acima
           relatar('atributo', `atributo:${no.tag}:${atributo}`, `uma marcação que o TextCDSP não usa ("${atributo}" em <${no.tag}>)`);
         }
-        if (no.tag === 'span' || no.tag === 'p') {
+        if (no.tag === 'span' || no.tag === 'p' || no.tag === 'h2') {
           const permitidas = propriedadesDe(no.tag);
           for (const [nome, valor] of Object.entries(no.estilo)) {
             if (!permitidas.includes(nome)) {
-              relatar('estilo', `estilo:${no.tag}:${nome}`, `um estilo que o TextCDSP não usa ("${nome}"). Só valem cor, grifo, fonte, tamanho, alinhamento e recuo`);
+              relatar('estilo', `estilo:${no.tag}:${nome}`, `um estilo que o TextCDSP não usa ("${nome}"). Só valem cor, grifo, fonte, tamanho, alinhamento, recuo, fundo do parágrafo e bordas do parágrafo`);
             } else if (nome === 'text-align' && !ALINHAMENTOS.includes(valor)) {
               relatar('estilo', `valor:${nome}:${valor}`, `um alinhamento que o TextCDSP não usa ("${valor}"). Use à esquerda, centralizado, à direita ou justificado`);
             } else if (nome === 'margin-left' && normalizarRecuo(valor) !== valor) {
               relatar('estilo', `valor:${nome}:${valor}`, `um recuo que o TextCDSP não usa ("${valor}"). Use os botões Aumentar e Diminuir recuo (de ${RECUO_PT} em ${RECUO_PT} pt, até ${NIVEIS_DE_RECUO} níveis)`);
             } else if ((nome === 'color' || nome === 'background-color') && !/^#[0-9a-fA-F]{6}$/.test(valor)) {
-              relatar('estilo', `valor:${nome}:${valor}`, `uma ${nome === 'color' ? 'cor de texto' : 'cor de grifo'} que o TextCDSP não usa ("${valor}"). Escolha uma das cores da paleta`);
+              const qual = nome === 'color' ? 'cor de texto' : no.tag === 'p' ? 'cor de fundo do parágrafo' : 'cor de grifo';
+              relatar('estilo', `valor:${no.tag}:${nome}:${valor}`, `uma ${qual} que o TextCDSP não usa ("${valor}"). Escolha uma das cores da paleta`);
+            } else if (LADOS_DA_BORDA.includes(nome) && !/^1px solid #[0-9a-fA-F]{6}$/.test(valor)) {
+              relatar('estilo', `valor:${nome}:${valor}`, `uma borda de parágrafo que o TextCDSP não usa ("${valor}"). Use linha fina de uma cor (1px solid #rrggbb)`);
             } else if (nome === 'font-family' && !FONTES.some((f) => f.toLowerCase() === semAspas(valor).toLowerCase())) {
               relatar('estilo', `valor:${nome}:${valor}`, `a fonte ${semAspas(valor)}. Use ${listaFontes}`);
             } else if (nome === 'font-size' && !(/^\d+pt$/.test(valor) && TAMANHOS_PT.includes(parseInt(valor, 10)))) {
@@ -947,12 +1028,16 @@
     TAGS_PERMITIDAS,
     PROPRIEDADES_PERMITIDAS,
     PROPRIEDADES_PARAGRAFO,
+    LADOS_DA_BORDA,
     ALINHAMENTOS,
     TAMANHO_MAXIMO_ENDERECO,
     LINHAS_MAXIMAS,
     COLUNAS_MAXIMAS,
     CELULAS,
     normalizarBorda,
+    normalizarLadoDaBorda,
+    bordasDoParagrafo,
+    fundoDoParagrafo,
     normalizarEndereco,
     linkEmTexto,
     analisarHtml,

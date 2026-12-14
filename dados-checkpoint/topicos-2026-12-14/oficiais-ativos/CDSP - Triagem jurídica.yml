@@ -1,0 +1,216 @@
+# Pasta do Text Blaze: CDSP - Triagem jurídica
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "\\rpv"
+    label: "REDISTRIBUIÇÃO - Coord Execuções e Precatórios"
+    replace: "Redistribuir à Coordenadoria de Execuções e Precatórios: trata-se de cumprimento de sentença transitada em julgada relativamente a honorários sucumbenciais ou a outras verbas patrimoniais, de modo se expedirá Requisição de Pequeno Valor (RPV) ou Precatório contra o Estado."
+  - trigger: "\\triag"
+    label: "REDISTRIBUIÇÃO - Todos"
+    replace: |-
+      {{opcao_1}} {{opcao_2}}
+      {{opcao_3}}
+      {{opcao_4}}
+      {{opcao_5}}
+      {{opcao_6}}
+      {{opcao_7}}
+      {{opcao_8}}
+    vars:
+      - name: opcao_1
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: RPV"
+              id: ""
+            - label: "Incluir: RPV"
+              id: "Redistribuir à Coordenadoria de Execuções e Precatórios: trata-se de cumprimento de sentença transitada em julgada relativamente a honorários sucumbenciais ou a outras verbas patrimoniais, de modo se expedirá Requisição de Pequeno Valor (RPV) ou Precatório contra o Estado."
+      - name: opcao_2
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Erro médico, exclusivamente"
+              id: ""
+            - label: "Incluir: Erro médico, exclusivamente"
+              id: "Redistribuir ao Fluxo da Subprocuradoria-Geral Judicial: trata-se de ação em que se pede indenização decorrente de “erro médico” (danos morais, estéticos, materiais ou lucros cessantes) não decorrente da judicialização da saúde, e sem nenhum pedido atual de obrigação de fazer contra a Secretaria de Saúde."
+      - name: opcao_3
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Fiscal"
+              id: ""
+            - label: "Incluir: Fiscal"
+              id: "Redistribuir à Subprocuradoria-Geral Fiscal: trata-se de ação que visa a isenção de impostos, ou a restituição de impostos. Embora o pressuposto do pedido esteja ligado a alguma doença, não há nenhum pedido de fornecimento de produto ou serviço do sistema único de saúde (SUS)."
+      - name: opcao_4
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: MT-Saúde"
+              id: ""
+            - label: "Incluir: MT-Saúde"
+              id: "Redistribuir ao Gabinete da Subprocuradoria-Geral Judicial: trata-se de ação proposta contra o MT-Saúde."
+      - name: opcao_5
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: ACP"
+              id: ""
+            - label: "Incluir: ACP"
+              id: "Redistribuir à Subprocuradoria-Geral de Ações Estratégicas: trata-se de ação coletiva sobre direitos difusos, coletivos ou individuais homogêneos."
+      - name: opcao_6
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Assistência social"
+              id: ""
+            - label: "Incluir: Assistência social"
+              id: "Redistribuir ao Fluxo da Subprocuradoria-Geral Judicial: trata-se de ação que visa à prestação de ações ou serviços exclusivos da assistência social, não sendo de responsabilidade do SUS (enunciado 10 do CNJ). Não é atribuição da Secretaria de Saúde."
+      - name: opcao_7
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: DNA"
+              id: ""
+            - label: "Incluir: DNA"
+              id: "Redistribuir ao Fluxo da Subprocuradoria-Geral Judicial: trata-se de pedido ou solicitação de custeio de teste de DNA para reconhecimento de paternidade. Logo, não é atribuição do sistema único de saúde (SUS). A responsabilidade provável de custeamento é da SETASC ou da PGE, e não da SES."
+      - name: opcao_8
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: SEDUC"
+              id: ""
+            - label: "Incluir: SEDUC"
+              id: "Redistribuir ao Fluxo da Subprocuradoria-Geral Judicial: trata-se de ação que visa à prestação de serviço exclusivo da educação, não sendo de responsabilidade do SUS (enunciado 91 do CNJ). A responsabilidade é da SEDUC, e não da SES."
+  - trigger: "\\erro"
+    label: "REDISTRIBUIÇÃO - Erro Médico"
+    html: "<p style=\"text-align:justify\">Redistribuir ao Fluxo da SubJudicial: trata-se de ação em que se pede indenização decorrente de “erro médico” (danos morais, estéticos, materiais ou lucros cessantes) não decorrente da judicialização da saúde, e sem nenhum pedido atual de obrigação de fazer contra a Secretaria de Saúde.</p>"
+  - trigger: "\\fiscal"
+    label: "REDISTRIBUIÇÃO - Fiscal"
+    replace: "Redistribuir à Subfiscal: trata-se de ação que visa a isenção de impostos, ou a restituição de impostos. Embora o pressuposto do pedido esteja ligado a alguma doença, não há nenhum pedido de fornecimento de produto ou serviço do sistema único de saúde (SUS)."
+  - trigger: "\\mtsaude"
+    label: "REDISTRIBUIÇÃO - MT-Saúde"
+    html: "<p style=\"text-align:justify\">Redistribuir ao Gabinete da SubJudicial: trata-se de ação proposta contra o MT-Saúde.</p>"
+  - trigger: "\\acp"
+    label: "REDISTRIBUIÇÃO - Sub Estratégica"
+    replace: "Redistribuir à Sub de Ações Estratégicas: trata-se de ação coletiva sobre direitos difusos, coletivos ou individuais homogêneos."
+  - trigger: "\\asocial"
+    label: "REDISTRIBUIÇÃO - Assistência social"
+    replace: "Redistribuir ao Fluxo da Subjudical: trata-se de ação que visa à prestação de ações ou serviços exclusivos da assistência social, não sendo de responsabilidade do SUS (enunciado 10 do CNJ). Não é atribuição da Secretaria de Saúde."
+  - trigger: "\\dna"
+    label: "REDISTRIBUIÇÃO - DNA"
+    replace: "Redistribuir ao Fluxo da Subjudicial: trata-se de pedido ou solicitação de custeio de teste de DNA para reconhecimento de paternidade. Logo, não é atribuição do sistema único de saúde (SUS). A responsabilidade provável de custeamento é da SETASC ou da PGE, e não da SES."
+  - trigger: "\\educ"
+    label: "REDISTRIBUIÇÃO - SEDUC"
+    replace: "Redistribuir ao Fluxo da Subjudicial: trata-se de ação que visa à prestação de serviço exclusivo da educação, não sendo de responsabilidade do SUS (enunciado 91 do CNJ). A responsabilidade é da SEDUC, e não da SES."
+  - trigger: "\\ns"
+    label: "ENCERRAMENTO - Remessa ao Núcleo de Saúde"
+    replace: "Simples remessa do processo ao Núcleo de Justiça Digital da Saúde Pública, sem conteúdo decisório adicional. Não há motivos para insurgência. Aguardar a próxima intimação."
+  - trigger: "\\nat"
+    label: "ENCERRAMENTO - Remessa ao NAT"
+    replace: "Simples remessa do processo ao Núcleo de Apoio Técnico (NAT-Jus) da Saúde Pública para emissão de nota técnica, sem conteúdo decisório adicional. Não há motivos para insurgência. Aguardar a próxima intimação."
+  - trigger: "\\naj"
+    label: "ENCERRAMENTO - Remessa ao NAJ"
+    replace: "Simples remessa do processo ao Núcleo de Apoio Judicial (NAJ) para manifestação técnica da equipe formada por servidores da Secretaria de Estado de Saúde, sem conteúdo decisório adicional. Não há motivos para insurgência. Aguardar a próxima intimação."
+  - trigger: "\\jf"
+    label: "ENCERRAMENTO - Remessa à Justiça Federal"
+    replace: "Simples remessa do processo à Justiça Federal, sem conteúdo decisório adicional. Não há motivos para insurgência."
+  - trigger: "\\juizado"
+    label: "ENCERRAMENTO - Remessa ao Juizado"
+    replace: "Simples remessa do processo ao Juizado Especial (1º instância), acolhendo pedido da PGE ou em situação com a qual concordamos. Não há motivos para insurgência. Aguardar a próxima intimação."
+  - trigger: "\\ceju"
+    label: "ENCERRAMENTO - Remessa ao CEJUSC"
+    replace: "Simples remessa do processo ao CEJUSC da Saúde Pública em razão de descumprimento de decisão liminar."
+  - trigger: "\\neg"
+    label: "ENCERRAMENTO - Negociação assíncrona do CEJUSC"
+    replace: "Intimação sobre \"negociação assíncrona\" do CEJUSC da Saúde Pública, ligado à Vara de Saúde da Comarca de Várzea Grande, para fins de busca de fornecedores e orçamentos pela equipe formada por servidores da Secretaria de Estado de Saúde, sem conteúdo decisório adicional. Não há motivos para insurgência. Aguardar a próxima intimação."
+  - trigger: "\\autor"
+    label: "ENCERRAMENTO - Intimação exclusiva da parte autora"
+    replace: "Intimação direcionada à parte autora para prestar esclarecimentos ou juntar documentos."
+  - trigger: "\\improc"
+    label: "ENCERRAMENTO - Improcedência"
+    replace: "Sentença que julgou improcedentes os pedidos ou extinto, sem resolução do mérito. Não há condenação indevida do Estado em ônus sucumbenciais."
+  - trigger: "\\honor"
+    label: "ENCERRAMENTO - Honorários"
+    replace: "Recurso cujo objeto foi exclusivamente \"honorários sucumbenciais\". Não há erro na fixação de honorários contra o Estado nessa hipótese. Foi arbitrado por equidade e/ou valor está dentro dos limites estabelecidos no manual geral. Não se trata de causa do Juizado ou ACP ajuizada pelo MP."
+  - trigger: "\\pauta"
+    label: "ENCERRAMENTO - Pauta de julgamento do TJMT ou TRF-1"
+    replace: "Intimação de pauta de julgamento de recursos em trâmite no TJMT ou TRF-1, cujo futuro acórdão será posteriormente objeto de nova intimação da PGE."
+  - trigger: "\\duplic"
+    label: "ENCERRAMENTO - Duplicidade de Processo"
+    replace: "Duplicidade: o Estado foi intimado 2 (duas) ou mais vezes a respeito da mesma decisão. Há outra intimação que está em tramitação ou já tramitou na CDSP."
+  - trigger: "\\taof"
+    label: "ENCERRAMENTO - Simples tarefa de ofício"
+    replace: |-
+      1) Foi criada simples tarefa de Ofício a ser enviado à Secretaria de Estado de Saúde (SES). Aguardando feitura pela equipe de ensino médio.
+      2) Não visualizei necessidade de nenhuma manifestação processual.
+  - trigger: "\\cump"
+    label: "OFÍCIO - Cumprimento de decisão judicial (CUMP GERAL)"
+    replace: "Enviar ofício \"CUMP GERAL\" - Cumprimento de decisão judicial."
+  - trigger: "\\cm"
+    label: "OFÍCIO - Cumprimento de decisão judicial (multa)"
+    replace: "Enviar ofício \"CUMP MULTA\" - Cumprimento de decisão judicial c/ incidência de multa."
+  - trigger: "\\cs"
+    label: "OFÍCIO - Cumprimento de decisão judicial (sanções pessoais)"
+    replace: "Enviar ofício \"CUMP SANÇÕES\" - Cumprimento de decisão judicial c/ sanções pessoais."
+  - trigger: "\\desc"
+    label: "OFÍCIO - Descumprimento de decisão judicial (DESCUMP)"
+    replace: "Enviar ofício \"DESCUMP\" - Descumprimento de decisão judicial."
+  - trigger: "\\sec"
+    label: "OFÍCIO - Responsabilidade secundária (SECUND)"
+    replace: "Enviar ofício \"SECUND\" - Responsabilidade secundária ao Estado."
+  - trigger: "\\req"
+    label: "OFÍCIO - Requisição de Informações pelo Judiciário (REQ)"
+    replace: "Enviar ofício \"REQ\" - Informações Requisitadas pelo Judiciário."
+  - trigger: "\\si"
+    label: "OFÍCIO - Solicitação de Informações (SINF)"
+    replace: "Enviar oficio de \"SINF\"- Solicitação de informações."
+  - trigger: "\\sd"
+    label: "OFÍCIO - Solicitação de Informações (Dano Moral)"
+    replace: "Enviar ofício \"SINF DANO MORAL \" - Solicitação de Informações para defesa do Estado em ação de dano moral"
+  - trigger: "\\exme"
+    label: "OFÍCIO - Modificação de decisão judicial pretérita (EXME)"
+    replace: "Enviar ofício \"EXME\" - Modificação de decisão judicial pretérita."
+  - trigger: "\\pres"
+    label: "OFÍCIO - Prestação de Contas (PREST)"
+    replace: "Enviar ofício \"PREST\" - Prestação de Contas."
+  - trigger: "\\audi"
+    label: "OFÍCIO - Audiência"
+    replace: "Enviar ofício \"Audiência\"."
+  - trigger: "\\oseduc"
+    label: "OFÍCIO - Auxiliar de turma e afins (SEDUC)"
+    replace: "Enviar ofício \"SEDUC\" - Pedido de auxiliar de turma e afins para pessoa com deficiência ou com doença."
+  - trigger: "\\oavaliacao"
+    label: "OFÍCIO - Avaliação psicopedagógica (SEDUC)"
+    replace: "Enviar ofício \"AVALIAÇÃO PSICOPEDAGÓGICA\" - Pedido de avaliação de estudante com dificuldade de aprendizagem."
+  - trigger: "\\in"
+    label: "OFÍCIO - Solicitação de Informações Seduc"
+    replace: "Enviar ofício \"INFOR SEDUC\" - Solicitação de Informações"
+  - trigger: "\\omed"
+    label: "OFÍCIO - Med escolar"
+    replace: "Enviar ofício \"MED ESCOLAR\" - Pedido de administração de medicamento em ambiente escolar."
+  - trigger: "\\osetasc"
+    label: "OFÍCIO - Providência da Assistência Social (SETASC)"
+    replace: "Enviar ofício \"SETASC IDOSO\" - Pedido de prestação de assistência social a pessoa em situação de vulnerabilidade."
+  - trigger: "\\visita"
+    label: "OFÍCIO - Home care"
+    replace: "Enviar ofício \"HOME CARE\" - Determinação judicial para realização de visita domiciliar."
+  - trigger: "\\alta"
+    label: "OFÍCIO - Alta Médica Home care"
+    replace: "Enviar ofício \"ALTA HOME CARE\" - Determinação judicial que deferiu alta médica em serviço de home care."
+  - trigger: "\\opericiaestado"
+    label: "Comunicação Interna - Perícia Estado"
+    replace: "Enviar ofício \"PERÍCIA ESTADO\" - Pagamento de perícia solicitada pelo Estado."
+  - trigger: "\\opericiajustica"
+    label: "Comunicação Interna - Perícia Justiça Gratuita"
+    replace: "Enviar ofício \"PERÍCIA JUSTIÇA GRATUITA\" - Pagamento de perícia solicitada por beneficiário da justiça gratuita."
+  - trigger: "\\mex"
+    label: "MANIFESTAR - Pedido de Extinção"
+    replace: "Manifestar sobre o pedido de extinção"
+  - trigger: "\\ob"
+    label: "MANIFESTAR - Óbito da Parte"
+    replace: "Manifestar sobre o óbito da parte autora"
+  - trigger: "\\enc"
+    label: "ENCERRAR"
+    replace: "ENCERRAR"
+  - trigger: "\\casdtur"
+    label: "Cadastrar Pauta Turma Recursal"
+    replace: "Cadastrar Pauta de Julgamento Turma Recursal."

@@ -1,0 +1,223 @@
+"""Extrai os DOCX de um ZIP para revisão/importação de snippets, sem alterar as fontes.
+
+Uso: python scripts/importar-topicos.py entrada.zip saida.json
+O JSON intermediário contém HTML, texto de conferência e perdas de formatação.
+"""
+import collections
+import html
+import io
+import json
+import re
+import sys
+import unicodedata
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+R = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}'
+def val(e, default=''):
+    return e.get(W+'val', default) if e is not None else default
+def text(e):
+    return ''.join(n.text or '' for n in e.iter(W+'t'))
+def norm(s):
+    return re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().lower())
+def title(s):
+    return re.sub(r'\(\d+\)$', '', re.sub(r'^\d+\s*[-–.]\s*', '', s)).strip()
+def props(e):
+    return {n.tag[len(W):]: n for n in e} if e is not None else {}
+def css(s):
+    return ';'.join(k+':'+str(v) for k,v in s.items())
+def wrap(tag, body, style=None):
+    return '<'+tag+(' style="'+html.escape(css(style), quote=True)+'"' if style else '')+'>'+body+'</'+tag+'>'
+
+def extract(data, name, body_override=None, promote_styles=None, recortar=True):
+    z = zipfile.ZipFile(io.BytesIO(data))
+    doc = ET.fromstring(z.read('word/document.xml'))
+    body = list(doc.find(W+'body')) if body_override is None else body_override
+    warnings = collections.Counter()
+    styles = {}
+    defaults = {}
+    if 'word/styles.xml' in z.namelist():
+        sx = ET.fromstring(z.read('word/styles.xml'))
+        styles = {s.get(W+'styleId'): s for s in sx.findall(W+'style')}
+        defaults = props(sx.find(W+'docDefaults/'+W+'rPrDefault/'+W+'rPr'))
+    def style_props(sid, kind, seen=None):
+        seen = set() if seen is None else seen
+        if not sid or sid in seen or sid not in styles: return {}
+        seen.add(sid)
+        s = styles[sid]
+        return {**style_props(val(s.find(W+'basedOn')), kind, seen), **props(s.find(W+kind))}
+    rels = {}
+    if 'word/_rels/document.xml.rels' in z.namelist():
+        rels = {e.get('Id'):e.get('Target') for e in ET.fromstring(z.read('word/_rels/document.xml.rels')) if e.get('TargetMode') == 'External'}
+    nums, abstracts = {}, {}
+    if 'word/numbering.xml' in z.namelist():
+        nx = ET.fromstring(z.read('word/numbering.xml'))
+        nums = {n.get(W+'numId'):val(n.find(W+'abstractNumId')) for n in nx.findall(W+'num')}
+        abstracts = {(a.get(W+'abstractNumId'),l.get(W+'ilvl')):val(l.find(W+'numFmt')) for a in nx.findall(W+'abstractNum') for l in a.findall(W+'lvl')}
+    def heading_level(p):
+        sid = val(p.find(W+'pPr/'+W+'pStyle'))
+        if promote_styles and sid in promote_styles: return 2
+        seen = set()
+        while sid and sid not in seen:
+            seen.add(sid)
+            m = re.search(r'(?:Heading|T[íi]tulo)(\d)', sid, re.I)
+            if m: return int(m[1])
+            definition = styles.get(sid)
+            sid = val(definition.find(W+'basedOn')) if definition is not None else ''
+        return None
+    def heading(e):
+        candidates = [e] if e.tag == W+'p' else list(e.iter(W+'p')) if e.tag == W+'tbl' else []
+        for p in candidates:
+            # Mantenha os limites da importação original; herança só altera a marcação de saída.
+            sid = val(p.find(W+'pPr/'+W+'pStyle'))
+            m = re.search(r'(?:Heading|T[íi]tulo)(\d)', sid, re.I)
+            level = int(m[1]) if m else None
+            t = text(p).strip()
+            if level and t: return level, t
+        return None
+    headings = [(i, heading(e)) for i,e in enumerate(body) if heading(e)]
+    target = norm(title(Path(name).stem))
+    matches = [(i,h) for i,h in headings if len(target)>12 and (norm(h[1]).startswith(target) or target.startswith(norm(h[1])))]
+    selection = None
+    if recortar and len(headings)>1 and matches:
+        # O título do arquivo pode estar truncado. Prefira a correspondência mais longa.
+        ranked = sorted(matches, key=lambda x:(min(len(norm(x[1][1])),len(target)),x[0]), reverse=True)
+        start, h = ranked[0]
+        end = next((i for i,k in headings if i>start and k[0]<=h[0]),len(body))
+        selection = {'inicio':start,'fim':end,'titulo':h[1], 'candidatos':len(matches)}
+        body = body[start:end]
+    elif recortar and len(headings)>1 and re.match(r'^\d+\s*[-–.]',Path(name).stem):
+        warnings['documento com vários títulos sem correspondência ao nome'] += 1
+    refs = []
+    def run(r, base):
+        rp = props(r.find(W+'rPr'))
+        rp = {**base, **style_props(val(rp.get('rStyle')),'rPr'), **rp}
+        chunks=[]
+        for n in r:
+            if n.tag == W+'t': chunks.append(html.escape(n.text or ''))
+            elif n.tag in (W+'br',W+'cr'): chunks.append('<br>')
+            elif n.tag == W+'tab': chunks.append('&#9;')
+            elif n.tag in (W+'footnoteReference',W+'endnoteReference'):
+                ref=(n.tag[len(W):].replace('Reference',''),n.get(W+'id'))
+                if ref not in refs: refs.append(ref)
+                chunks.append('<sup>['+str(refs.index(ref)+1)+']</sup>')
+            elif n.tag in (W+'drawing',W+'pict',W+'object'):
+                warnings['imagem ou objeto não suportado']+=1
+        out=''.join(chunks)
+        if not out: return ''
+        st={}
+        font=rp.get('rFonts')
+        if font is not None:
+            f=font.get(W+'ascii') or font.get(W+'hAnsi')
+            if f: st['font-family']=f
+        size=val(rp.get('sz'))
+        if size and size.isdigit(): st['font-size']=str(int(size)/2)+'pt'
+        color=val(rp.get('color'))
+        if re.fullmatch('[a-fA-F0-9]{6}',color): st['color']='#'+color
+        bg=val(rp.get('highlight'))
+        if bg and bg!='none': st['background-color']=bg
+        shd=rp.get('shd')
+        if shd is not None and re.fullmatch('[a-fA-F0-9]{6}',shd.get(W+'fill','')): st['background-color']='#'+shd.get(W+'fill')
+        if st: out=wrap('span',out,st)
+        for key,tag in [('b','b'),('i','i'),('u','u'),('strike','s'),('dstrike','s')]:
+            if key in rp and val(rp[key],'1') not in ('0','false','off','none'): out=wrap(tag,out)
+        if val(rp.get('vertAlign'))=='superscript':out=wrap('sup',out)
+        if val(rp.get('vertAlign'))=='subscript':warnings['subscrito não suportado']+=1
+        return out
+    def inline(e, base):
+        out=[]
+        for n in e:
+            if n.tag==W+'r':out.append(run(n,base))
+            elif n.tag==W+'hyperlink':
+                content=inline(n,base);url=rels.get(n.get(R+'id'),'')
+                # Um link aplicado só a uma imagem mantém ao menos o endereço da fonte.
+                out.append('<a href="'+html.escape(url,quote=True)+'">'+(content or html.escape(url))+'</a>' if re.match(r'^https?://',url,re.I) else content)
+            elif n.tag in (W+'ins',W+'sdt',W+'sdtContent',W+'smartTag',W+'fldSimple'):out.append(inline(n,base))
+            elif n.tag in (W+'del', W+'moveFrom'):warnings['texto excluído por revisão omitido']+=1
+        return ''.join(out)
+    def border(e):
+        if e is not None and val(e) not in ('','none','nil'):
+            c=e.get(W+'color','000000');return '1px solid #'+(c if re.fullmatch('[a-fA-F0-9]{6}',c) else '000000')
+        return None
+    def para(p):
+        pp=props(p.find(W+'pPr'));sid=val(pp.get('pStyle'))
+        pp={**style_props(sid,'pPr'),**pp}; st={}
+        align=val(pp.get('jc')); align={'both':'justify','distribute':'justify'}.get(align,align)
+        if align in ('left','right','center','justify'):st['text-align']=align
+        ind=pp.get('ind')
+        if ind is not None:
+            left=float(ind.get(W+'left','0'))
+            if left>0:st['margin-left']=str(left/20)+'pt'
+            if ind.get(W+'firstLine') not in (None,'0'):warnings['recuo de primeira linha convertido em tabulação']+=1
+        b=pp.get('pBdr')
+        if b is not None:
+            for side in ('top','right','bottom','left'):
+                v=border(b.find(W+side))
+                if v:st['border-'+side]=v
+        shd=pp.get('shd')
+        if shd is not None and re.fullmatch('[a-fA-F0-9]{6}',shd.get(W+'fill','')):st['background-color']='#'+shd.get(W+'fill')
+        base={**defaults,**style_props(sid,'rPr')}
+        content=inline(p,base)
+        if ind is not None and float(ind.get(W+'firstLine','0'))>0 and content:content='&#9;'+content
+        content=content or '&nbsp;'
+        num=pp.get('numPr')
+        if num is not None and heading_level(p)!=2 and val(num.find(W+'numId')) not in ('','0'):
+            nid=val(num.find(W+'numId'));level=val(num.find(W+'ilvl'),'0')
+            return ('ul' if abstracts.get((nums.get(nid),level))=='bullet' else 'ol',wrap('li',content))
+        return (None,wrap('h2' if heading_level(p)==2 else 'p',content,st))
+    def blocks(elements, in_table=False):
+        output=[];listtag=None
+        for e in elements:
+            if e.tag==W+'p':
+                tag,content=para(e)
+                if tag!=listtag:
+                    if listtag:output.append('</'+listtag+'>')
+                    if tag:output.append('<'+tag+'>')
+                    listtag=tag
+                output.append(content)
+            else:
+                if listtag:output.append('</'+listtag+'>');listtag=None
+                if e.tag==W+'tbl':
+                    rows=e.findall(W+'tr')
+                    if in_table or len(rows)>30 or any(len(r.findall(W+'tc'))>10 for r in rows):
+                        warnings['tabela grande ou aninhada convertida em parágrafos']+=1
+                        output.append(blocks(list(e.iter(W+'p')),True));continue
+                    bs=e.find(W+'tblPr/'+W+'tblBorders');bd=next((border(v) for v in list(bs) if border(v)),None) if bs is not None else None
+                    rr=[]
+                    for row in rows:
+                        cells=[]
+                        for cell in row.findall(W+'tc'):
+                            cb=cell.find(W+'tcPr/'+W+'tcBorders');cbd=next((border(v) for v in list(cb) if border(v)),bd) if cb is not None else bd
+                            if cell.find(W+'tcPr/'+W+'gridSpan') is not None or cell.find(W+'tcPr/'+W+'vMerge') is not None:warnings['célula mesclada convertida em célula simples']+=1
+                            cells.append(wrap('td',blocks(list(cell),True),{'border':cbd} if cbd else None))
+                        rr.append(wrap('tr',''.join(cells)))
+                    output.append(wrap('table',''.join(rr)))
+                elif e.tag==W+'sdt':
+                    if e.find('.//'+W+'docPartGallery') is None:output.append(blocks(list(e.find(W+'sdtContent') or []),in_table))
+                    else:warnings['sumário automático omitido']+=1
+        if listtag:output.append('</'+listtag+'>')
+        return ''.join(output)
+    out=blocks(body)
+    notes={}
+    for kind in ('footnote','endnote'):
+        filename='word/'+kind+'s.xml'
+        if filename in z.namelist():
+            notes.update({(kind,e.get(W+'id')):e for e in ET.fromstring(z.read(filename))})
+    for i,ref in enumerate(refs):
+        if ref in notes:out+=wrap('p','<sup>['+str(i+1)+']</sup>')+blocks(list(notes[ref]))
+        else: warnings['nota referenciada ausente']+=1
+    return {'origem':name,'html':out,'textoFonte':'\n'.join(text(e) for e in body), 'recorte':selection,'titulos':len(headings),'avisos':dict(warnings)}
+
+def main():
+    items=[]
+    with zipfile.ZipFile(sys.argv[1]) as z:
+        entries=sorted(n for n in z.namelist() if n.lower().endswith('.docx'))
+        for i,name in enumerate(entries):
+            try:items.append(extract(z.read(name),name))
+            except Exception as e:raise RuntimeError(name+': '+str(e)) from e
+            if (i+1)%100==0:print(f'{i+1}/{len(entries)} documentos extraídos',flush=True)
+    Path(sys.argv[2]).write_text(json.dumps(items,ensure_ascii=False),encoding='utf-8')
+    print(json.dumps({'total':len(items),'recortados':sum(bool(i['recorte']) for i in items),'revisar':[i['origem'] for i in items if 'documento com vários títulos sem correspondência ao nome' in i['avisos']]},ensure_ascii=False),flush=True)
+if __name__=='__main__':main()

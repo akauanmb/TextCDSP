@@ -11,3 +11,7 @@ snippets-oficiais/
 Text Blaze Export.json
 # Cópias que scripts/aplicar-links-textblaze.js faz antes de gravar (mesmos textos internos).
 snippets-oficiais-copia-*/
+
+# Cache gerado pelos testes e importadores Python.
+__pycache__/
+*.pyc

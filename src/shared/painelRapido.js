@@ -51,7 +51,7 @@
 
   // No resumo de uma linha só valem as marcas que não mudam a altura da linha: negrito, itálico, sublinhado, tachado,
   // cor e grifo. Fonte, tamanho e alinhamento ficam de fora; parágrafos, itens de lista e quebras viram um espaço.
-  const MARCAS_DO_RESUMO = Object.freeze(['b', 'i', 'u', 's']);
+  const MARCAS_DO_RESUMO = Object.freeze(['b', 'i', 'u', 's', 'sup']);
   const ESTILOS_DO_RESUMO = Object.freeze(['color', 'background-color']);
 
   /**
@@ -114,7 +114,7 @@
           if (algumTexto) espacoPendente = true;
           continue;
         }
-        if (tag === 'br' || tag === 'p' || tag === 'li' || tag === 'ol' || tag === 'ul') {
+        if (tag === 'br' || tag === 'p' || tag === 'h2' || tag === 'li' || tag === 'ol' || tag === 'ul') {
           if (algumTexto) espacoPendente = true;
           percorrer(no.filhos, destino);
           if (algumTexto) espacoPendente = true;

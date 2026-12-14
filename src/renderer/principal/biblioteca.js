@@ -9,7 +9,7 @@
   const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, chaveDeOrdem, caminhoDoSnippet, NOME_FAVORITOS, SEPARADOR, CHAVE_RAIZ } = window.CDSPArvore;
   const { podeInserir, MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { criarEditor } = window.CDSPEditor;
-  const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, PROPRIEDADES_PARAGRAFO, normalizarCor, normalizarAlinhamento, normalizarRecuo, normalizarFonte, normalizarTamanho, normalizarEndereco, normalizarBorda } = window.CDSPFormatacao;
+  const { TAGS_PERMITIDAS, PROPRIEDADES_PERMITIDAS, PROPRIEDADES_PARAGRAFO, normalizarCor, normalizarAlinhamento, normalizarRecuo, normalizarFonte, normalizarTamanho, normalizarEndereco, normalizarBorda, normalizarLadoDaBorda, LADOS_DA_BORDA } = window.CDSPFormatacao;
 
   const ROTULO_TIPO = {
     texto: 'Texto',
@@ -32,6 +32,8 @@
   function valorDeEstilo(propriedade, valor) {
     if (propriedade === 'text-align') return normalizarAlinhamento(valor);
     if (propriedade === 'margin-left') return normalizarRecuo(valor);
+    // ESPANSO-NOTAS P23: cada lado da borda do parágrafo, sempre 1px solid #rrggbb.
+    if (LADOS_DA_BORDA.includes(propriedade)) return normalizarLadoDaBorda(valor);
     if (propriedade === 'color' || propriedade === 'background-color') return normalizarCor(valor);
     if (propriedade === 'font-family') return normalizarFonte(valor);
     if (propriedade === 'font-size') {
@@ -62,8 +64,8 @@
           const borda = normalizarBorda({ border: no.estilo.border });
           if (borda) e.style.setProperty('border', borda);
         }
-        if ((no.tag === 'span' || no.tag === 'p') && no.estilo && typeof no.estilo === 'object') {
-          for (const propriedade of no.tag === 'p' ? PROPRIEDADES_PARAGRAFO : PROPRIEDADES_PERMITIDAS) {
+        if ((no.tag === 'span' || no.tag === 'p' || no.tag === 'h2') && no.estilo && typeof no.estilo === 'object') {
+          for (const propriedade of no.tag === 'p' || no.tag === 'h2' ? PROPRIEDADES_PARAGRAFO : PROPRIEDADES_PERMITIDAS) {
             const valor = typeof no.estilo[propriedade] === 'string' ? valorDeEstilo(propriedade, no.estilo[propriedade]) : null;
             if (valor) e.style.setProperty(propriedade, valor);
           }

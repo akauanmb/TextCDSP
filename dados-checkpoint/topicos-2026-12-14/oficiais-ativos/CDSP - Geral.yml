@@ -1,0 +1,10 @@
+# Pasta do Text Blaze: CDSP - Geral
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "-for"
+    label: "Formatação padrão"
+    replace: "https://docs.google.com/document/d/1YpOO8Ewz0qw9LApTDTJ2H8w5P1smjgEB/edit?usp=sharing&ouid=117572653875190250331&rtpof=true&sd=true"
+  - trigger: "\\rojv"
+    label: "Folha de Rosto JV"
+    html: "<p style=\"text-align:justify\"><b><span style=\"font-family:'Times New Roman'\">EXCELENTÍSSIMO(A) SENHOR(A) DOUTOR(A) JUIZ(A) DE DIREITO DO(A) @orgao_julgadores@ – MT.</span></b></p><p>&nbsp;</p><p>&nbsp;</p><p style=\"text-align:justify\"><span style=\"font-family:'Times New Roman'\">Numeração: @num_processo_judicial@</span></p><p style=\"text-align:justify\"><span style=\"font-family:'Times New Roman'\">Parte autora: @polo_ativo@</span></p><p style=\"text-align:justify\"><span style=\"font-family:'Times New Roman'\">Parte ré: ESTADO DE MATO GROSSO</span></p><p style=\"text-align:justify\"><span style=\"font-family:'Times New Roman'\">Assunto: @assunto_tj@</span></p><p>&nbsp;</p><p>&nbsp;</p><p style=\"text-align:justify\"><b><span style=\"font-family:'Times New Roman'\">&#9;O ESTADO DE MATO GROSSO</span></b><span style=\"font-family:'Times New Roman'\">, pessoa jurídica de direito público interno, neste ato representado pela Procuradoria-Geral do Estado, situada à Avenida da República do Líbano, nº 2258, Bairro Jardim Monte Líbano, Cuiabá-MT, CEP : 78.043-263, cadastrado no CNPJ/MT 03.507.415/003-06, por meio do Procurador do Estado subscritor, vem, respeitosamente à presença de Vossa Excelência, apresentar</span></p><p style=\"text-align:center\"><b><span style=\"font-family:'Times New Roman'\">CONTESTAÇÃO</span></b></p><p style=\"text-align:justify\"><span style=\"font-family:'Times New Roman'\">à ação e parte acima citadas, com fulcro no artigo 300 e ss. do Código de Processo Civil, pelas razões de fato e de direito que passa a expor:</span></p>"

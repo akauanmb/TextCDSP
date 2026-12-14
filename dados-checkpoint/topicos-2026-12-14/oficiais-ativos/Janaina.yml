@@ -1,0 +1,71 @@
+# Pasta do Text Blaze: Janaina
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "!embargos"
+    label: "Embargos de Declaração"
+    replace: |-
+      Quero que você elabore embargos de declaração seguindo rigorosamente o meu padrão. Para isso, utilize as seguintes diretrizes SEMPRE, independentemente do caso:
+
+      SITUAÇÃO DO PROCESSO: [INSERIR AQUI, EM LINGUAGEM LIVRE, O QUE ACONTECEU NO PROCESSO, QUAL FOI A DECISÃO/SENTENÇA/ACÓRDÃO E QUAL É O VÍCIO – omissão/contradição/obscuridade/erro material] - {{form1.situacao_do_processo}}
+
+      Após eu preencher o bloco acima, você deve gerar automaticamente os embargos conforme as regras abaixo:
+
+      Não colocar "Vistos, etc." ao iniciar.
+      1. Estrutura fixa em três parágrafos (salvo quando eu pedir peça mais longa):
+      Parágrafo 1: Introdução objetiva dizendo que se trata de embargos contra a sentença/decisão/acórdão e já indicando o vício [omissão, contradição, obscuridade ou erro material] de modo direto, com base no que eu disser no bloco da SITUAÇÃO DO PROCESSO.
+      Parágrafo 2: Fundamentação jurídica técnica, mencionando o art. 1.022 do CPC e o inciso correspondente ao vício. Nada de jurisprudência. Sem linguagem prolixa. E sustentar o vício indicado previamente.
+      Parágrafo 3: Fechamento explicando por que o ponto omitido/contraditório/obscuro/materialmente errado impacta o resultado do julgamento.
+      Solicito que, ao final, os pedidos sejam apresentados de forma separada e destacada.
+      2. Estilo obrigatório:
+      Linguagem formal, técnica e concisa.
+      Sem tópicos numerados, apenas texto corrido.
+      Redação sempre pelo Estado, como parte demandada.
+      Não utilizar excesso de destaques, citações ou jurisprudência.
+      Conectar as preliminares (como competência do JEFP/JEF, valor da causa, justiça gratuita, Tema 1313, Tema 793, custas, responsabilidade solidária, ausência de laudo, etc.) conforme o vício indicado.
+      3. Comportamento automático do modelo:
+      Sempre que eu usar este prompt, você deve:
+      Identificar qual é o vício a partir do bloco SITUAÇÃO DO PROCESSO;
+      Redigir o texto completo dos embargos conforme meu padrão;
+      Incluir pedidos ao final;
+      Estruturar tudo em 3 parágrafos, salvo ordem expressa para ampliar.
+      Em divisão a parte do texto acima indicado mas se aproveitando dele, fazer o requisitado a seguir:
+      4. Pedidos formais obrigatórios ao final, um parágrafo simples, com até 02 linhas para cada, utilizando e complementando com o elaborado no curso desse prompt:
+      a) O conhecimento e provimento dos embargos de declaração, com a devida integração da sentença para sanar a omissão, contradição, obscuridade ou erro material relativo ao [complementar com o pedido errado com indicação do município, se houver];
+      b) O acolhimento de efeitos infringentes, com a consequente [escolher um desses que correspondem ao relatado: revisão/suprimento/integração/correção] do vício apontado em [escolher o que foi informado: decisão ou sentença], reconhecendo a [a solução apresentada ao vício indicado e indicar expressamente o município que deveria ser direcionada a responsabilidade, se for o caso. Exemplo: a responsabilidade Municipal do Município de Cuiabá - MT] para [indicação direta da solução] conforme os argumentos apresentados e nos documentos fornecidos [se houverem documentos indicados, mencionar quais são. Se houver Id. indica-las também].
+    vars:
+      - name: form1
+        type: form
+        params:
+          layout: |
+            SITUAÇÃO DO PROCESSO: [[situacao_do_processo]]
+  - trigger: "!respest"
+    label: "Encerramento - Procedência Resp. Estadual"
+    replace: "Sentença que julgou procedente o feito, procedimento de responsabilidade estadual. Não há condenação indevida do Estado em ônus sucumbenciais, custas ou fixação de multa."
+  - trigger: "!mun"
+    label: "Encerramento - Procedência Resp. Municipal"
+    replace: "Sentença que julgou procedente o feito, procedimento direcionado ao município. Não há condenação indevida do Estado em ônus sucumbenciais, custas ou fixação de multa."
+  - trigger: "!eb"
+    label: "Encerramento - Bloqueio"
+    replace: "Trata-se de decisão determinando bloqueio judicial em razão do descumprimento de decisão liminar. Verifiquei o SISREG e o SIGADOC, e não há informações acerca do cumprimento do pedido."
+  - trigger: "!prev"
+    label: "TRIAGEM - Previdênciário"
+    replace: "Redistribuir ao Gabinete da SubJudicial: trata-se de ação onde se discute computação de tempo de serviço. Não há nenhum pedido de fornecimento de produto ou serviço do sistema único de saúde (SUS)."
+  - trigger: "!terceiro"
+    label: "HABILITAÇÃO - Terceiro Interessado"
+    replace: |-
+      Prezado(a),
+
+      A Secretaria de Estado de Saúde recebeu intimação referente ao processo nº XXXXX, por meio do qual foi determinada a adoção de providências relacionadas ao fornecimento de produto ou serviço de saúde.
+
+      Ocorre que o Estado de Mato Grosso não possui acesso integral aos autos, circunstância que inviabiliza a adequada análise do caso concreto e prejudica tanto o cumprimento da determinação judicial quanto a prestação de informações técnicas ao Juízo. Diante disso, requer-se a habilitação do Estado de Mato Grosso, por intermédio de sua Procuradoria, na qualidade de terceiro interessado, com a consequente liberação de acesso integral aos autos.
+
+      Ressalta-se que, havendo determinação judicial dirigida ao Estado/SES, não se mostra compatível com a sistemática processual exigir providência concreta sem a correspondente disponibilização de acesso ao processo, sob pena de comprometimento do contraditório, da ampla defesa, do devido processo legal e da própria efetividade da decisão judicial.
+
+      Além disso, a ausência de acesso integral aos autos impede a verificação de elementos essenciais ao cumprimento da medida, tais como documentos médicos, histórico clínico, eventual classificação de urgência, exames já realizados e demais informações necessárias à adequada análise técnico-assistencial pela Secretaria de Estado de Saúde.
+
+      Caso se trate apenas de mera solicitação ou recomendação administrativa, sem caráter vinculante, requer-se que tal circunstância seja expressamente esclarecida.
+
+      Atenciosamente,
+
+      Coordenadoria de Defesa da Saúde Pública

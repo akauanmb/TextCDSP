@@ -387,9 +387,13 @@ test('a biblioteca embutida de verdade (snippets-oficiais do projeto) é válida
   const r = await a.aplicador.aplicar();
   assert.equal(r.status, 'atualizado', JSON.stringify(r.erros));
   assert.deepEqual(r.erros, []);
-  // 07/12/2026: 1 para 1 com o Text Blaze Export.json, menos a pasta "Desativar" (310 - 10 = 300 snippets em 27 pastas).
-  assert.equal(r.totalSnippets, 300);
-  assert.equal(arquivosDe(a.caminhos.oficial).length, 27);
+  // A biblioteca local cresce com novas importações. Confira o conjunto inteiro, sem fixar a contagem antiga.
+  const fontes = await lerFonte(real);
+  const total = fontes.reduce((soma, arquivo) => soma + require('yaml').parse(arquivo.conteudo).matches.length, 0);
+  assert.ok(total > 0);
+  assert.equal(r.totalSnippets, total);
+  assert.deepEqual(arquivosDe(a.caminhos.oficial), fontes.map((arquivo) => arquivo.nome).sort());
+  assert.deepEqual(await lerFonte(a.caminhos.ultimaValida), fontes);
 });
 
 // ---------------------------------------------------------------------------

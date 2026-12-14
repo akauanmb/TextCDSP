@@ -24,6 +24,14 @@
     ['Amarelo', '#ffff00'], ['Verde-claro', '#92d050'], ['Azul-claro', '#00ffff'],
     ['Rosa', '#ff99cc'], ['Laranja', '#ffc000'], ['Cinza', '#d9d9d9'],
   ]);
+  // Fundo do parágrafo (ESPANSO-NOTAS P23): cores claras, para o texto continuar legível sobre a faixa.
+  const CORES_DE_FUNDO = Object.freeze([
+    ['Cinza-claro', '#f2f2f2'], ['Cinza', '#d9d9d9'], ['Amarelo-claro', '#fff2cc'], ['Azul-claro', '#deeaf6'],
+    ['Verde-claro', '#e2efd9'], ['Laranja-claro', '#fbe4d5'],
+  ]);
+  const FORMAS_DE_BORDA = Object.freeze([
+    ['linhas', 'Linhas acima e abaixo'], ['caixa', 'Caixa (os quatro lados)'], ['nenhuma', 'Sem borda'],
+  ]);
 
   // Um caractere que não existe em texto nenhum, posto no fim do trecho copiado para contar a posição do cursor.
   const SENTINELA = '\u0001';
@@ -69,9 +77,19 @@
         nos.push({ tipo: 'elemento', tag: filho.tagName.toLowerCase(), atributos: {}, estilo: borda ? { border: `1px solid ${borda}` } : {}, filhos: arvoreDoDom(filho) });
       } else if (filho.nodeType === 1) {
         const estilo = {};
+        // P23: as bordas do parágrafo vêm de data-bordas ("cima:#000000 baixo:#000000"), como a da célula.
+        const bordas = ['P', 'H2'].includes(filho.tagName) ? filho.getAttribute('data-bordas') : null;
+        if (bordas) {
+          for (const parte of bordas.split(/\s+/)) {
+            const [lado, cor] = parte.split(':');
+            const par = M.LADOS.find(([nome]) => nome === lado);
+            if (par && cor) estilo[par[1]] = `1px solid ${cor}`;
+          }
+        }
         for (let k = 0; k < filho.style.length; k += 1) {
           const nome = filho.style[k];
           const valor = filho.style.getPropertyValue(nome);
+          if (/^border/.test(nome)) continue; // as bordas já vieram de data-bordas
           // O navegador devolve a fonte entre aspas duplas ("Times New Roman"): fica só o nome da lista.
           if (nome === 'font-family') {
             const fonte = F.normalizarFonte(valor);
@@ -153,9 +171,46 @@
       limpar.addEventListener('mousedown', (e) => e.preventDefault());
       caixa.append(limpar);
       const grupo = el('div', { classe: 'editor-grupo' }, botao, caixa);
-      const paleta = { grupo, botao, caixa, indicador };
+      const paleta = { chave, grupo, botao, caixa, indicador };
       paletas.push(paleta);
       return grupo;
+    }
+    const paletaDe = (chave) => paletas.find((p) => p.chave === chave);
+
+    // P23: as bordas do parágrafo. A caixa tem a cor da linha (a escolhida fica marcada) e as formas; escolher a cor
+    // num parágrafo que já tem borda troca a cor dela; escolher a forma aplica a forma com a cor marcada.
+    let corDaBorda = '#000000';
+    const amostrasDaBorda = [];
+    const botoesDeForma = {};
+    function criarBordas() {
+      const indicador = el('span', { classe: 'editor-indicador editor-indicador-borda automatico', 'aria-hidden': 'true' });
+      const botao = criarBotao('bordas', ['Bordas', indicador], 'Bordas do parágrafo', 'editor-botao-paleta', () => alternarPaleta(paleta));
+      botao.setAttribute('aria-haspopup', 'true');
+      botao.setAttribute('aria-expanded', 'false');
+      const caixa = el('div', { classe: 'editor-paleta editor-paleta-bordas', role: 'group', 'aria-label': 'Bordas do parágrafo', hidden: true },
+        el('span', { classe: 'editor-paleta-rotulo', texto: 'Cor da linha' }));
+      for (const [nome, valor] of CORES_DO_TEXTO) {
+        const amostra = el('button', { type: 'button', classe: 'editor-amostra', title: nome, 'aria-label': `Linha ${nome.toLowerCase()}`, 'aria-pressed': valor === corDaBorda ? 'true' : 'false', aoClicar: () => escolherCorDaBorda(valor) });
+        amostra.style.setProperty('background-color', valor);
+        amostra.addEventListener('mousedown', (e) => e.preventDefault());
+        amostra.dataset.cor = valor;
+        amostrasDaBorda.push(amostra);
+        caixa.append(amostra);
+      }
+      for (const [forma, rotulo] of FORMAS_DE_BORDA) {
+        const b = el('button', { type: 'button', classe: 'editor-limpar-cor editor-forma-borda', 'aria-pressed': 'false', aoClicar: () => { fecharPaletas(); aplicarBordas(forma); } }, rotulo);
+        b.addEventListener('mousedown', (e) => e.preventDefault());
+        botoesDeForma[forma] = b;
+        caixa.append(b);
+      }
+      const grupo = el('div', { classe: 'editor-grupo' }, botao, caixa);
+      const paleta = { chave: 'bordas', grupo, botao, caixa, indicador };
+      paletas.push(paleta);
+      return grupo;
+    }
+    function marcarCorDaBorda(cor) {
+      corDaBorda = cor;
+      for (const a of amostrasDaBorda) a.setAttribute('aria-pressed', a.dataset.cor === cor ? 'true' : 'false');
     }
     function fecharPaletas() {
       for (const p of paletas) {
@@ -180,11 +235,18 @@
     }
 
     const barra = el('div', { classe: 'editor-barra', role: 'toolbar', 'aria-label': 'Formatação do texto' },
+      criarSelecao('estiloParagrafo', 'Estilo do parágrafo', 'Texto normal', ['Título 2'], (valor) => {
+        const { ini, fim } = comecarOperacao();
+        aplicar(M.mudarTitulo(modelo, ini, fim, valor === 'Título 2' ? 2 : 0), ini, fim);
+      }),
       criarBotao('b', 'N', 'Negrito (Ctrl+B)', 'editor-negrito', () => alternar('b')),
       criarBotao('i', 'I', 'Itálico (Ctrl+I)', 'editor-italico', () => alternar('i')),
       criarBotao('u', 'S', 'Sublinhado (Ctrl+U)', 'editor-sublinhado', () => alternar('u')),
+      criarBotao('sup', 'x²', 'Sobrescrito (Ctrl+.)', 'editor-sobrescrito', () => alternar('sup')),
       criarPaleta('cor', 'A', 'Cor do texto', CORES_DO_TEXTO, 'Automática', (valor) => mudarFormato({ cor: valor })),
       criarPaleta('fundo', 'Grifo', 'Grifo (cor de fundo do texto)', CORES_DE_GRIFO, 'Sem grifo', (valor) => mudarFormato({ fundo: valor })),
+      criarPaleta('fundoParagrafo', 'Fundo', 'Fundo do parágrafo (faixa da largura toda)', CORES_DE_FUNDO, 'Sem fundo', (valor) => mudarFundoDoParagrafo(valor)),
+      criarBordas(),
       criarSelecao('fonte', 'Fonte', 'Fonte', F.FONTES, (valor) => mudarFormato({ fonte: valor || null })),
       criarSelecao('tamanho', 'Tamanho da letra (pt)', 'Tamanho', F.TAMANHOS_PT, (valor) => mudarFormato({ tamanho: valor ? Number(valor) : null })),
       criarBotao('ol', '1.', 'Lista numerada', '', () => lista('ol')),
@@ -264,7 +326,7 @@
 
     // Depois de uma edição do navegador, a área só tem blocos (p, ul, ol) de primeiro nível?
     function estruturaIntegra() {
-      return Array.from(area.childNodes).every((n) => n.nodeType === 1 && ['P', 'UL', 'OL', 'TABLE'].includes(n.tagName)) && area.childNodes.length > 0;
+      return Array.from(area.childNodes).every((n) => n.nodeType === 1 && ['P', 'H2', 'UL', 'OL', 'TABLE'].includes(n.tagName)) && area.childNodes.length > 0;
     }
 
     // ---- posições (ver editorModelo.js): do ponto do DOM para o número, e de volta ----
@@ -325,6 +387,10 @@
             if (restante <= filho.data.length) return { no: filho, d: restante };
             restante -= filho.data.length;
           } else if (filho.nodeType === 1 && filho.tagName !== 'UL' && filho.tagName !== 'OL') {
+            if (pai === bloco && ['TD', 'TH'].includes(bloco.tagName) && k > 0 && ['P', 'H2'].includes(filho.tagName)) {
+              if (restante === 0) return { no: pai, d: k };
+              restante -= 1;
+            }
             if (filho.tagName === 'BR') {
               if (restante === 0 || filho.hasAttribute('data-ph')) return { no: pai, d: k };
               restante -= 1;
@@ -457,6 +523,26 @@
     function recuar(passo) {
       const { ini, fim } = comecarOperacao();
       aplicar(M.mudarRecuo(modelo, ini, fim, passo), ini, fim);
+    }
+
+    // P23: fundo e bordas valem para o parágrafo inteiro (todos os que a seleção toca), mesmo com o cursor parado.
+    function mudarFundoDoParagrafo(cor) {
+      const { ini, fim } = comecarOperacao();
+      aplicar(M.mudarFundo(modelo, ini, fim, cor), ini, fim);
+    }
+
+    function aplicarBordas(forma) {
+      const { ini, fim } = comecarOperacao();
+      aplicar(M.mudarBordas(modelo, ini, fim, forma, corDaBorda), ini, fim);
+    }
+
+    function escolherCorDaBorda(cor) {
+      marcarCorDaBorda(cor);
+      const { forma } = M.paragrafoNaPosicao(modelo, selecaoSalva.ini);
+      if (forma === 'linhas' || forma === 'caixa') {
+        fecharPaletas();
+        aplicarBordas(forma);
+      }
     }
 
     function limparFormatacao() {
@@ -637,11 +723,11 @@
       const sel = selecaoSalva;
       let f;
       if (pendente && pendente.pos === sel.ini && sel.fim === sel.ini) {
-        f = { b: !!pendente.formato.b, i: !!pendente.formato.i, u: !!pendente.formato.u, cor: pendente.formato.cor || '', fundo: pendente.formato.fundo || '', fonte: pendente.formato.fonte || '', tamanho: pendente.formato.tamanho || '' };
+        f = { b: !!pendente.formato.b, i: !!pendente.formato.i, u: !!pendente.formato.u, sup: !!pendente.formato.sup, cor: pendente.formato.cor || '', fundo: pendente.formato.fundo || '', fonte: pendente.formato.fonte || '', tamanho: pendente.formato.tamanho || '' };
       } else {
         f = M.resumirFormato(modelo, sel.ini, sel.fim);
       }
-      for (const chave of ['b', 'i', 'u']) botoes[chave].setAttribute('aria-pressed', f[chave] ? 'true' : 'false');
+      for (const chave of ['b', 'i', 'u', 'sup']) botoes[chave].setAttribute('aria-pressed', f[chave] ? 'true' : 'false');
       // Marco 24: o botão Link fica marcado com o cursor (ou a seleção inteira) num link.
       const noLink = sel.fim === sel.ini ? Boolean(M.intervaloDoLink(modelo, sel.ini)) : Boolean(f.link);
       botoes.link.setAttribute('aria-pressed', noLink ? 'true' : 'false');
@@ -653,7 +739,12 @@
       if (modelo[i] && modelo[i].tipo === 'li') botoes[modelo[i].lista === 'ol' ? 'ol' : 'ul'].setAttribute('aria-pressed', 'true');
       botoes.fonte.value = f.fonte ? String(f.fonte) : '';
       botoes.tamanho.value = f.tamanho ? String(f.tamanho) : '';
-      for (const [paleta, valor] of [[paletas[0], f.cor], [paletas[1], f.fundo]]) {
+      botoes.estiloParagrafo.value = M.tituloNaPosicao(modelo, sel.ini) === 2 ? 'Título 2' : '';
+      // P23: o fundo e as bordas do parágrafo do cursor.
+      const paragrafo = M.paragrafoNaPosicao(modelo, sel.ini);
+      if (paragrafo.corDaBorda) marcarCorDaBorda(paragrafo.corDaBorda);
+      for (const [forma, b] of Object.entries(botoesDeForma)) b.setAttribute('aria-pressed', paragrafo.forma === forma ? 'true' : 'false');
+      for (const [paleta, valor] of [[paletaDe('cor'), f.cor], [paletaDe('fundo'), f.fundo], [paletaDe('fundoParagrafo'), paragrafo.fundo], [paletaDe('bordas'), paragrafo.corDaBorda]]) {
         if (valor) paleta.indicador.style.setProperty('background-color', valor);
         else paleta.indicador.style.removeProperty('background-color');
         paleta.indicador.classList.toggle('automatico', !valor);
@@ -745,6 +836,9 @@
       } else if (tipo === 'formatStrikeThrough') {
         e.preventDefault();
         alternar('s');
+      } else if (tipo === 'formatSuperscript') {
+        e.preventDefault();
+        alternar('sup');
       } else if (/^format|^insertOrderedList$|^insertUnorderedList$|^insertFromDrop$|^deleteByDrag$|^insertFromYank$|^insertFromPaste$|^insertTranspose$|^insertLink$/.test(tipo)) {
         e.preventDefault(); // nada de formatação do navegador, nem de arrastar texto: só o que o editor sabe fazer
       } else if (tipo === 'insertText' && pendente && typeof e.data === 'string' && e.data !== '') {
@@ -829,6 +923,10 @@
       } else if (comando === 'k') {
         e.preventDefault();
         abrirLink();
+      } else if (comando === '.') {
+        // Sobrescrito: Ctrl+. (como no Google Docs).
+        e.preventDefault();
+        alternar('sup');
       } else if (comando === ']' || comando === '[' || comando === 'm') {
         // Recuo do parágrafo: Ctrl+] e Ctrl+[ (como no Google Docs); Ctrl+M e Ctrl+Shift+M (como no Word).
         e.preventDefault();

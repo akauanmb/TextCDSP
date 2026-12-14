@@ -655,3 +655,81 @@ Depois de iniciar, abra o Google Docs e teste os seis atalhos do `docs\TESTE-MAN
 **No projeto:** `margin-left` entra na lista do `<p>` (`src/shared/formatacao.js`), sempre gravado em múltiplos de 36 pt, de 36 a 288 pt (`normalizarRecuo`; na colagem, qualquer unidade vira o nível mais próximo). O editor tem os botões Aumentar e Diminuir recuo; num item de lista eles mudam o nível da sublista, que passa a ir até o terceiro.
 
 **NÃO VERIFICADO:** os oito níveis (`;mi`); o caminho do Inserir/Copiar; PJe, Word e Bloco de Notas.
+
+---
+
+## P23. Fundo do parágrafo e bordas do parágrafo no Google Docs
+
+**Pergunta:** num match `html:`, o Google Docs respeita o fundo do parágrafo inteiro (`background-color` no `<p>`) e as bordas do parágrafo (`border-top`, `border-bottom`, `border-left`, `border-right`, `border`)? Era a condição do plano de fundo de parágrafo e linhas de borda nos títulos (textos do site da CDSP: citações em fundo cinza, títulos entre duas linhas, quadros "INSERIR PRINT").
+
+**Resposta (VERIFICADO em 14/12/2026, Google Docs, pelas capturas do usuário, em duas rodadas): sim, os dois chegam. O fundo do `<p>` é uma faixa da largura do parágrafo (não um grifo atrás das letras) e as bordas do `<p>` são linhas da largura do parágrafo, de margem a margem.**
+
+**Como foi testado:** kit fora do git em `%TEMP%\textcdsp-kit-borda\` (cópia do motor do kit da P22, só com `teste-borda.yml`; `iniciar.cmd`, `parar.cmd` e `LEIA-ME.txt`), com o TextCDSP fechado (P4). O `match list -t` da cópia listou os 13 casos (P12; `;bh` e `;bi` entraram na segunda rodada). Cada caso tem um parágrafo comum antes e depois.
+
+| Caso | Forma | Resultado no Google Docs |
+|---|---|---|
+| `;fa` | `background-color:#f2f2f2` num parágrafo de várias linhas | Faixa cinza da largura toda, em todas as linhas |
+| `;fb` | três parágrafos seguidos com o mesmo fundo | **Um bloco cinza contínuo** (o espaço entre eles também fica cinza) |
+| `;fc` | fundo, `margin-left:72pt` e justificado | A faixa começa **no recuo**, não na margem; justificado mantido |
+| `;fd` | grifo cinza no `span` (o que já existia) | Não se distingue na captura (o `#f2f2f2` é muito claro); sem importância, era só comparação |
+| `;ba` | `border-top` e `border-bottom` `1px solid #000000` num título | Linha abaixo vista; a de cima não aparece na captura porque o título caiu no topo da página (ver `;bh`) |
+| `;bb` | os quatro lados | Caixa de margem a margem, texto centralizado |
+| `;bc` | dois parágrafos seguidos com a mesma caixa | **Uma caixa com uma linha entre os dois** (sem espaço entre elas) |
+| `;bd` | linhas com `padding:4pt` | Linhas um pouco mais afastadas do texto que sem o padding |
+| `;be` | fundo `#fff2cc` e caixa `#2e75b5` | Os dois chegam, com as cores certas |
+| `;bf` | `0.75pt`, `1px`, `2px` e a forma curta `border` | `0.75pt` e `1px` iguais; `2px` sem diferença clara; `border:1px solid` vira caixa com os quatro lados |
+| `;bg` | tabela 1×1 com borda (plano B, P18) | Caixa só do tamanho do texto (a do `;bb` ocupa a largura toda) |
+| `;bh` | o título do `;ba` longe do topo da página | **As duas linhas aparecem** |
+| `;bi` | caixa de três parágrafos sem linha no meio (topo e lados no primeiro, só os lados no do meio, base e lados no último) | **Não forma uma caixa:** as linhas dos lados se interrompem no espaço entre os parágrafos |
+
+Em todos os casos os parágrafos de referência ficaram normais; o espaço entre parágrafos é o de sempre (P20).
+
+**No projeto (14/12/2026):** fundo e bordas entraram na lista do `<p>` (`src/shared/formatacao.js`): `background-color` em `#rrggbb` (branco sai) e cada lado como `1px solid #rrggbb` (`normalizarLadoDaBorda`; na colagem, `border`, `background` e as formas do Word e do Docs viram isso). O editor tem os botões Fundo e Bordas (linhas acima e abaixo, caixa, sem borda). Parágrafos seguidos com o mesmo fundo já viram um bloco, e a linha em branco no meio é gravada com o fundo. Parágrafos seguidos com a mesma caixa ficam com uma linha entre eles (o grupo com borda do Word, uma caixa só sem linha no meio, não tem equivalente: `;bi`); para um quadro de vários parágrafos, use parágrafos com caixa (como no `;bc`) ou a tabela 1×1.
+
+**NÃO VERIFICADO:** o caminho do Inserir/Copiar; PJe, Word e Bloco de Notas.
+
+---
+
+## P24. Notas de rodapé e sobrescrito no Google Docs
+
+**Pergunta:** num match `html:`, o Google Docs cria uma nota de rodapé de verdade (o número no texto e o texto da nota no pé da página, renumerados pelo Docs) a partir de um html colado? Se não, ele mantém o número em sobrescrito? Era a condição para trazer as 42 notas de rodapé dos textos do site da CDSP.
+
+**Resposta (VERIFICADO em 14/12/2026, Google Docs, pelas capturas do usuário): não há nota de verdade. Nem o formato que o Word põe na área de transferência nem o html do próprio Docs viram nota: o texto da nota fica logo abaixo, como parágrafo comum. O sobrescrito chega pela tag `<sup>` (pequeno e no alto, como o do Docs); por `vertical-align:super` o texto sobe, mas fica do tamanho normal.**
+
+**Como foi testado:** kit fora do git em `%TEMP%\textcdsp-kit-nota\` (cópia do motor do kit da P23, só com `teste-nota.yml`; `iniciar.cmd`, `parar.cmd` e `LEIA-ME.txt`), com o TextCDSP fechado (P4). O `match list -t` da cópia listou os 5 casos (P12). O `;nd` foi digitado duas vezes nas capturas, sem diferença entre as duas.
+
+| Caso | Forma | Resultado no Google Docs |
+|---|---|---|
+| `;na` | nota no formato do Word (`mso-footnote-id`, `mso-element:footnote-list`, comentários `<![if !supportFootnotes]>`) | **Não é nota:** "[1]" solto no texto, sem sobrescrito; o `<hr>` vira linha horizontal e a nota fica abaixo, como parágrafo comum. Nenhum texto estranho dos comentários condicionais |
+| `;nb` | nota no formato do html do Docs (`<sup><a href="#ftnt1">[1]</a></sup>` e a lista no fim) | **Não é nota:** "[1]" em sobrescrito no texto; linha horizontal e a nota abaixo, como parágrafo comum |
+| `;nc` | `<sup>1</sup>` e `7<sup>o</sup>` | **Sobrescrito de verdade:** pequeno e no alto |
+| `;nd` | `<span style="vertical-align:super">` | Sobe, mas **fica do tamanho normal** (grande demais) |
+| `;ne` | número entre colchetes (forma de hoje) | Como esperado: "[1]" no texto, a nota como parágrafo comum e o "7º" normal |
+
+**No projeto (14/12/2026):** nota de rodapé de verdade não é possível pelo Espanso (o Docs não a cria a partir de colagem). O possível é o número em sobrescrito e o texto das notas no fim do tópico; quem usa o tópico pode transformar o trecho em nota à mão no Docs (Inserir > Nota de rodapé). A tag `sup` entrou na lista de `formatacao.js`; o `vertical-align:super` colado vira `sup` (o estilo não é gravado, porque no Docs ele não diminui o texto), e `baseline` e `sub` não são sobrescrito (`sub` continua fora da lista). O editor tem o botão x² (Ctrl+.).
+
+**NÃO VERIFICADO:** o caminho do Inserir/Copiar; PJe, Word e Bloco de Notas; `<sub>` (subscrito), que não foi testado.
+
+---
+
+## P25. Estilo Título 2 no Google Docs
+
+**Pergunta:** HTML com `<h2>` inserido pelo Espanso ou pela área de transferência do TextCDSP chega ao Google Docs como estilo **Título 2**, reconhecido pelo seletor de estilos e pela estrutura de tópicos?
+
+**Resposta (VERIFICADO em 14/12/2026): sim, nos três caminhos ensaiados, quando o HTML mantém a tag `<h2>`.** O seletor de estilos do Docs mostrou **Título 2** em cada um dos nove títulos (três casos por caminho). Os parágrafos comuns depois dos títulos continuaram como **Texto normal**.
+
+| Caso | Copiar e colar | Inserir | Atalho digitado |
+|---|---|---|---|
+| `<h2>` simples | Título 2 | Título 2 | Título 2 |
+| `<h2>` centralizado, com borda inferior e texto Times New Roman, 12 pt, azul e negrito | Título 2; fonte e tamanho mantidos | Título 2; fonte e tamanho mantidos | Título 2; fonte e tamanho mantidos |
+| `<h2>` numa célula de tabela 1×1 com borda, seguido de parágrafo comum na mesma célula | Título 2 | Título 2 | Título 2 |
+
+**Como foi testado:** documento exclusivo `TextCDSP — teste de Título 2 — 14-12-2026` no Google Docs (`https://docs.google.com/document/d/1VIglr7nQPWWuKhAq7RitfxGV1JSAR7D1qCz7ylMXmh8/edit`). A janela Electron temporária em `tmp/teste-titulo2/` chamou os módulos reais `src/main/areaTransferencia.js` (Copiar) e `src/main/inserir.js` (Inserir), recebendo HTML sintético preservado, sem passar pela limpeza/validação da Biblioteca. Para cada título, a conferência foi feita selecionando a entrada da estrutura de tópicos e lendo o seletor de estilos do Docs. O caso formatado permaneceu Times New Roman 12 pt; os casos sem fonte/tamanho explícitos usaram Arial 17 pt naquele documento de teste.
+
+**Atalho:** cópia isolada do Espanso 2.4.1 em `tmp/teste-titulo2/motor/`, com configuração mínima conforme P3 e o match `;htdois`, carregado por `match list -t`. O usuário fechou manualmente o TextCDSP antes de iniciar a cópia e digitou o atalho manualmente no documento. As teclas enviadas pela automação não dispararam a expansão; isso não foi tratado como falha do HTML. A expansão manual produziu os três títulos, conferidos pela interface. O motor isolado foi encerrado ao final.
+
+**Controle com o código atual:** a mesma amostra passou por `formatacao.limparHtml` antes da cópia. Os três parágrafos chegaram como **Texto normal** e não ganharam entradas na estrutura de tópicos. Em memória, as três tags `<h2>` viraram zero após a limpeza e após a conversão pelo modelo do editor; `conferirHtml` rejeitou `<h2>`. Portanto, o transporte para o Docs funciona, mas o suporte a títulos no importador, validador, limpeza e editor **ainda não foi implementado**. Este teste não comprova que os snippets oficiais atuais preservem Título 2.
+
+**Limites:** não verificados os demais níveis de título, colagem no meio de um parágrafo existente, estilos personalizados do documento de destino, Word e PJe. Evidências e resultados estruturados em `output/teste-titulo2/resultado.json`; o ensaio não alterou os snippets oficiais.
+
+**Implementação posterior ao ensaio (14/12/2026, 0.9.6 a publicar):** `<h2>` passou a integrar a lista permitida, com os mesmos estilos de parágrafo do `<p>`. O importador reconhece `Heading2` e estilos derivados dele. O modelo e o editor conservam o nível do título, inclusive nos parágrafos de uma célula; o seletor **Estilo do parágrafo** permite **Texto normal / Título 2**. Enter no fim do título volta a Texto normal; uma quebra `<br>` continua no mesmo título. Os demais níveis não foram habilitados. A atualização dos tópicos usa `scripts/atualizar-titulos-topicos.js`, que exige igualdade de texto, conserva os atalhos/rótulos/categorias e cria uma cópia dos arquivos antes de gravar. Ajustes locais de oficiais continuam tendo precedência no computador do usuário: um snippet com ajuste local pode continuar exibindo a redação/formatação ajustada até esse ajuste ser revisto.

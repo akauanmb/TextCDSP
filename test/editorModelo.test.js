@@ -65,7 +65,7 @@ test('o formato escolhido atravessa blocos e a quebra entre eles não é formata
 
 test('resumirFormato: valor igual em todo o texto, "" se ninguém tem, null se for misto', () => {
   const m = doHtml('<p><b>a</b><span style="color:#ff0000">b</span></p>');
-  assert.deepEqual(M.resumirFormato(m, 0, 1), { b: true, i: false, u: false, s: false, cor: '', fundo: '', fonte: '', tamanho: '', link: '' });
+  assert.deepEqual(M.resumirFormato(m, 0, 1), { b: true, i: false, u: false, s: false, sup: false, cor: '', fundo: '', fonte: '', tamanho: '', link: '' });
   assert.equal(M.resumirFormato(m, 0, 2).b, false);
   assert.equal(M.resumirFormato(m, 1, 2).cor, '#ff0000');
   assert.equal(M.resumirFormato(doHtml('<p><span style="color:#ff0000">a</span>b</p>'), 0, 2).cor, null);
@@ -550,4 +550,105 @@ test('mudarRecuo: célula de tabela não muda; Limpar e lista tiram o recuo do p
   // Enter num parágrafo com recuo: o parágrafo novo continua com o recuo.
   const r = M.quebrarBloco(M.mudarRecuo(M.textoParaModelo('ab'), 0, 0, 1), 1);
   assert.deepEqual(r.modelo.map((b) => b.recuo), [1, 1]);
+});
+
+// Fundo e bordas do parágrafo (ESPANSO-NOTAS P23).
+const CAIXA_AZUL = 'border-top:1px solid #2e75b5;border-right:1px solid #2e75b5;border-bottom:1px solid #2e75b5;border-left:1px solid #2e75b5';
+test('fundo e bordas: lidos do html, gravados de volta e contados como formatação', () => {
+  const m = M.htmlParaModelo('<p style="background-color:#f2f2f2;border-top:1px solid #000000;border-bottom:1px solid #000000">a</p><p>b</p>');
+  assert.equal(m[0].fundo, '#f2f2f2');
+  assert.deepEqual(m[0].bordas, { cima: '#000000', baixo: '#000000' });
+  assert.equal(m[1].fundo, undefined);
+  assert.equal(m[1].bordas, undefined);
+  assert.equal(html(m), '<p style="background-color:#f2f2f2;border-top:1px solid #000000;border-bottom:1px solid #000000">a</p><p>b</p>');
+  assert.equal(M.temFormatacao(M.htmlParaModelo('<p style="background-color:#f2f2f2">a</p>')), true);
+  assert.equal(M.temFormatacao(M.htmlParaModelo('<p style="border-left:1px solid #000000">a</p>')), true);
+  // Colado do Word: fundo e linha de cima.
+  const word = M.htmlParaModelo('<p class=MsoNormal style=\'background:#F2F2F2;border-top:solid windowtext 1.0pt\'>a</p>');
+  assert.equal(word[0].fundo, '#f2f2f2');
+  assert.deepEqual(word[0].bordas, { cima: '#000000' });
+});
+
+test('fundo e bordas: a linha em branco no meio da citação continua com o fundo', () => {
+  const m = M.htmlParaModelo('<p style="background-color:#f2f2f2">a</p><p style="background-color:#f2f2f2">&nbsp;</p><p style="background-color:#f2f2f2">b</p>');
+  assert.equal(m[1].fundo, '#f2f2f2');
+  assert.equal(html(m), '<p style="background-color:#f2f2f2">a</p><p style="background-color:#f2f2f2">&nbsp;</p><p style="background-color:#f2f2f2">b</p>');
+  // Linha em branco sem fundo continua como sempre.
+  assert.equal(html(texto('a\n\nb')), '<p>a</p><p>&nbsp;</p><p>b</p>');
+});
+
+test('mudarFundo e mudarBordas: valem para os parágrafos tocados, mesmo com o cursor parado', () => {
+  let m = texto('um\ndois\ntres');
+  m = M.mudarFundo(m, 0, 4, '#FFF2CC'); // "um" e "dois"
+  assert.deepEqual(m.map((b) => b.fundo), ['#fff2cc', '#fff2cc', undefined]);
+  m = M.mudarFundo(m, 3, 3, null);
+  assert.deepEqual(m.map((b) => b.fundo), ['#fff2cc', undefined, undefined]);
+  m = M.mudarBordas(m, 0, 0, 'linhas', '#000000');
+  assert.deepEqual(m[0].bordas, { cima: '#000000', baixo: '#000000' });
+  m = M.mudarBordas(m, 0, 0, 'caixa', '#2e75b5');
+  assert.equal(html(m).split('</p>')[0], `<p style="background-color:#fff2cc;${CAIXA_AZUL}">um`);
+  m = M.mudarBordas(m, 0, 0, 'caixa'); // sem cor: preta
+  assert.equal(m[0].bordas.cima, '#000000');
+  m = M.mudarBordas(m, 0, 0, 'nenhuma');
+  assert.equal(m[0].bordas, undefined);
+  assert.equal(M.total(m), M.total(texto('um\ndois\ntres'))); // as posições não mudam
+});
+
+test('paragrafoNaPosicao: fundo, forma e cor da borda do parágrafo do cursor', () => {
+  let m = M.mudarBordas(M.mudarFundo(texto('a\nb'), 0, 0, '#f2f2f2'), 0, 0, 'caixa', '#2e75b5');
+  assert.deepEqual(M.paragrafoNaPosicao(m, 0), { fundo: '#f2f2f2', forma: 'caixa', corDaBorda: '#2e75b5' });
+  assert.deepEqual(M.paragrafoNaPosicao(m, 2), { fundo: '', forma: '', corDaBorda: '' });
+  m = M.mudarBordas(m, 0, 0, 'linhas', '#000000');
+  assert.equal(M.paragrafoNaPosicao(m, 0).forma, 'linhas');
+  const umLado = M.htmlParaModelo('<p style="border-bottom:1px solid #ff0000">a</p>');
+  assert.deepEqual(M.paragrafoNaPosicao(umLado, 0), { fundo: '', forma: 'outra', corDaBorda: '#ff0000' });
+  assert.deepEqual(M.paragrafoNaPosicao(M.htmlParaModelo('<ul><li>a</li></ul>'), 0), { fundo: '', forma: '', corDaBorda: '' });
+});
+
+test('fundo e bordas: item de lista e célula não mudam; Limpar e lista tiram; Enter continua', () => {
+  const lista = M.htmlParaModelo('<ul><li>a</li></ul>');
+  assert.deepEqual(M.mudarFundo(lista, 0, 0, '#f2f2f2'), lista);
+  const t = M.inserirTabela(texto(''), 0, 1, 1);
+  assert.deepEqual(M.mudarBordas(t.modelo, t.pos, t.pos, 'caixa', '#000000'), t.modelo);
+  let m = M.mudarBordas(M.mudarFundo(texto('um\ndois'), 0, 0, '#f2f2f2'), 0, 0, 'linhas', '#000000');
+  const limpo = M.limparFormatacao(m, 0, 0);
+  assert.equal(limpo[0].fundo, undefined);
+  assert.equal(limpo[0].bordas, undefined);
+  const virouLista = M.alternarLista(m, 0, 0, 'ul');
+  assert.equal(virouLista[0].tipo, 'li');
+  assert.equal(virouLista[0].fundo, undefined);
+  assert.equal(virouLista[0].bordas, undefined);
+  // Enter num parágrafo com fundo e bordas: o novo continua igual (como no Google Docs).
+  const r = M.quebrarBloco(m, 1);
+  assert.deepEqual(r.modelo.map((b) => b.fundo), ['#f2f2f2', '#f2f2f2', undefined]);
+  assert.deepEqual(r.modelo[1].bordas, { cima: '#000000', baixo: '#000000' });
+});
+
+test('fundo e bordas: o desenho do editor leva data-bordas e a releitura devolve tudo', () => {
+  const m = M.htmlParaModelo(`<p style="background-color:#fff2cc;${CAIXA_AZUL}">a</p>`);
+  const arvore = M.modeloParaArvore(m, { editor: true });
+  assert.equal(arvore[0].estilo['background-color'], '#fff2cc');
+  assert.equal(arvore[0].atributos['data-bordas'], 'cima:#2e75b5 direita:#2e75b5 baixo:#2e75b5 esquerda:#2e75b5');
+  const lido = M.arvoreParaModelo(F.limparArvore(F.serializarArvore(arvore)).arvore);
+  assert.equal(lido[0].fundo, '#fff2cc');
+  assert.deepEqual(lido[0].bordas, { cima: '#2e75b5', direita: '#2e75b5', baixo: '#2e75b5', esquerda: '#2e75b5' });
+});
+
+// Sobrescrito (ESPANSO-NOTAS P24): formato liga/desliga do trecho, como o negrito.
+test('sobrescrito: lido, gravado, alternado e contado como formatação', () => {
+  const m = M.htmlParaModelo('<p>art. 7<sup>o</sup> e nota<b><sup>1</sup></b></p>');
+  assert.deepEqual(m[0].runs, [{ t: 'art. 7', f: {} }, { t: 'o', f: { sup: true } }, { t: ' e nota', f: {} }, { t: '1', f: { b: true, sup: true } }]);
+  assert.equal(html(m), '<p>art. 7<sup>o</sup> e nota<b><sup>1</sup></b></p>');
+  assert.equal(M.temFormatacao(M.htmlParaModelo('<p>a<sup>1</sup></p>')), true);
+  let t = texto('doutrina1');
+  t = M.alternarFormato(t, 8, 9, 'sup');
+  assert.equal(html(t), '<p>doutrina<sup>1</sup></p>');
+  assert.equal(M.resumirFormato(t, 8, 9).sup, true);
+  assert.equal(M.formatoNoCursor(t, 9).sup, true);
+  t = M.alternarFormato(t, 8, 9, 'sup');
+  assert.equal(html(t), '<p>doutrina1</p>');
+  // Trechos vizinhos com e sem sobrescrito não se juntam; Limpar tira.
+  const misto = M.aplicarFormato(texto('ab'), 1, 2, { sup: true });
+  assert.equal(misto[0].runs.length, 2);
+  assert.equal(html(M.limparFormatacao(misto, 0, 2)), '<p>ab</p>');
 });

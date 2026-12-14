@@ -1,0 +1,2 @@
+# As cópias de retomada devem manter bytes e SHA-256 idênticos após o clone.
+dados-checkpoint/** -text -diff

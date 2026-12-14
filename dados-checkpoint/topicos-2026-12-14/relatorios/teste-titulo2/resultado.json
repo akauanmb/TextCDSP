@@ -1,0 +1,43 @@
+{
+  "data": "2026-12-14",
+  "documento": "https://docs.google.com/document/d/1VIglr7nQPWWuKhAq7RitfxGV1JSAR7D1qCz7ylMXmh8/edit",
+  "amostras": [
+    "h2 simples",
+    "h2 com Times New Roman 12pt, negrito, cor, alinhamento e borda",
+    "h2 dentro de tabela"
+  ],
+  "copiarHtmlPreservado": [
+    "Título 2",
+    "Título 2",
+    "Título 2"
+  ],
+  "inserirModuloExistenteComHtmlPreservado": [
+    "Título 2",
+    "Título 2",
+    "Título 2"
+  ],
+  "controleAposLimpezaAtual": [
+    "Texto normal",
+    "Texto normal",
+    "Texto normal"
+  ],
+  "corpoDepoisDoTitulo": "Texto normal",
+  "codigo": {
+    "amostras": 3,
+    "h2AposLimpeza": 0,
+    "h2AposModelo": 0,
+    "validadorRejeitaH2": true
+  },
+  "espanso": {
+    "cargaMatchList": ";htdois",
+    "expansao": [
+      "Título 2",
+      "Título 2",
+      "Título 2"
+    ],
+    "digitacao": "manual pelo usuário; conferência dos três estilos pela interface do Docs",
+    "corpoDepoisDoTitulo": "Texto normal",
+    "motor": "cópia isolada encerrada após o teste"
+  },
+  "escopo": "Ensaio isolado; sem implementação de suporte a títulos ou alteração dos snippets oficiais."
+}
