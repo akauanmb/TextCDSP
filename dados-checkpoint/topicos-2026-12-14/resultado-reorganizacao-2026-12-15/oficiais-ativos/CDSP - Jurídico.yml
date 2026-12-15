@@ -1,0 +1,63 @@
+# Pasta do Text Blaze: CDSP - Jurídico
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "/contagemhoje"
+    label: "CONTAGEM - Hoje"
+    replace: |-
+      Calcule quantos dias se passaram a contar da seguinte data:
+      {{form1.data_da_solicitacao}}(dia/mês/ano). Conte até a data de hoje {{hoje}} .
+
+      Com base nesses dados, redija a seguinte redação, a partir desse roteiro:
+
+      "A solicitação administrativa foi realizada no dia [inserir dia/mês/ano em formato curto e abreviado, como, por exemplo, 01/07/2025]. Desse modo, entre essa data e a data de hoje ({{hoje}}) se passaram apenas [inserir] dias.
+      Logo, mesmo contando até a presente data, não existe espera excessiva do paciente e, por isso, mora do Sistema Único de Saúde, em consonância com os Enunciados 93 e 136 das Jornadas de Direito da Saúde do CNJ."
+    vars:
+      - name: form1
+        type: form
+        params:
+          layout: |
+            Data da solicitação: [[data_da_solicitacao]]
+      - name: hoje
+        type: date
+        params:
+          format: "%d/%m/%Y"
+  - trigger: "/contagemidade"
+    label: "CONTAGEM - Idade"
+    replace: |-
+      Gostaria de saber a idade exata de uma pessoa. Discorra no formato: "XX anos, YY meses e ZZ dias", substituindo XX, YY e ZZ pela informação pertinente.
+
+      A pessoa nasceu em: {{form1.data_de_nascimento_formato_dia_mes_ano}}.
+
+      Conte até a data de hoje {{hoje}} .
+
+      Com base nesses dados, redija a seguinte redação, a partir desse roteiro:
+
+      "A parte autora possui XX anos, YY meses e ZZ dias. Tratando-se de pessoa capaz, é possível e cabível a remessa à Vara de Saúde de Várzea Grande."
+    vars:
+      - name: form1
+        type: form
+        params:
+          layout: |
+            Data de nascimento (formato: dia/mês/ano): [[data_de_nascimento_formato_dia_mes_ano]]
+      - name: hoje
+        type: date
+        params:
+          format: "%d/%m/%Y"
+  - trigger: "/contagemacao"
+    label: "CONTAGEM - Ajuizamento"
+    replace: |-
+      Calcule quantos dias se passaram entre a data de {{form1.data_da_solicitacao}}(dia/mês/ano) até a data de ajuizamento da ação {{form1.data_do_ajuizamento}} (dia/mês/ano).
+
+      Com base nesses dados, redija a seguinte redação, a partir desse roteiro:
+
+      "A solicitação administrativa foi realizada no dia [inserir dia/mês/ano em formato curto e abreviado, como, por exemplo, 01/07/2025], conforme se vê da documentação contida nos autos com o seguinte teor:
+      Desse modo, entre essa data e a data do ajuizamento da ação se passaram apenas [inserir dia/mês/ano em formato curto e abreviado, como, por exemplo, 25/07/2025] dias.
+      Logo, a ação foi ajuizada sem que exista espera excessiva do paciente e, por isso, mora do Sistema Único de Saúde, em consonância com os Enunciados 93 e 136 das Jornadas de Direito da Saúde do CNJ."
+    vars:
+      - name: form1
+        type: form
+        params:
+          layout: |
+            Data da solicitação: [[data_da_solicitacao]]
+            Data do ajuizamento: [[data_do_ajuizamento]]

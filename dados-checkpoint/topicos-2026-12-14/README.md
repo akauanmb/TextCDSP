@@ -1,5 +1,7 @@
 # Dados para retomar a importação de tópicos
 
+**Atualização de 15/12/2026:** a reorganização foi concluída. A biblioteca mais recente e os relatórios finais estão em `resultado-reorganizacao-2026-12-15/`. Os 120 YAML em `oficiais-ativos/` na raiz desta pasta são o backup histórico; o resultado final contém 55 YAML e 1.566 snippets.
+
 Cópia versionada por pedido e confirmação expressa do usuário em 14/12/2026.
 O roteiro completo está em `docs/CHECKPOINT-TOPICOS-DRIVE-2026-12-14.md`, na raiz do repositório.
 

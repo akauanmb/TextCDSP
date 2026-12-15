@@ -163,10 +163,11 @@ def extract(data, name, body_override=None, promote_styles=None, recortar=True):
         if ind is not None and float(ind.get(W+'firstLine','0'))>0 and content:content='&#9;'+content
         content=content or '&nbsp;'
         num=pp.get('numPr')
-        if num is not None and heading_level(p)!=2 and val(num.find(W+'numId')) not in ('','0'):
+        is_heading=heading_level(p)==2 and bool(text(p).strip())
+        if num is not None and not is_heading and val(num.find(W+'numId')) not in ('','0'):
             nid=val(num.find(W+'numId'));level=val(num.find(W+'ilvl'),'0')
             return ('ul' if abstracts.get((nums.get(nid),level))=='bullet' else 'ol',wrap('li',content))
-        return (None,wrap('h2' if heading_level(p)==2 else 'p',content,st))
+        return (None,wrap('h2' if is_heading else 'p',content,st))
     def blocks(elements, in_table=False):
         output=[];listtag=None
         for e in elements:

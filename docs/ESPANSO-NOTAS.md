@@ -714,6 +714,8 @@ Em todos os casos os parágrafos de referência ficaram normais; o espaço entre
 
 ## P25. Estilo Título 2 no Google Docs
 
+**Atualização de 15/12/2026 (0.9.8):** a nova importação do Drive converte os Títulos 2 e 3 da fonte em `<h2>`, conforme pedido do usuário. Os 1.266 tópicos foram conferidos pelo modelo do editor e por `montarTextoParaCopia`, preservando o texto visível, os endereços dos links e um Título 2 por tópico. O ensaio anterior no Docs continua sendo a evidência do transporte de `<h2>`; esta atualização não depende de uma tag `h3` nem habilita esse nível no editor.
+
 **Pergunta:** HTML com `<h2>` inserido pelo Espanso ou pela área de transferência do TextCDSP chega ao Google Docs como estilo **Título 2**, reconhecido pelo seletor de estilos e pela estrutura de tópicos?
 
 **Resposta (VERIFICADO em 14/12/2026): sim, nos três caminhos ensaiados, quando o HTML mantém a tag `<h2>`.** O seletor de estilos do Docs mostrou **Título 2** em cada um dos nove títulos (três casos por caminho). Os parágrafos comuns depois dos títulos continuaram como **Texto normal**.

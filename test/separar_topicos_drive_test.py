@@ -29,15 +29,28 @@ class Separacao(unittest.TestCase):
         self.assertIn('<td><h2>A</h2><p>Corpo A</p></td>',x['itens'][0]['html'])
         self.assertNotIn('Corpo B',x['itens'][0]['html'])
         self.assertIn('<td><h2>B</h2><p>Corpo B</p></td>',x['itens'][1]['html'])
-    def test_legado_formatado_e_promovido_mas_subtitulo_comum_nao_abre_topico(self):
+    def test_titulo_tres_formatado_ou_comum_abre_topico_e_vira_h2(self):
         styles='<w:style w:styleId="Heading3"><w:pPr><w:pBdr><w:top/><w:bottom/></w:pBdr><w:shd w:fill="f2f2f2"/></w:pPr></w:style>'
         x=mod.separar(docx(p('Legado','Heading3')+p('Corpo'),styles),'Teste.docx')
         self.assertEqual(len(x['itens']),1);self.assertIn('<h2',x['itens'][0]['html'])
         x=mod.separar(docx(p('A','Heading2')+p('Sub','Heading3')+p('Corpo')),'Teste.docx')
-        self.assertEqual(len(x['itens']),1);self.assertIn('Sub',x['itens'][0]['html'])
+        self.assertEqual(len(x['itens']),2)
+        self.assertNotIn('Sub',x['itens'][0]['html'])
+        self.assertIn('<h2>Sub</h2><p>Corpo</p>',x['itens'][1]['html'])
+        self.assertEqual(x['itens'][1]['nivelOrigem'],3)
+    def test_titulo_tres_derivado_mantem_cor_e_separa_da_secao_seguinte(self):
+        styles='<w:style w:styleId="MeuTitulo"><w:basedOn w:val="Heading3"/><w:rPr><w:color w:val="000080"/></w:rPr></w:style>'
+        x=mod.separar(docx(p('A','MeuTitulo')+p('Corpo A')+p('B','Heading2')+p('Corpo B'),styles),'Teste.docx')
+        self.assertEqual(len(x['itens']),2)
+        self.assertIn('<h2><span style="color:#000080">A</span></h2>',x['itens'][0]['html'])
+        self.assertNotIn('Corpo B',x['itens'][0]['html'])
     def test_documento_sem_titulo_fica_pendente(self):
         x=mod.separar(docx(p('Texto sem título')),'Teste.docx')
         self.assertEqual(x['itens'],[]);self.assertEqual(len(x['semTopico']),1)
+    def test_linha_vazia_com_estilo_de_titulo_nao_vira_segundo_h2(self):
+        x=mod.separar(docx(p('A','Heading3')+p('','Heading3')+p('Corpo')),'Teste.docx')
+        self.assertEqual(len(x['itens']),1)
+        self.assertEqual(x['itens'][0]['html'],'<h2>A</h2><p>&nbsp;</p><p>Corpo</p>')
     def test_sumario_automatico_nao_cria_atalhos(self):
         toc='<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val="Table of Contents"/></w:docPartObj></w:sdtPr><w:sdtContent>'+p('A','Heading2')+'</w:sdtContent></w:sdt>'
         x=mod.separar(docx(toc+p('A','Heading2')+p('Corpo')),'Teste.docx')

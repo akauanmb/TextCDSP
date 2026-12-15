@@ -2,6 +2,51 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Reorganização concluída em 15/12/2026
+
+**Esta seção atualiza o estado da tarefa. As seções abaixo que dizem “pendente”, “ainda não aplicada” ou “próximos passos” descrevem o checkpoint histórico de 14/12.**
+
+- A biblioteca ativa em `snippets-oficiais/` foi reorganizada: **28 subpastas reais em Tópicos**, uma por documento, cada qual com `Atalhos.yml` reunindo as guias desse documento.
+- **1.266 atalhos**: 1.158 originados de Título 2 e 108 de Título 3. Todos têm um título semântico `<h2>` e o conteúdo da seção correspondente, incluindo notas referenciadas. Linhas vazias com estilo de título permanecem parágrafos vazios, sem criar títulos falsos.
+- Os **300 oficiais fora de Tópicos foram preservados integralmente**, conferidos contra o backup. Total ativo: **1.566 snippets em 55 YAML**. Excluídos e arquivados continuam fora da biblioteca ativa.
+- **510 atalhos anteriores** foram conservados por correspondência única de texto. Para tópicos novos ou sem correspondência inequívoca, os atalhos foram gerados de modo determinístico pela origem e pelo título. Os pessoais e ajustes locais não foram alterados.
+- **70 grupos de texto repetido**, com 225 ocorrências excedentes, foram identificados e **mantidos para revisão**. Não houve deduplicação automática, especialmente por existirem imagens distintas em textos coincidentes.
+- **581 tópicos contêm imagem/objeto na fonte.** Essas imagens continuam não incorporadas; consultar os DOCX para o conteúdo visual. A importação preserva o texto, mas não é uma reprodução visual integral.
+- **78 guias têm algum texto fora das seções marcadas**, incluindo prefácios, sumários e orientações. **Seis guias não têm Título 2 nem 3** (uma delas está vazia). O material não virou atalho sem título: está preservado nos DOCX e em `sem-topico.md`, com origem e posição dos parágrafos.
+- Verificações concluídas: **995 testes JavaScript, 15 Python e 11 verificações do editor Electron passaram**. Todos os **1.266 tópicos** passaram pelo modelo do editor e pela montagem de cópia, mantendo texto visível, endereços dos links e Título 2. O ensaio do editor foi executado com `--sem-captura` porque a captura gráfica falhou neste ambiente; as 11 asserções do editor passaram. O teste anterior no Docs documentado em P25 continua sendo a verificação do transporte de `<h2>`.
+- **Instalador 0.9.8 gerado:** `dist/TextCDSP-Setup-0.9.8.exe`. O build conferiu os 55 YAML empacotados contra a fonte. Não foi instalado no computador nem publicado como Release.
+- O backup local completo anterior à troca está em `snippets-oficiais-copia-reorganizacao-1797338310027-dc86c1/biblioteca/`. Ele corresponde à cópia histórica versionada em `dados-checkpoint/topicos-2026-12-14/oficiais-ativos/`.
+
+### Resultado organizado para retomar em outra máquina
+
+**`dados-checkpoint/topicos-2026-12-14/resultado-reorganizacao-2026-12-15/`** contém:
+
+- `oficiais-ativos/`: os **55 YAML da biblioteca reorganizada**. Esta é a cópia mais recente para restaurar num clone novo, em lugar da cópia histórica de 120 YAML.
+- `extracao-final.json`: a extração das 98 guias, agora incluindo Títulos 2 e 3.
+- `relatorio.json` e `relatorio.md`: contagem por documento, índice de atalhos, origem, avisos, duplicidades, hashes e referências ao backup.
+- `sem-topico.md`: trechos que não têm a marcação solicitada, sem descartá-los silenciosamente.
+- `verificacao-editor.json`, `testes-javascript.txt` e `build.json`: resultados e identificação do instalador.
+- `manifesto-sha256.json`: integridade dos arquivos de dados desta pasta.
+
+Os DOCX originais permanecem em `dados-checkpoint/topicos-2026-12-14/docx-drive/`; não foi necessário coletá-los novamente. Os relatórios locais também estão em `output/reorganizacao-topicos/`.
+
+Scripts finais:
+
+```powershell
+python scripts/separar-topicos-drive.py dados-checkpoint/topicos-2026-12-14/docx-drive tmp/topicos-drive-final.json
+node scripts/reorganizar-topicos.js tmp/topicos-drive-final.json
+# --gravar somente se for necessário aplicar uma nova preparação: a atual já foi aplicada.
+node scripts/conferir-reorganizacao-topicos.js
+```
+
+Em outro clone, restaurar `resultado-reorganizacao-2026-12-15/oficiais-ativos/` para `snippets-oficiais/` somente se o destino estiver ausente; se existir, comparar antes. Para conferir a cópia versionada sem restaurá-la:
+
+```powershell
+node scripts/conferir-reorganizacao-topicos.js dados-checkpoint/topicos-2026-12-14/resultado-reorganizacao-2026-12-15/oficiais-ativos dados-checkpoint/topicos-2026-12-14/resultado-reorganizacao-2026-12-15/relatorio.json
+```
+
+Não repetir a reorganização como se ainda estivesse pendente. O que resta para eventual trabalho futuro é a revisão das duplicidades, do material sem títulos e de uma solução para imagens, sem alterar a regra já aplicada nesta tarefa.
+
 ## Cópia versionada para retomada após clone
 
 **Pasta específica: `dados-checkpoint/topicos-2026-12-14/`.**

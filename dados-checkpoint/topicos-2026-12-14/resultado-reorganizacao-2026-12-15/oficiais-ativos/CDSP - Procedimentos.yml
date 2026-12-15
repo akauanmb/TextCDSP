@@ -1,0 +1,7 @@
+# Pasta do Text Blaze: CDSP - Procedimentos
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "\\end"
+    label: "endereçamento"
+    html: "<p><b>O ESTADO DE MATO GROSSO</b>, pessoa jurídica de direito público interno, neste ato representado pela Procuradoria-Geral do Estado, por meio do Procurador do Estado subscritor, vem, respeitosamente à presença de Vossa Excelência, expor e requerer o que segue.</p>"
