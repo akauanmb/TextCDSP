@@ -1,0 +1,548 @@
+{
+  "arquivos": 60,
+  "snippets": 958,
+  "caminhos": [
+    "Tópicos/20. Tópicos de TERAPIAS/Direcionamento/[Arquivados].yml",
+    "Tópicos/22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA/1. Internação Compulsória/[Arquivados].yml",
+    "Tópicos/22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA/4. Acolhimento Institucional/[Arquivados].yml",
+    "Tópicos/[Arquivados].yml",
+    "Tópicos/[Arquivados]/1. Esclarecimentos- tempestividade e segredo de justiça.yml",
+    "Tópicos/[Arquivados]/10. Nulidades de sentença e outras decisões.yml",
+    "Tópicos/[Arquivados]/11. Cabimento de recursos do Estado.yml",
+    "Tópicos/[Arquivados]/12. Contrarrazões de agravo de instrumento.yml",
+    "Tópicos/[Arquivados]/13. Impugnações obrigações pecuniárias.yml",
+    "Tópicos/[Arquivados]/14. Impugnações obrigações de fazer.yml",
+    "Tópicos/[Arquivados]/15. Contra Núcleo Saúde.yml",
+    "Tópicos/[Arquivados]/16. Preliminares de Mandado de segurança.yml",
+    "Tópicos/[Arquivados]/17. Preliminares de Reclamação.yml",
+    "Tópicos/[Arquivados]/18. Contra orçamentos e bloqueios ou Prestação de contas.yml",
+    "Tópicos/[Arquivados]/2. Preliminares das contestações.yml",
+    "Tópicos/[Arquivados]/3. Preliminares de contrarrazões.yml",
+    "Tópicos/[Arquivados]/4. Multa cominatória.yml",
+    "Tópicos/[Arquivados]/5. Provas a produzir.yml",
+    "Tópicos/[Arquivados]/6. Danos morais, estéticos ou materiais.yml",
+    "Tópicos/[Arquivados]/7. Mérito remanescente e demais tópicos do setor.yml",
+    "Tópicos/[Arquivados]/8. Solidariedade e direcionamento.yml",
+    "Tópicos/[Arquivados]/9. Honorários advocatícios.yml",
+    "Tópicos/[Arquivados]/Cópia de Tópicos de INTERNAÇÃO PSIQUIÁTRICA/1. Internação Compulsória.yml",
+    "Tópicos/[Arquivados]/Cópia de Tópicos de INTERNAÇÃO PSIQUIÁTRICA/2. Internação Voluntária.yml",
+    "Tópicos/[Arquivados]/Cópia de Tópicos de INTERNAÇÃO PSIQUIÁTRICA/3. Produção de Provas.yml",
+    "Tópicos/[Arquivados]/Cópia de Tópicos de INTERNAÇÃO PSIQUIÁTRICA/4. Acolhimento Institucional.yml",
+    "Tópicos/[Arquivados]/Cópia de Tópicos de INTERNAÇÃO PSIQUIÁTRICA/Observações.yml",
+    "Tópicos/[Arquivados]/Juizados das Comarcas.yml",
+    "Tópicos/[Arquivados]/SOLIDARIEDADE - MUNICÍPIO - UNIÃO.yml",
+    "Tópicos/[Arquivados]/SOLIDARIEDADE- MUNICÍPIO - UNIÃO.yml",
+    "Tópicos/[Arquivados]/TÓPICOS DE MEDICAMENTO BÁSICO - 1B E 2.yml",
+    "Tópicos/[Arquivados]/TÓPICOS DE MEDICAMENTO BÁSICO, 1B e 2.yml",
+    "Tópicos/[Arquivados]/Tópicos de FORA DO SUS.yml",
+    "Tópicos/[Arquivados]/Tópicos de HOME CARE/Energia Elétrica.yml",
+    "Tópicos/[Arquivados]/Tópicos de HOME CARE/Tópicos Específicios -Home Care-.yml",
+    "Tópicos/[Arquivados]/Tópicos de HOME CARE/Tópicos Gerais -Home Care-.yml",
+    "Tópicos/[Arquivados]/Tópicos de HOME CARE/Tópicos Gerais de Home Care.yml",
+    "Tópicos/[Arquivados]/Tópicos de HOME CARE/Valor da Causa.yml",
+    "Tópicos/[Arquivados]/Tópicos de INTERNAÇÃO COMPULSÓRIA.yml",
+    "Tópicos/[Arquivados]/Tópicos de MEDICAMENTOS/Tópicos Subjetivos - Contestação de medicamentos.yml",
+    "Tópicos/[Arquivados]/Tópicos de MEDICAMENTOS/Tópicos atualizados - medicamentos.yml",
+    "Tópicos/[Arquivados]/Tópicos de MEDICAMENTOS/Tópicos da assessoria geral - medicamentos.yml",
+    "Tópicos/[Arquivados]/Tópicos de MEDICAMENTOS/Tópicos novos - fora do fluxo.yml",
+    "Tópicos/[Arquivados]/Tópicos de PROCEDIMENTOS/Conclusões.yml",
+    "Tópicos/[Arquivados]/Tópicos de PROCEDIMENTOS/Tópicos.yml",
+    "Tópicos/[Arquivados]/Tópicos de TERAPIAS/ABA.yml",
+    "Tópicos/[Arquivados]/Tópicos de TERAPIAS/Avaliação Neuropsicológica.yml",
+    "Tópicos/[Arquivados]/Tópicos de TERAPIAS/DENVER.yml",
+    "Tópicos/[Arquivados]/Tópicos de TERAPIAS/Direcionamento.yml",
+    "Tópicos/[Arquivados]/Tópicos de TERAPIAS/Impug Cump Sentença.yml",
+    "Tópicos/[Arquivados]/Tópicos de TERAPIAS/Impug Orçamentos.yml",
+    "Tópicos/[Arquivados]/Tópicos de TERAPIAS/Impugnação ao Cumprimento de Sentença.yml",
+    "Tópicos/[Arquivados]/Tópicos de TERAPIAS/Impugnação de Orçamentos.yml",
+    "Tópicos/[Arquivados]/Tópicos de TERAPIAS/Oxigenoterapia.yml",
+    "Tópicos/[Arquivados]/Tópicos de TERAPIAS/PEDIASUIT.yml",
+    "Tópicos/[Arquivados]/Tópicos de TERAPIAS/Tópicos Específicos.yml",
+    "Tópicos/[Arquivados]/Tópicos de TERAPIAS/Tópicos Gerais.yml",
+    "Tópicos/[Arquivados]/Tópicos de TFD.yml",
+    "Tópicos/[Arquivados]/Tópicos de TFD/Tópicos Gerais.yml",
+    "Tópicos/[Arquivados]/Tópicos.yml"
+  ],
+  "preservados": [
+    {
+      "nome": "Aline.yml",
+      "hash": "e667f258dc8d479abeebeb0f24f3f6f328a8d087cf941db5b0f663261c35401a"
+    },
+    {
+      "nome": "CDSP - Criação de ofícios.yml",
+      "hash": "63544ff4d6033069dfd7a60d48760510ca4874cb0ee14f688cb28aba004550d2"
+    },
+    {
+      "nome": "CDSP - Ensino médio.yml",
+      "hash": "0815de43d1745f54138c3af160d9625907372a4bdbcfe3f9fa5470ce309b5455"
+    },
+    {
+      "nome": "CDSP - Fora do Fluxo - Medicamentos.yml",
+      "hash": "b201a7cb9ce47b39d8af321c7bf3fb8ef187855cb5fb88815a6aab73b14d5ff7"
+    },
+    {
+      "nome": "CDSP - Fora do SUS.yml",
+      "hash": "45cc32fde84d4eef139a723d9dcaf440c6e3dde8abe5a0ad87f28b839c8e6835"
+    },
+    {
+      "nome": "CDSP - Geral.yml",
+      "hash": "cf4893a1abb9a24dd9987df5356ad6adb76e21a1fd7986aa21f18d072ec71af1"
+    },
+    {
+      "nome": "CDSP - Internação psiquiátrica.yml",
+      "hash": "2ba7a0c6ae6784a7efa35921ee187c795d51b2d3c73e65813227701b7878d5f9"
+    },
+    {
+      "nome": "CDSP - Jurídico.yml",
+      "hash": "420e4976602d17c1bcdaa20899a05edacd7977d79ae120698341fe6421568f51"
+    },
+    {
+      "nome": "CDSP - Medicamentos Correção.yml",
+      "hash": "845e33f293048a91e954dd9518f7f3e5c3a28c17366421a8adf9699add799641"
+    },
+    {
+      "nome": "CDSP - Medicamentos.yml",
+      "hash": "103b93d769dc7d27ea83aeea2f3fa34528ca4313db9daaf05916e6390295b9d2"
+    },
+    {
+      "nome": "CDSP - Nomes da equipe.yml",
+      "hash": "675ad798045baa49976409be50a9c1114fe6e9171d683ecd2b70d2ea78c02cc8"
+    },
+    {
+      "nome": "CDSP - Português e transcrição.yml",
+      "hash": "56b72dc92c35c59e41f2cd21b3b89bc624b91672d784e5e2e840f0bf7b9ae409"
+    },
+    {
+      "nome": "CDSP - Procedimentos.yml",
+      "hash": "b5d873b797766282a64be77f0abfeb00a7ffb4569357db17f0e1dec0bc3cc22a"
+    },
+    {
+      "nome": "CDSP - Relatórios p- defesas e recursos.yml",
+      "hash": "a189f13bdf916005d30b9f8f4e5f5b7be567003cebf3d5a4152b2909eb60fc34"
+    },
+    {
+      "nome": "CDSP - Terapias.yml",
+      "hash": "5eef1395bcd04e6f0eb73df7f3bb3497952ea7d46b7cdf8c5331d34c497b7374"
+    },
+    {
+      "nome": "CDSP - Triagem jurídica.yml",
+      "hash": "f80787a9e6df31c230694f11478f929f4d38ba2ad89262bd7b28a4df72cdc364"
+    },
+    {
+      "nome": "Giulia.yml",
+      "hash": "91869638d179f03195a3ce1b75ac99ad8c5bd699717db865ad721d3b9853f2e9"
+    },
+    {
+      "nome": "Igor.yml",
+      "hash": "b06a9b3c30919977b5fd38f3628d81ea9dd1a0c13f295ba9baec4477d5695397"
+    },
+    {
+      "nome": "Janaina.yml",
+      "hash": "1c39546de681e74ea11885ba68c138b3f5ce9d952a1c27314587503a3d890744"
+    },
+    {
+      "nome": "João Víctor.yml",
+      "hash": "0ec43652b3a97f694b164347263c28d55c5b72a97544a6658c4ef047f9c30c8d"
+    },
+    {
+      "nome": "Luciana.yml",
+      "hash": "9b3301dda4bf0c7307bc20ec0bd6651f53e42a7d48b4a0ee2d62aa74565c0ce8"
+    },
+    {
+      "nome": "MAM.yml",
+      "hash": "e9792cd687fedf1dc1de2fe7a1198be69f402e54ddd554cc3b9df5c39ce21a36"
+    },
+    {
+      "nome": "Maria L..yml",
+      "hash": "ba493709c69eb05398233a21f5a1b72f01a4a3e7e793c6c79ea717c318b532db"
+    },
+    {
+      "nome": "Marina.yml",
+      "hash": "e97a2ed763aec97eff14db45baeb41ab70bc76db80935d147184ae31e0b5f342"
+    },
+    {
+      "nome": "Reunião 10-04 - Curso IA.yml",
+      "hash": "65d8e3d9d63d0da1001e44c9559ae3f9864536cb46471dc25898c9774b7ce617"
+    },
+    {
+      "nome": "Thays.yml",
+      "hash": "e09ce8f38399e887792a822664effa0a9ba33dd59dfae91280f2e70c374cc75c"
+    },
+    {
+      "nome": "Tópicos/01. Esclarecimentos- tempestividade e segredo de justiça.yml",
+      "hash": "6869c16be019838df88ffcdf4d3c4b59e036de3755e6d120d1381ae99bf3003e"
+    },
+    {
+      "nome": "Tópicos/02. Preliminares das contestações.yml",
+      "hash": "fb81524b805a7c5e3868dd9c84c4c3ddd1ee313e0c8e05c66868bbbfdd24f266"
+    },
+    {
+      "nome": "Tópicos/03. Preliminares de contrarrazões.yml",
+      "hash": "d94cb7e68a1cfe0f8f60b951b8d9f4004129be40fbc4b194be79f249a0f39e0f"
+    },
+    {
+      "nome": "Tópicos/04. Multa cominatória.yml",
+      "hash": "36b4bbc2464efa7530a4081b8c66f58e00f3fcebcd87c74ea7523ee17d034bd9"
+    },
+    {
+      "nome": "Tópicos/05. Provas a produzir.yml",
+      "hash": "e004ba1978f93f2a1c41f9130e0e9220ab0a8c2262e95ad094c7cce9f87eae16"
+    },
+    {
+      "nome": "Tópicos/06. Danos morais, estéticos ou materiais.yml",
+      "hash": "604b61c67db9f2cd7868c89d38c2f4f6fff00a718d0a63fbf69ee71f0a241acf"
+    },
+    {
+      "nome": "Tópicos/07. Mérito remanescente e demais tópicos do setor.yml",
+      "hash": "693f2b5133c90272b3a2a8e3ff8806903f99d28768cc98c061e5101c6a87be70"
+    },
+    {
+      "nome": "Tópicos/08. Solidariedade e direcionamento.yml",
+      "hash": "6053115534167d56f0c454ec204700bd142ac599ce81a75c68e7949e18264398"
+    },
+    {
+      "nome": "Tópicos/09. Honorários advocatícios.yml",
+      "hash": "8d2d9aff2a856fc3e2fc546f1249e273400d6c5dfd7d1d4b7a745dab9fb9b0aa"
+    },
+    {
+      "nome": "Tópicos/10. Nulidades de sentença e outras decisões.yml",
+      "hash": "91fe57436982b80d1b2e8b2dabc8dce2b973afdd468de15e815a3074b41d1d2f"
+    },
+    {
+      "nome": "Tópicos/11. Cabimento de recursos do Estado.yml",
+      "hash": "d309d0a238ff5b7284e7d12256c41b74e23c63476afbaa5f2e301783fd3c69d1"
+    },
+    {
+      "nome": "Tópicos/12. Contrarrazões de agravo de instrumento.yml",
+      "hash": "c31ebbe29b454f0ddade8d6a5afa5a20e259aa0528fe9d306602919d63781827"
+    },
+    {
+      "nome": "Tópicos/13. Impugnações obrigações pecuniárias.yml",
+      "hash": "a8d1f846a0c32f6d1eee4c5c822ef831e02d79cc582094ba7903636575935ba6"
+    },
+    {
+      "nome": "Tópicos/14. Impugnações obrigações de fazer.yml",
+      "hash": "0b0ef7f773d4a858c4ade188371878a8d5db678e2d77639faf25f236b5b768e6"
+    },
+    {
+      "nome": "Tópicos/15. Contra Núcleo Saúde.yml",
+      "hash": "8fdd0061c6ae302808e52495739db3f6908fc17adea6f694bda6db24ed4ff181"
+    },
+    {
+      "nome": "Tópicos/16. Preliminares de Mandado de segurança.yml",
+      "hash": "9137b7292091676a57282d9a19a0098cb59f4067b7bf112bac45827157dbcf8e"
+    },
+    {
+      "nome": "Tópicos/17. Preliminares de Reclamação.yml",
+      "hash": "672e9c240f471e5b784a9c56f42f649d74553060dc3b3cab036acce2bab751c0"
+    },
+    {
+      "nome": "Tópicos/18. Contra orçamentos e bloqueios ou Prestação de contas.yml",
+      "hash": "9507d596b6e3cfbeefa89f0246ea6e2f30c0a26a5ab30da54ffd7ab12169a0f4"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/IMPUGNAÇÃO AO CUMP. DE SENTENÇA.yml",
+      "hash": "2c105798079b8969ee8ad05e3b44af233a08c9c771ee757478d29aca5a177b85"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/MED DE USO HOSPITALAR.yml",
+      "hash": "70d561cce86317ca829c0f0f79509ebe95dd1fd452c31680fc8cf35f5c1db4ea"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/MEDICAMENTOS FORA DO SUS - RASCUNHO DO PCDT PARA A CONTESTAÇÃO.yml",
+      "hash": "1a5e2896fec7286578c8c312e3c07515c1c64651e819368fad8d040ab1fbe044"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/PRELIMINAR DE USO GERAL.yml",
+      "hash": "5f2de7692436e475e6fa929a8473dd9c0d748640ad98d802cff322fb457aa4c3"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/RECLAMAÇÃO CONSTITUCIONAL.yml",
+      "hash": "3d15e71d1bc44a5f90855e9b797cbfc8ac6a9bee043b45bcd07775d6dddbe49d"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/SOLIDARIEDADE - MUNICÍPIO - UNIÃO.yml",
+      "hash": "0f2c977bd12a6e59a3e8d0794e3eacf656dee77ac3c38cdb8886128fd9889c30"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/TÓPICOS CANABIDIOL.yml",
+      "hash": "ed06e45a10003005816beeb5d61827f67bdd200b2c7f57fb8271d7e70470bdba"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/TÓPICOS CMED.yml",
+      "hash": "cd86bb3d0eecdceefa5829e242dff6d9082b4993cc50f7134cd9f3d8c3697c93"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/TÓPICOS DE MEDICAMENTO 1A E ESTRATÉGICO.yml",
+      "hash": "0371e33db88c69486206ced38a7ed4c3798302203702584bcbb6f86325725d46"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/TÓPICOS DE MEDICAMENTO BÁSICO, 1B e 2.yml",
+      "hash": "be6758f1ffdabe9094ac07d9716733e2d10df92b99462a7a3d38145bfc43ad47"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/TÓPICOS GERAIS DE DEFESA.yml",
+      "hash": "894526d4de96e8c7214c80e4a91cb01d367a4695fb4f6c5af20b879f6363ee97"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/TÓPICOS MED ONCOLÓGICO.yml",
+      "hash": "374606c753a2c28cc1c2c69684b62c0d46af447651742e9d8aaac85237cd79bc"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/TÓPICOS MEDICAMENTO SEM REGISTRO NA ANVISA.yml",
+      "hash": "f0ccf6c21d4b1dedfdf7cc311637a960fbbc6d46434fe038aef5aa1ec0601312"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/TÓPICOS MEDICAMENTOS FORA DO SUS.yml",
+      "hash": "aedfe4c3c1eeb895cf592d1141efe8d2131ec96e311c973aa5eb9edb79b171f0"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/TÓPICOS ONCOLÓGICOS NÃO PACTUADO.yml",
+      "hash": "fd1bc8c7d879e7ff8f6ed8280697e3d3ca87073a45bb896f8a1947cba4cfbde8"
+    },
+    {
+      "nome": "Tópicos/19. Tópicos de MEDICAMENTOS/TÓPICOS SUBJETIVOS - CONTESTAÇÃO.yml",
+      "hash": "94248d8710055f834f3d4516067edfd41b4027932d5a4f03bff483da6af4a4f6"
+    },
+    {
+      "nome": "Tópicos/20. Tópicos de TERAPIAS/ABA.yml",
+      "hash": "17fe98e095603a6a0f2483afa0ba5275a12b38fc503b3d27fdc0db940a56c959"
+    },
+    {
+      "nome": "Tópicos/20. Tópicos de TERAPIAS/Avaliação Neuropsicológica.yml",
+      "hash": "ee89ffa7e0bc5ec844ce02b22712548587385941e5ea22cd49fd547756be810b"
+    },
+    {
+      "nome": "Tópicos/20. Tópicos de TERAPIAS/CR REsp Terapias.yml",
+      "hash": "6afb0a0a6b0ccfffb1072b2e4fbeb96f08b5dd44ee05395d00259b405945a119"
+    },
+    {
+      "nome": "Tópicos/20. Tópicos de TERAPIAS/CR REx Terapias.yml",
+      "hash": "78de4577b8deeee270887fabce7c260fbabf64b6b500d99e902433067cae51bd"
+    },
+    {
+      "nome": "Tópicos/20. Tópicos de TERAPIAS/DENVER.yml",
+      "hash": "61d673f8898807dfd75e860e0d2c8c706e1ac268f62d72024a52510b82dfdaf3"
+    },
+    {
+      "nome": "Tópicos/20. Tópicos de TERAPIAS/Direcionamento.yml",
+      "hash": "6d1d47476ea5dcaad42353ebe0ee4119e4524b8e416d30ce2c9709055af7ae38"
+    },
+    {
+      "nome": "Tópicos/20. Tópicos de TERAPIAS/Impug Cump Sentença.yml",
+      "hash": "dd8c9f33aa9287af0f7a87a1f17bf3c57abc8794114a2e99fad494020ab5f6f1"
+    },
+    {
+      "nome": "Tópicos/20. Tópicos de TERAPIAS/Impug Orçamentos.yml",
+      "hash": "90b24d7c5d89732e4e7e98f83eeddf51681e8c5b57880121416af2b789168d7f"
+    },
+    {
+      "nome": "Tópicos/20. Tópicos de TERAPIAS/Oxigenoterapia.yml",
+      "hash": "91a755b0307f65c897845d4e769c454730e5a241ad05ae0d8c7fd730ab4fb4db"
+    },
+    {
+      "nome": "Tópicos/20. Tópicos de TERAPIAS/PEDIASUIT.yml",
+      "hash": "b0adaed9de479bb54115b3805320fc8a8c4815b771a47baad1b3b8c4ffb1c343"
+    },
+    {
+      "nome": "Tópicos/20. Tópicos de TERAPIAS/Tópicos Específicos.yml",
+      "hash": "3505a9a31af839b03e7fb3881631e278b87915aa898d1c7763f1b2d3753f507b"
+    },
+    {
+      "nome": "Tópicos/21. Tópicos de HOME CARE/Energia Elétrica.yml",
+      "hash": "d5d52ce1cc45d8ddd596306849c4622f47dab8021fd80a93a0b4da3be7b11909"
+    },
+    {
+      "nome": "Tópicos/21. Tópicos de HOME CARE/Tópicos Específicios -Home Care-.yml",
+      "hash": "c2af9ce44329b9840b2b64961a9d7b295805c1f36f31b3b4ca90bc00bb4fbc6f"
+    },
+    {
+      "nome": "Tópicos/21. Tópicos de HOME CARE/Tópicos Gerais de Home Care.yml",
+      "hash": "c22c814190fc9964792b679aa3ce43548e1729eaf8f539e46b4551104fa9f21d"
+    },
+    {
+      "nome": "Tópicos/21. Tópicos de HOME CARE/Valor da Causa.yml",
+      "hash": "d786cecc0e5aa4f169dd588366f271db4ce303caa196999a7b53280da4d323b3"
+    },
+    {
+      "nome": "Tópicos/21.1. Valores Home Care 2025.yml",
+      "hash": "f892dcb33570f43738acf4b68d71dc7553c2f72d31433f436f75cb42e1bab978"
+    },
+    {
+      "nome": "Tópicos/22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA/1. Internação Compulsória.yml",
+      "hash": "0cb43e64406efbab0271ab2d0235a43fc5dfaadf826c4ae7b120e8c6da928f21"
+    },
+    {
+      "nome": "Tópicos/22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA/2. Internação Voluntária.yml",
+      "hash": "3b4a883a470e0b5d2af96133897dffadf11c96ebb1b0253bc2183006fac42d9c"
+    },
+    {
+      "nome": "Tópicos/22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA/3. Produção de Provas.yml",
+      "hash": "3ce65fd0c624411d15deab34f7152823e198dad14290d0ecdb57d829bc196749"
+    },
+    {
+      "nome": "Tópicos/22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA/4. Acolhimento Institucional.yml",
+      "hash": "d570b18d159429b16602f8a7cb1832ba4ea65abaa1b2af87480f5823d699d669"
+    },
+    {
+      "nome": "Tópicos/22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA/Observações.yml",
+      "hash": "b3fba8e788c17cabe427e8c4caeb85a0881b3e27ae847a921fe272068c469067"
+    },
+    {
+      "nome": "Tópicos/23. Tópicos de TFD/TFD de Câncer.yml",
+      "hash": "753e3ffe67d4bc3c3ad96e188af8c0396f9ad16dc2ccd58ed38f019424ca8522"
+    },
+    {
+      "nome": "Tópicos/23. Tópicos de TFD/Tópicos Gerais.yml",
+      "hash": "6f0a865cc92d8b03a54b92e076f4df0f579046d9caf0a7800f4d37e290548a5e"
+    },
+    {
+      "nome": "Tópicos/24. Tópicos de FORA DO SUS/1. Tópicos Gerais.yml",
+      "hash": "c8cf7a67b0922c77c69ad96353671081386f174229fe80b1ec1728900ad32b49"
+    },
+    {
+      "nome": "Tópicos/24. Tópicos de FORA DO SUS/2. Fórmulas.yml",
+      "hash": "759110a04d119722d91926193ce0fda5c97638c12833631d918148932f21fd2e"
+    },
+    {
+      "nome": "Tópicos/24. Tópicos de FORA DO SUS/3. Fraldas.yml",
+      "hash": "bfed434114c9438ed38e197c04f18fe80a26dd2f700be308845b74d76c3a916b"
+    },
+    {
+      "nome": "Tópicos/24. Tópicos de FORA DO SUS/4. Sensor de glicose.yml",
+      "hash": "06847c6a0591b6df838c4c39a1e33c53de12e96f46ab31beb1763ff6fad8de72"
+    },
+    {
+      "nome": "Tópicos/24. Tópicos de FORA DO SUS/5. Bomba de Infusão de Insulina.yml",
+      "hash": "dad3b78e52d8076281acda306f0aaac152e38eacb63bf7d42c07a236a05855b9"
+    },
+    {
+      "nome": "Tópicos/24. Tópicos de FORA DO SUS/6. Avaliação neuropsicológica.yml",
+      "hash": "79a782fcc4dc4d6695761a3ca3ba65175f74254bcb39bcb14e5d8758563626ea"
+    },
+    {
+      "nome": "Tópicos/24. Tópicos de FORA DO SUS/7. Exame urodinâmico.yml",
+      "hash": "b8a9a01b585c28ec8586c6681540fa21c2d7f324b6f736848c1fb7f04f73c081"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/01 - Contestação.yml",
+      "hash": "4b54caebc42b1c2dfb0d7d7439d7a81b5d5e078b0e44f9b538b77e6dc6c09db8"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/02 - Apelação.yml",
+      "hash": "e5bee76af608c5df6775fbdee082e42c4510135abd38fa1fff392869de379fae"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/03 - Embargos.yml",
+      "hash": "84e8fca56b779b1761e358527c1b4c35f829417ef49ca02e42ec38cbb68f6817"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/04 - Agravo de Instrumento.yml",
+      "hash": "e6edfc89bb0e7e3caacc8f76235e6bba7ed255bb07c277dd1c4218a7d1342a15"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/05 - Agravo Interno.yml",
+      "hash": "051e836c0dae5011ab9064611af5f00c3014dcb77b23e4e1e84147d9a58da365"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/06 - Contrarrazões.yml",
+      "hash": "60e2428e037f030fb52b3c68a425dc0fe02ed1ed640a1b012f3a1cf153ebeb06"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/07 - Contraminuta.yml",
+      "hash": "f1e1ae68dcb6cf2cecde8eea309dc02a42b206071e63b7cf4fdf64a05b0066f0"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/08 - Mandado de Segurança.yml",
+      "hash": "f425c23796cc065b123ba52dcc5d2b3f9cfc1d02039e9657605a173eeb536086"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/09 - Impugnações.yml",
+      "hash": "896a7848e2e9973206722c0076f88023983e6a72a50c98c1923df8709946d31e"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/COMPETÊNCIA E ADEQUAÇÃO DO RITO.yml",
+      "hash": "958864e8c688e0c07c63bdc893169a8e6e8f0b1ad3b1d54fb48a704ef13bfe5a"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/CONDIÇÕES DA AÇÃO E EXTINÇÃO SEM MÉRITO.yml",
+      "hash": "f5ab7e273a142d2f09adb2756e0a2d39dbe4c3190a9362e39a1a837354aec45c"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/CONDUTA DAS PARTES E BOA-FÉ OBJETIVA.yml",
+      "hash": "bf79c942743e61a93149b745c08440ac01854c796ef4b3ae001cc3a0cbab7033"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/CONSTRIÇÃO DE VERBAS PÚBLICAS E MEIOS EXECUTIVOS.yml",
+      "hash": "b2ef9819c57c15aaf571cdaf187305466a0669371549b4b43ca6758fc1364c4e"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/Conclusões.yml",
+      "hash": "b3364c47fcd65914877ef73e994a6591d26b30a8deee618d6536a1ae028789ab"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/LEGITIMIDADE PASSIVA E REPARTIÇÃO ENTRE ENTES.yml",
+      "hash": "c1c7ef8e6cab4ac3c8b541232ad7e7e657b9390419fecb16fe08d4dccebbf989"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/NULIDADES, LIMITES DA DECISÃO E TÉCNICA RECURSAL.yml",
+      "hash": "10f2df2958e11b04335719698686085ef02a661708adba7ec4890b82c006c812"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/ORÇAMENTOS E PRESTAÇÃO DE CONTAS.yml",
+      "hash": "9a50f69bc96d6081466a54eff36ea7985bc3ac59e2116f0ab3efc2a79b50ea02"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/PRESSUPOSTOS FORMAIS E REPRESENTAÇÃO PROCESSUAL.yml",
+      "hash": "755c42010729a9e6a00223d1ef5cb3c5d31dcccbf8c015ab83db2a13ca1976b0"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/PROVA TÉCNICA E DEMONSTRAÇÃO DO CUMPRIMENTO.yml",
+      "hash": "9ddf7a00a27248f8195679fc6b3e64b33d96e889200bf75fb714f14f9a534772"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/SUCESSÃO PROCESSUAL E FALECIMENTO DA PARTE.yml",
+      "hash": "06a925a6f825f8fc01144a8b0a61b9fcb045f71de2fa0a4c9205bfbabae58a99"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/SUCUMBÊNCIA- HONORÁRIOS E CUSTAS.yml",
+      "hash": "87808f996db7614279e4aea20aa208527e4fbdcc22a7f01c4b704b31e089ba94"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/TESES CASUÍSTICAS - PEDIDOS ATIVOS DO ESTADO.yml",
+      "hash": "659648ef2344f710d0a2aa6c6022e0906c02d1c3a86d64e220ff8cd5109490f8"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/Tópicos.yml",
+      "hash": "fc9e9d3e5dd615bedecfb4d52ee8ee5ab67d23dd07b394bda6e74a5d0dfa0f5c"
+    },
+    {
+      "nome": "Tópicos/25. Tópicos de PROCEDIMENTOS/VALOR DA CAUSA.yml",
+      "hash": "d83750361594a0e5a3aae1ca58f0c40e22c721522631ce74f09e4e86fa95e650"
+    },
+    {
+      "nome": "Tópicos/25.1. Valores SIGTAP 2026/A - C.yml",
+      "hash": "61c5f3858e1b465d1778724c6d49693d3b00a230ecbcb591f1479804ae682029"
+    },
+    {
+      "nome": "Tópicos/25.1. Valores SIGTAP 2026/D - H.yml",
+      "hash": "1f4e3cd6dae4c6afc19aa6e4cbab251054880233fbc0b87cea50b3b3ad8c6286"
+    },
+    {
+      "nome": "Tópicos/25.1. Valores SIGTAP 2026/I - S.yml",
+      "hash": "36190d1ac167098aefe7cdd0c71422b03344f7e11d0817c9c6980f246c03b4f8"
+    },
+    {
+      "nome": "Tópicos/25.1. Valores SIGTAP 2026/T - Z.yml",
+      "hash": "bfc14e34ecc86b7ba9080153054b8fea9a2a1caaaba34cec0102acd6eeb96b8c"
+    },
+    {
+      "nome": "Tópicos/26. Juizados das Comarcas.yml",
+      "hash": "16ffd52813b1f28b3f58db11d654c21461721d4f3aff1f28a0b97f87be4b39e5"
+    },
+    {
+      "nome": "Yasmim.yml",
+      "hash": "fadd8f0ae19a6fa7b08fed3794ec484641d9f318febfb601e44ea4260e0f3913"
+    }
+  ]
+}

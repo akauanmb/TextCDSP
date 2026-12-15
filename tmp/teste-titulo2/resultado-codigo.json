@@ -1,0 +1,12 @@
+{
+  "titulosNaAmostra": 3,
+  "titulosAposLimpeza": 0,
+  "titulosAposModelo": 0,
+  "problemasValidador": [
+    "um elemento que não é texto formatado, como imagem ou título (<h2>). Só valem negrito, itálico, sublinhado, tachado, sobrescrito, cor, grifo, fonte, tamanho, listas, alinhamento, recuo, fundo e bordas do parágrafo, links e tabelas",
+    "uma marcação que o TextCDSP não usa (\"style\" em <h2>)"
+  ],
+  "removidos": [
+    "<h2>"
+  ]
+}

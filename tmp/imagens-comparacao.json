@@ -1,0 +1,59 @@
+{
+  "identicas": true,
+  "itens": [
+    {
+      "grupo": "fonte",
+      "arquivo": "C:\\Users\\akauanbarros\\Desktop\\textCDSP\\tmp\\ensaio-nativo-imagens\\docs-nativos\\imagens\\815f81dd40982f90b264ec6ad0926cc2eb91fd122f250a8e5dd50109f4c32788.png",
+      "tamanho": {
+        "width": 874,
+        "height": 302
+      },
+      "pixels": "54deda18506296dd914db0c1650a390133399a4f3ff67e6b306007d1f053209e"
+    },
+    {
+      "grupo": "fonte",
+      "arquivo": "C:\\Users\\akauanbarros\\Desktop\\textCDSP\\tmp\\ensaio-nativo-imagens\\docs-nativos\\imagens\\afff1c2607e425f606254b12600ca8b300e39e7e7a107ca3028271bf201ea404.png",
+      "tamanho": {
+        "width": 874,
+        "height": 759
+      },
+      "pixels": "c2290fe3de3b251f3e33310f88096d70a4d03f68a91e4d16526ce010acd99711"
+    },
+    {
+      "grupo": "fonte",
+      "arquivo": "C:\\Users\\akauanbarros\\Desktop\\textCDSP\\tmp\\ensaio-nativo-imagens\\docs-nativos\\imagens\\c2f7b71fe8f59362c616b23e903b77c67198febcde671315cbec77d46038dd4d.png",
+      "tamanho": {
+        "width": 862,
+        "height": 498
+      },
+      "pixels": "e37f959ef429f6784d028438022dd09e94eda40f7e5dc2723fc40c4332d8cf79"
+    },
+    {
+      "grupo": "destino",
+      "arquivo": "C:\\Users\\akauanbarros\\Desktop\\textCDSP\\tmp\\imagens-recebidas\\image2.png",
+      "tamanho": {
+        "width": 862,
+        "height": 498
+      },
+      "pixels": "e37f959ef429f6784d028438022dd09e94eda40f7e5dc2723fc40c4332d8cf79"
+    },
+    {
+      "grupo": "destino",
+      "arquivo": "C:\\Users\\akauanbarros\\Desktop\\textCDSP\\tmp\\imagens-recebidas\\image3.png",
+      "tamanho": {
+        "width": 874,
+        "height": 302
+      },
+      "pixels": "54deda18506296dd914db0c1650a390133399a4f3ff67e6b306007d1f053209e"
+    },
+    {
+      "grupo": "destino",
+      "arquivo": "C:\\Users\\akauanbarros\\Desktop\\textCDSP\\tmp\\imagens-recebidas\\image1.png",
+      "tamanho": {
+        "width": 874,
+        "height": 759
+      },
+      "pixels": "c2290fe3de3b251f3e33310f88096d70a4d03f68a91e4d16526ce010acd99711"
+    }
+  ]
+}

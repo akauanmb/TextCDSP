@@ -1,0 +1,64 @@
+# Pasta do Text Blaze: Yasmim
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "!perdaobj"
+    label: "Agravo - Perda do objeto por sentença"
+    replace: "Agravo de instrumento: perda do objeto pelo advento de sentença nos autos de origem. Sem interesse recursal do Estado."
+  - trigger: "!homecaremunic"
+    label: "HOME CARE - Direcionamento ao Município"
+    replace: |-
+      Direcionamento da responsabilidade primária ao Município.
+      Não há ameaça de multa com valor definido em R$ contra o Estado. Não há condenação do Estado em custas e honorários que extravasse os limites admitidos no setor.
+      Sem interesse recursal do Estado.
+  - trigger: "!terapiamunic"
+    label: "TERAPIAS - Direcionamento ao Município"
+    replace: |-
+      Direcionamento da responsabilidade primária ao Município.
+      Não há ameaça de multa com valor definido em R$ contra o Estado. Não há condenação do Estado em custas e honorários que extravasse os limites admitidos no setor.
+      Sem interesse recursal do Estado.
+  - trigger: "!bloqmunic"
+    label: "BLOQUEIO - Direcionamento ao Município"
+    replace: "Bloqueio de valores nas contas do Município. Direcionamento municipal da responsabilidade primária. Sem interesse recursal do Estado."
+  - trigger: "!agr2grau"
+    label: "Agravo de Instrumento – Emissão de Documentos"
+    replace: |-
+      Foi gerada e corrigida pendência de agravo de instrumento no 2º grau contra a decisão objeto desta intimação (expediente em aberto) por meio de emissão de documentos.
+      Não havendo contestação ou qualquer outra manifestação do Estado a ser feita no 1º grau, estou encerrando esta pendência do 1º grau.
+  - trigger: "!rfavoravel"
+    label: "Recurso favorável – Dispensa de contrarrazões"
+    replace: |-
+      {{opcao_1}}
+      {{opcao_2}}
+      {{opcao_3}}
+    vars:
+      - name: opcao_1
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Tema 1033: controle de preços"
+              id: ""
+            - label: "Incluir: Tema 1033: controle de preços"
+              id: "Trata-se de recurso da parte autora, do Município ou do Ministério Público buscando a aplicação do Tema 1033/STF: ressarcimento dos gastos judiciais com base na Tabela do SUS ajustada. Não há interesse do Estado em se contrapor."
+      - name: opcao_2
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Defesa direta contra o mérito"
+              id: ""
+            - label: "Incluir: Defesa direta contra o mérito"
+              id: "Trata-se de recurso do Município ou União frontalmente contra o mérito, sem buscar direcionamento primário ao Estado. Não há interesse do Estado em se contrapor."
+      - name: opcao_3
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Pedido de diminuição de honorários"
+              id: ""
+            - label: "Incluir: Pedido de diminuição de honorários"
+              id: "Trata-se de recurso do Município ou União com pedido de diminuição dos honorários advocatícios sucumbenciais à parte autora, sem buscar direcionamento a responsabilidade pelo pagamento ao Estado ou qualquer aspecto prejudicial ao Estado. Não há interesse do Estado em se contrapor."
+  - trigger: "!dpericia"
+    label: "Decisão favorável quanto à realização da perícia"
+    replace: |-
+      Analisando a decisão proferida pelo Juízo, verifica-se que os quesitos já foram apresentados pelo Estado de Mato Grosso. Além disso, não há qualquer questão a ser arguida quanto a eventual impedimento ou suspeição da perita nomeada
+      No que se refere aos honorários periciais, estes serão suportados solidariamente pelo Estado de Mato Grosso e pelo Município de Rondonópolis, na proporção de 50% (cinquenta por cento) para cada ente, nos termos do art. 95 do CPC, observado o limite estabelecido pela Resolução nº 232/2016 do CNJ, com correção pelo IPCA-E.
+      Quanto à cota-parte do Estado de Mato Grosso, o pagamento será realizado mediante Requisição de Pequeno Valor (RPV), em favor da perita, a ser expedida após a entrega do laudo pericial e a prestação dos esclarecimentos necessários, conforme previsto no Termo de Cooperação Técnica nº 5/2025, não havendo necessidade de depósito prévio ou de liberações parciais.

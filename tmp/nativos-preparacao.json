@@ -1,0 +1,578 @@
+{
+  "total": 1263,
+  "guias": 73,
+  "faltantes": [
+    {
+      "origem": "02. Preliminares das contestações-c93f6dd5-b83e-4bae-88fb-8b28a979e809.docx",
+      "guia": "02. Preliminares das contestações — Guia 1",
+      "titulo": "XXXXXXXXXX (NOME DO MEDICAMENTO): MEDICAMENTO FEDERAL DO GRUPO 1A. COMPRA CENTRALIZADA PELO MINISTÉRIO DA SAÚDE. INCLUSÃO DA UNIÃO NO POLO PASSIVO E COMPETÊNCIA DA JUSTIÇA FEDERAL. STF: Tema de Repercussão Geral nº 1234 e Súmula Vinculante nº 60.",
+      "motivo": "título não localizado"
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-b288566b-13d7-436f-9dab-c0a7eb7df52b.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — PRELIMINAR DE USO GERAL",
+      "titulo": "PRINCÍPIO DA CONGRUÊNCIA E LIMITAÇÃO DO PEDIDO NA DECISÃO JUDICIAL. CPC:art. 10, art. 141 e art. 492.",
+      "motivo": "título não localizado"
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-ded0b546-6bb6-451f-ab67-743a638189bc.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — MED DE USO HOSPITALAR",
+      "titulo": "IMUNOGLOBULINA DE COELHO ANTI-TIMÓCITOS HUMANOS 25 MG (THYMOGLOBULINE). MEDICAMENTO VINCULADO A PROCEDIMENTO HOSPITALAR DE ALTA COMPLEXIDADE. AUSÊNCIA DE DISPENSAÇÃO AMBULATORIAL. NECESSIDADE DE OBSERVÂNCIA DO FLUXO REGULAR DO SUS. LAUDO MÉDICO INSUFICIENTE. ÔNUS PROBATÓRIO NÃO CUMPRIDO. STF: TEMA 6 DA REPERCUSSÃO GERAL E SÚMULA VINCULANTE 61; CNJ: enunciado nº 14; TJMT: enunciado nº 04.",
+      "motivo": "título não localizado"
+    }
+  ],
+  "mapeamento": [
+    {
+      "origem": "01. Esclarecimentos_ tempestividade e segredo de justiça-7f273c8b-9c7e-41f2-944d-4f39232510c8.docx",
+      "guia": "01. Esclarecimentos: tempestividade e segredo de justiça — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "02. Preliminares das contestações-c93f6dd5-b83e-4bae-88fb-8b28a979e809.docx",
+      "guia": "02. Preliminares das contestações — Guia 1",
+      "score": 1319.1527658547807,
+      "identico": false
+    },
+    {
+      "origem": "03. Preliminares de contrarrazões-535780b2-f7ba-48df-bb62-3a74c946f3e8.docx",
+      "guia": "03. Preliminares de contrarrazões — Guia 1",
+      "score": 1336.0343058202611,
+      "identico": false
+    },
+    {
+      "origem": "04. Multa cominatória-25504f3d-b4e7-4c72-bcef-6049e0d48571.docx",
+      "guia": "04. Multa cominatória — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "05. Provas a produzir-76119a55-b89d-44f7-9cd2-7c7fdf940579.docx",
+      "guia": "05. Provas a produzir — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "06. Danos morais, estéticos ou materiais-1855619f-6c46-40bf-84ee-7ccdfe0f7dde.docx",
+      "guia": "06. Danos morais, estéticos ou materiais — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "07. Mérito remanescente e demais tópicos do setor-97eedde4-906d-440e-bc6e-a9624be8f5d0.docx",
+      "guia": "07. Mérito remanescente e demais tópicos do setor — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "08. Solidariedade e direcionamento-ee179fad-1ac4-4cfe-91fa-61c96b7c37de.docx",
+      "guia": "08. Solidariedade e direcionamento — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "09. Honorários advocatícios-d43cc9ec-929a-4d36-b339-554422878288.docx",
+      "guia": "09. Honorários advocatícios — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "10. Nulidades de sentença e outras decisões-5f6dea11-6998-4b01-bc35-6fc45a132ba4.docx",
+      "guia": "10. Nulidades de sentença e outras decisões — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "11. Cabimento de recursos do Estado-eb94ec4d-55b6-4616-aa9c-6abd59b064ab.docx",
+      "guia": "11. Cabimento de recursos do Estado — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "12. Contrarrazões de agravo de instrumento-496fa5c0-8b84-48f6-b23f-df1a2033b252.docx",
+      "guia": "12. Contrarrazões de agravo de instrumento — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "13. Impugnações obrigações pecuniárias-b13cfd08-0d17-4cf1-ae25-d97f6e2d6e73.docx",
+      "guia": "13. Impugnações obrigações pecuniárias — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "14. Impugnações obrigações de fazer-63a6a3fa-5c24-43d7-acb3-60e5064e6c68.docx",
+      "guia": "14. Impugnações obrigações de fazer — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "15. Contra Núcleo Saúde-a14e5c43-deea-43d6-933e-33d2a9a3270c.docx",
+      "guia": "15. Contra Núcleo Saúde — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "16. Preliminares de Mandado de segurança-3734fbbb-fbbd-424b-80c0-a1f9b7b767bb.docx",
+      "guia": "16. Preliminares de Mandado de segurança — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "17. Preliminares de Reclamação-239f0cf0-e712-49d8-aeab-34d14e5fc783.docx",
+      "guia": "17. Preliminares de Reclamação — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "18. Contra orçamentos e bloqueios ou Prestação de contas-03eacb5c-dec2-46de-83d7-ea2ed7bfef97.docx",
+      "guia": "18. Contra orçamentos e bloqueios ou Prestação de contas — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-0b7b965f-923b-44ca-a8ad-1319298e8727.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — TÓPICOS CMED",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-1e7d1b21-f9e0-4262-bb26-3684302ebb4b.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — TÓPICOS DE MEDICAMENTO BÁSICO, 1B e 2",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-22cfff4c-1eb2-49c9-96e7-df22aa3bf946.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — TÓPICOS CANABIDIOL",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-2f52346f-e56b-4f05-95f4-9c1c3b7a5002.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — SOLIDARIEDADE - MUNICÍPIO - UNIÃO",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-41310882-43d1-4433-b217-4f76248cdc7e.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — TÓPICOS SUBJETIVOS - CONTESTAÇÃO",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-41469cc7-7499-4cf2-b341-3d9e93d658ff.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — TÓPICOS GERAIS DE DEFESA",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-50d75d04-1088-42b4-9efa-0668eaf59294.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — TÓPICOS MED ONCOLÓGICO",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-51642a9a-99ac-4323-8d36-ac44c4a3d4da.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — TÓPICOS MEDICAMENTOS FORA DO SUS",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-7fd485a1-13e2-45cc-b23c-4be638fc1f34.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — TÓPICOS MEDICAMENTO SEM REGISTRO NA ANVISA",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-8a48c36f-97a1-49d1-9454-790d8e6cd30a.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — RECLAMAÇÃO CONSTITUCIONAL",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-8b3ebf4b-651f-4545-8eab-69139d94ce21.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — IMPUGNAÇÃO AO CUMP. DE SENTENÇA",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-b288566b-13d7-436f-9dab-c0a7eb7df52b.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — PRELIMINAR DE USO GERAL",
+      "score": 1027.0259481037924,
+      "identico": false
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-ded0b546-6bb6-451f-ab67-743a638189bc.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — MED DE USO HOSPITALAR",
+      "score": 967.5479051640143,
+      "identico": false
+    },
+    {
+      "origem": "19. Tópicos de MEDICAMENTOS-f9dec44a-dd34-462b-bb3a-c95cece86c1d.docx",
+      "guia": "19. Tópicos de MEDICAMENTOS — TÓPICOS DE MEDICAMENTO 1A E ESTRATÉGICO",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "20. Tópicos de TERAPIAS-02bfee13-4de1-4e5c-b536-5af3ecc77bc1.docx",
+      "guia": "20. Tópicos de TERAPIAS — Direcionamento",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "20. Tópicos de TERAPIAS-26462e52-4026-4526-aee0-a39a80608826.docx",
+      "guia": "20. Tópicos de TERAPIAS — Tópicos Específicos",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "20. Tópicos de TERAPIAS-2728cd3a-b535-4182-8baa-33c90d8a5af5.docx",
+      "guia": "20. Tópicos de TERAPIAS — Direcionamento",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "20. Tópicos de TERAPIAS-3498645a-8f70-438f-a6f7-1968b09e78f0.docx",
+      "guia": "20. Tópicos de TERAPIAS — Direcionamento",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "20. Tópicos de TERAPIAS-399a782f-55d9-462f-b132-2b5221605d1d.docx",
+      "guia": "20. Tópicos de TERAPIAS — Direcionamento",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "20. Tópicos de TERAPIAS-3b6c3dfb-17e1-4d03-a49c-b5b2aad8a851.docx",
+      "guia": "20. Tópicos de TERAPIAS — Direcionamento",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "20. Tópicos de TERAPIAS-6aed6e88-be80-4a92-baad-466792f90007.docx",
+      "guia": "20. Tópicos de TERAPIAS — Direcionamento",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "20. Tópicos de TERAPIAS-70e271af-f651-4860-8245-e4cae70efd8d.docx",
+      "guia": "20. Tópicos de TERAPIAS — Direcionamento",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "20. Tópicos de TERAPIAS-79853ff1-8c0d-488a-bc62-6ddcf239048b.docx",
+      "guia": "20. Tópicos de TERAPIAS — Direcionamento",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "20. Tópicos de TERAPIAS-828eb37e-330f-4812-b764-000c30eee8d0.docx",
+      "guia": "20. Tópicos de TERAPIAS — Direcionamento",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "20. Tópicos de TERAPIAS-b714277c-1845-437f-a8a0-ff4bea2df4e6.docx",
+      "guia": "20. Tópicos de TERAPIAS — Direcionamento",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "20. Tópicos de TERAPIAS-d8384ba7-e9fe-4a9b-bb2f-dd55014820d5.docx",
+      "guia": "20. Tópicos de TERAPIAS — Direcionamento",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "21. Tópicos de HOME CARE-3e23a8af-59fa-4e97-9788-845dc8dadd66.docx",
+      "guia": "21. Tópicos de HOME CARE — Tópicos Específicios \"Home Care\"",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "21. Tópicos de HOME CARE-4217cb99-8362-4af7-8104-b0e19d9d156c.docx",
+      "guia": "21. Tópicos de HOME CARE — Tópicos Gerais de Home Care",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "21. Tópicos de HOME CARE-4bfca862-dbf1-47ab-b0e6-7ec903da5aa1.docx",
+      "guia": "21. Tópicos de HOME CARE — Tópicos Específicios \"Home Care\"",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "21. Tópicos de HOME CARE-a5884843-6b65-4a96-b783-e0dc287a2d41.docx",
+      "guia": "21. Tópicos de HOME CARE — Tópicos Específicios \"Home Care\"",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "21.1. Valores Home Care 2025-4fd2dd2a-0e55-43fc-a798-6ca743f57135.docx",
+      "guia": "21.1. Valores Home Care 2025 — Guia 1",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA-10f1aaaf-93fa-4700-9e9f-7b36134728aa.docx",
+      "guia": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA — 3. Produção de Provas",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA-1d5cd9cc-3f27-428d-b858-0ed714d77d9e.docx",
+      "guia": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA — 4. Acolhimento Institucional",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA-2d0d1c2f-2ac4-4705-82ab-9be1bdd6f37f.docx",
+      "guia": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA — Observações",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA-b0744b15-29b4-49d8-b528-eeccae7a5f19.docx",
+      "guia": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA — 2. Internação Voluntária",
+      "score": 1027.791844545856,
+      "identico": false
+    },
+    {
+      "origem": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA-c14911b9-f3b1-4436-983e-b82be037581e.docx",
+      "guia": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA — 1. Internação Compulsória",
+      "score": 1157.6508697963675,
+      "identico": false
+    },
+    {
+      "origem": "23. Tópicos de TFD-9a8e0f48-19a7-4077-b38e-4e572630ff7a.docx",
+      "guia": "23. Tópicos de TFD — Tópicos Gerais",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "23. Tópicos de TFD-fe83dc54-8b0e-4c2f-837d-bca2cd146c44.docx",
+      "guia": "23. Tópicos de TFD — TFD de Câncer",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "24. Tópicos de FORA DO SUS-2cefab2e-2a3e-495f-90fb-85870a1eed90.docx",
+      "guia": "24. Tópicos de FORA DO SUS — 5. Bomba de Infusão de Insulina",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "24. Tópicos de FORA DO SUS-322d5043-00c6-4d15-b35e-e3d7ff8c7630.docx",
+      "guia": "24. Tópicos de FORA DO SUS — 6. Avaliação neuropsicológica",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "24. Tópicos de FORA DO SUS-52898eab-7b09-4c9c-98d3-0dc5ce86ebec.docx",
+      "guia": "24. Tópicos de FORA DO SUS — 3. Fraldas",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "24. Tópicos de FORA DO SUS-95f2751e-b9b2-48bf-87ea-07c0cd601a33.docx",
+      "guia": "24. Tópicos de FORA DO SUS — 4. Sensor de glicose",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "24. Tópicos de FORA DO SUS-b29486d0-5080-4d59-b17d-ba166bb74b58.docx",
+      "guia": "24. Tópicos de FORA DO SUS — 1. Tópicos Gerais",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "24. Tópicos de FORA DO SUS-bc5b0eb8-f16d-4303-8964-f223427510fb.docx",
+      "guia": "24. Tópicos de FORA DO SUS — 7. Exame urodinâmico",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "24. Tópicos de FORA DO SUS-cd260397-d554-4e73-b6ee-bb3234844267.docx",
+      "guia": "24. Tópicos de FORA DO SUS — 2. Fórmulas",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-1136e4be-8ad2-4f73-93ce-e20613612da7.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — 02 - Apelação",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-31f89541-328c-4477-a510-ccd524d6a69a.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — COMPETÊNCIA E ADEQUAÇÃO DO RITO",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-466f2e9d-a00b-4a73-b45c-13091c29b0c1.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — 02 - Apelação",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-46d7c786-baff-412f-ba5e-9ee5cc31f269.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — NULIDADES, LIMITES DA DECISÃO E TÉCNICA RECURSAL",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-53e12c88-fcd5-4e69-a954-ae3ad1c429e3.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — CONSTRIÇÃO DE VERBAS PÚBLICAS E MEIOS EXECUTIVOS",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-58fbe8c8-7e91-4432-821f-1f861f62d414.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — CONDIÇÕES DA AÇÃO E EXTINÇÃO SEM MÉRITO",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-64de3ec4-1532-4b0d-9a71-f06dc080e9d1.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — 01 - Contestação",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-6b162043-32bf-4fcc-9350-f61660fbf429.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — 02 - Apelação",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-7cee3e13-f5d7-44af-be53-f01491df808a.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — LEGITIMIDADE PASSIVA E REPARTIÇÃO ENTRE ENTES",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-818785f0-dc45-4502-a90c-46aa9aee872f.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — ORÇAMENTOS E PRESTAÇÃO DE CONTAS",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-90848153-6c2e-48a2-bcdc-d87695a74f5a.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — TESES CASUÍSTICAS / PEDIDOS ATIVOS DO ESTADO",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-9cbcec44-dd33-4478-a813-58b868abdfd5.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — VALOR DA CAUSA",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-9e771e75-8740-4808-b0e0-d8d810747195.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — PRESSUPOSTOS FORMAIS E REPRESENTAÇÃO PROCESSUAL",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-a573c873-57eb-4796-98bd-a4cd55520ea8.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — SUCUMBÊNCIA: HONORÁRIOS E CUSTAS",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-bf7234b3-1736-4ffa-ab57-1f8adb9f6468.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — 02 - Apelação",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-c4a52b94-3670-48b1-ba1f-3e8e4e089515.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — 02 - Apelação",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-c9f75d95-777c-4a7b-bb91-759d0022f748.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — 02 - Apelação",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-cb9ce4ce-1b17-4e2a-9982-513bcdda858e.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — 02 - Apelação",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-dd9ebd5a-5cc7-466e-81bf-a0a8fa3e3e55.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — SUCESSÃO PROCESSUAL E FALECIMENTO DA PARTE",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-e9436387-87dd-4f43-b1f2-9811144e3bb8.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — 02 - Apelação",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-f1546328-3816-4d5b-ace3-edf01e2afe52.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — PROVA TÉCNICA E DEMONSTRAÇÃO DO CUMPRIMENTO",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-f94974cb-66cf-4827-89ab-6169d54af821.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — CONDUTA DAS PARTES E BOA-FÉ OBJETIVA",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-fa45c387-3159-47e3-b9f1-7258f82abcdf.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — Conclusões",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25. Tópicos de PROCEDIMENTOS-fa4dcf31-4a76-4662-8250-838c83cfdb2b.docx",
+      "guia": "25. Tópicos de PROCEDIMENTOS — Tópicos",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25.1. Valores SIGTAP 2026-21c092dc-aaaa-43b1-89cb-c040afabde1f.docx",
+      "guia": "25.1. Valores SIGTAP 2026 — D - H",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25.1. Valores SIGTAP 2026-22720c21-0ef4-444f-abed-00a2300ec484.docx",
+      "guia": "25.1. Valores SIGTAP 2026 — I - S",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25.1. Valores SIGTAP 2026-bd1faab3-1de7-49d4-96c4-347386af35b8.docx",
+      "guia": "25.1. Valores SIGTAP 2026 — A - C",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "25.1. Valores SIGTAP 2026-fa5a8898-5df3-4ee3-bd03-b5207294749a.docx",
+      "guia": "25.1. Valores SIGTAP 2026 — T - Z",
+      "score": 100000,
+      "identico": true
+    },
+    {
+      "origem": "26. Juizados das Comarcas-d5c854b0-1c4c-47e4-b595-0924d3dd87ab.docx",
+      "guia": "26. Juizados das Comarcas — MAM",
+      "score": 100000,
+      "identico": true
+    }
+  ]
+}

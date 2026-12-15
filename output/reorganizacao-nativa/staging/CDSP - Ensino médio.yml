@@ -1,0 +1,19 @@
+# Pasta do Text Blaze: CDSP - Ensino médio
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "\\cnpj"
+    label: "CNPJ SPA"
+    html: "<p><b>03.507.415/0003-06</b></p>"
+  - trigger: "\\11111"
+    label: "CNPJ TJMT - PJE"
+    html: "<p><b>03.507.415/0001-44</b></p>"
+  - trigger: "\\22222"
+    label: "CNPJ TRF - PJE"
+    html: "<p><b>00.059.285/0001-36</b></p>"
+  - trigger: "\\33333"
+    label: "CNPJ STF - e-STF"
+    html: "<p><b>03.507.415/0004-97</b></p>"
+  - trigger: "\\pro"
+    label: "TRF"
+    replace: "Procuradoria Geral do"

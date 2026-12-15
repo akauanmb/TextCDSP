@@ -1,0 +1,188 @@
+{
+  "versao": "0.9.7",
+  "totalOficiais": 1576,
+  "totalTopicos": 1276,
+  "totalArvore": 1276,
+  "porCategoria": {
+    "01. Esclarecimentos- tempestividade e segredo de justiça": 7,
+    "02. Preliminares das contestações": 32,
+    "03. Preliminares de contrarrazões": 37,
+    "04. Multa cominatória": 11,
+    "05. Provas a produzir": 4,
+    "06. Danos morais, estéticos ou materiais": 18,
+    "07. Mérito remanescente e demais tópicos do setor": 9,
+    "08. Solidariedade e direcionamento": 2,
+    "09. Honorários advocatícios": 22,
+    "10. Nulidades de sentença e outras decisões": 4,
+    "11. Cabimento de recursos do Estado": 7,
+    "12. Contrarrazões de agravo de instrumento": 2,
+    "13. Impugnações obrigações pecuniárias": 9,
+    "14. Impugnações obrigações de fazer": 16,
+    "15. Contra Núcleo Saúde": 7,
+    "16. Preliminares de Mandado de segurança": 6,
+    "17. Preliminares de Reclamação": 5,
+    "18. Contra orçamentos e bloqueios ou Prestação de contas": 7,
+    "19. Tópicos de MEDICAMENTOS": 166,
+    "20. Tópicos de TERAPIAS": 60,
+    "21. Tópicos de HOME CARE": 45,
+    "21.1. Valores Home Care 2025": 5,
+    "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA": 30,
+    "23. Tópicos de TFD": 17,
+    "24. Tópicos de FORA DO SUS": 56,
+    "25. Tópicos de PROCEDIMENTOS": 250,
+    "25.1. Valores SIGTAP 2026": 362,
+    "26. Juizados das Comarcas": 80
+  },
+  "gruposTextoIgual": 71,
+  "gruposTextoIgualEmTopicos": 64,
+  "repeticoesTextoEmTopicos": 150,
+  "textosDistintosEmTopicos": 1126,
+  "gruposHtmlIgual": 25,
+  "gruposForaTopicos": 7,
+  "grupos": [
+    {
+      "id": 69,
+      "n": 45,
+      "htmlIgual": false,
+      "comImagens": true,
+      "titulo": "04 - COMARCA ALTO GARÇAS",
+      "pastas": [
+        "Tópicos/26. Juizados das Comarcas.yml"
+      ]
+    },
+    {
+      "id": 68,
+      "n": 31,
+      "htmlIgual": false,
+      "comImagens": true,
+      "titulo": "01 - COMARCA ÁGUA BOA",
+      "pastas": [
+        "Tópicos/26. Juizados das Comarcas.yml"
+      ]
+    },
+    {
+      "id": 10,
+      "n": 4,
+      "htmlIgual": false,
+      "comImagens": false,
+      "titulo": "01 - MULTA COMINATÓRIA NA JUDICIALIZAÇÃO DA SAÚDE PÚBLICA- IMPERTINÊNCIA. BLOQUEIO JUDICIAL- SOLUÇÃO MAIS EFICAZ E CÉLERE AO_",
+      "pastas": [
+        "Tópicos/04. Multa cominatória.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/01 - Contestação.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/02 - Apelação.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/08 - Mandado de Segurança.yml"
+      ]
+    },
+    {
+      "id": 14,
+      "n": 4,
+      "htmlIgual": false,
+      "comImagens": false,
+      "titulo": "09 - RECONHECIMENTO DA PROCEDÊNCIA E CUMPRIMENTO- REDUÇÃO DOS HONORÁRIOS PELA METADE. SANÇÃO PREMIAL_",
+      "pastas": [
+        "Tópicos/07. Mérito remanescente e demais tópicos do setor.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/01 - Contestação.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/SUCUMBÊNCIA- HONORÁRIOS E CUSTAS.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/Tópicos.yml"
+      ]
+    },
+    {
+      "id": 7,
+      "n": 3,
+      "htmlIgual": false,
+      "comImagens": false,
+      "titulo": "03 - VALOR INFERIOR A 60 SALÁRIOS-MÍNIMOS- JUIZADO DA FAZENDA PÚBLICA. COMPETÊNCIA ABSOLUTA- IRRELEVÂNCIA DE OUTROS ASPECTOS_",
+      "pastas": [
+        "Tópicos/02. Preliminares das contestações.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/01 - Contestação.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/04 - Agravo de Instrumento.yml"
+      ]
+    },
+    {
+      "id": 11,
+      "n": 3,
+      "htmlIgual": false,
+      "comImagens": false,
+      "titulo": "02 - DESNECESSIDADE OU EXCESSIVIDADE DA MULTA COMINATÓRIA- EXCLUSÃO OU DIMINUIÇÃO, A QUALQUER TEMPO. VEDAÇÃO AO ENRIQUECIMENT",
+      "pastas": [
+        "Tópicos/04. Multa cominatória.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/02 - Apelação.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/09 - Impugnações.yml"
+      ]
+    },
+    {
+      "id": 12,
+      "n": 3,
+      "htmlIgual": false,
+      "comImagens": false,
+      "titulo": "08 - MULTA COMINATÓRIA EM DEMANDAS DE SAÚDE- A INADEQUAÇÃO DA SANÇÃO PECUNIÁRIA CONTRA O ESTADO E A NECESSIDADE DE ADOÇÃO DO_",
+      "pastas": [
+        "Tópicos/04. Multa cominatória.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/CONSTRIÇÃO DE VERBAS PÚBLICAS E MEIOS EXECUTIVOS.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/Tópicos.yml"
+      ]
+    },
+    {
+      "id": 15,
+      "n": 3,
+      "htmlIgual": false,
+      "comImagens": false,
+      "titulo": "02 - HONORÁRIOS SUCUMBENCIAIS POR EQUIDADE. ANÁLISE DAS CIRCUNSTÂNCIAS CONCRETAS DESTE PROCESSO. VALOR CABÍVEL- R$ 1.000,00._",
+      "pastas": [
+        "Tópicos/09. Honorários advocatícios.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/02 - Apelação.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/03 - Embargos.yml"
+      ]
+    },
+    {
+      "id": 23,
+      "n": 3,
+      "htmlIgual": false,
+      "comImagens": false,
+      "titulo": "05 - NÚCLEO DA SAÚDE PÚBLICA (NJDSP). NATUREZA JURÍDICA- NÚCLEO DE APOIO. Resolução nº. 5 do Tribunal Pleno do TJMT, fundamen",
+      "pastas": [
+        "Tópicos/15. Contra Núcleo Saúde.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/07 - Contraminuta.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/08 - Mandado de Segurança.yml"
+      ]
+    },
+    {
+      "id": 24,
+      "n": 3,
+      "htmlIgual": false,
+      "comImagens": false,
+      "titulo": "07 - SUBSIDIARIAMENTE- AINDA QUE O NÚCLEO FOSSE PRINCIPAL OU AUTÔNOMO, A OPOSIÇÃO HAVERIA DE SER FUNDAMENTADA. DERROGAÇÃO DA_",
+      "pastas": [
+        "Tópicos/15. Contra Núcleo Saúde.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/07 - Contraminuta.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/08 - Mandado de Segurança.yml"
+      ]
+    },
+    {
+      "id": 34,
+      "n": 3,
+      "htmlIgual": false,
+      "comImagens": false,
+      "titulo": "07 - PARECER DA SITUAÇÃO ATUAL DO OBJETO SOLICITADO_",
+      "pastas": [
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/01 - Contestação.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/PROVA TÉCNICA E DEMONSTRAÇÃO DO CUMPRIMENTO.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/Tópicos.yml"
+      ]
+    },
+    {
+      "id": 37,
+      "n": 3,
+      "htmlIgual": false,
+      "comImagens": false,
+      "titulo": "04 - BLOQUEIO DE VALORES DA FAZENDA PÚBLICA. MEDIDA EXCEPCIONAL. AUSÊNCIA DE RESISTÊNCIA INJUSTIFICADA E DE ESGOTAMENTO DAS V",
+      "pastas": [
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/07 - Contraminuta.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/CONSTRIÇÃO DE VERBAS PÚBLICAS E MEIOS EXECUTIVOS.yml",
+        "Tópicos/25. Tópicos de PROCEDIMENTOS/Tópicos.yml"
+      ]
+    }
+  ],
+  "mesmoTituloTextoDiferente": 102,
+  "hashBiblioteca": "5beb1c535bc49311225bf396a2af37863f4c5aa5c9d0fdf2b9bf2bc07846e3d1"
+}

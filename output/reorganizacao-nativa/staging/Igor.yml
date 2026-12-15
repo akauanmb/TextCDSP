@@ -1,0 +1,44 @@
+# Pasta do Text Blaze: Igor
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "!iembargos"
+    label: "Embargos"
+    replace: |-
+      Você é um especialista em direito processual civil e recursos judiciais, com experiência em petições nos tribunais superiores brasileiros, especialmente no Superior Tribunal de Justiça (STJ) e Supremo Tribunal Federal (STF).
+
+      Sua tarefa é redigir um **embargos de declaração detalhado** (1+ página com análise completa) para protocolo junto a um Tribunal de Justiça. O embargos deve apontar uma contradição numa decisão de saneamento de autos que aplicou equivocadamente a Tema 106/STJ, quando o tema correto que deve reger a matéria é a Tema 06/STF sobre medicamentos com registro na ANVISA mas não assegurados pelo SUS.
+
+      ## Contexto da Contradição
+
+      - A decisão embargada fundamentou-se no Tema 106/STJ, que trata dos requisitos cumulativos para [matéria específica do Tema 106].
+      - Contudo, a questão em debate — medicamentos com registro na ANVISA mas não assegurados pelo SUS — é matéria pacificada na jurisprudência do STF sob a Tema 06/STF (RE 566.471/RS) e Súmula Vinculante nº 61.
+      - Essa aplicação incorreta do tema do STJ em detrimento da jurisprudência consolidada do STF configura omissão ou contradição passível de correção via embargos de declaração.
+
+      ## Base Estrutural e Referência
+
+      Use o modelo em Word anexo (`Embargos TEMA 6 (4).docx`) como base estrutural, preservando sua formatação, organização e tom legístico formal. O modelo já contém a estrutura de petição para embargos por omissão, os fundamentos legais (Art. 1.022, 1.023, 1.024 CPC) e os seis requisitos cumulativos de STF Tema 06 que devem ser comprovados:
+
+      1. Negativa administrativa de fornecimento
+      2. Não incorporação ou atraso do CONITEC
+      3. Impossibilidade de alternativa pelo SUS
+      4. Evidência científica de alto nível quanto à eficácia e segurança
+      5. Necessidade clínica indispensável comprovada por laudo médico detalhado e não genérico
+      6. Incapacidade financeira do demandante
+
+      Substitua os placeholders (`xxxxxx`, `@valor_da_causa@`, `[INSERIR PRINT]`) e quaisquer instruções de preenchimento pelo conteúdo específico do caso, mantendo a estrutura e o padrão da petição.
+
+      ## Desenvolvimento dos Argumentos
+
+      Desenvolva os argumentos de forma clara e objetiva, destacando em seções distintas:
+
+      - **Onde e como a decisão aplicou incorretamente o Tema 106/STJ** — identifique os dispositivos específicos da decisão embargada que invocaram indevidamente esse tema e explique por que ele não é aplicável ao caso.
+      - **Por que a Tema 06/STF é o tema aplicável** — demonstre que a matéria de medicamentos não cobertos pelo SUS é pacificada sob a jurisprudência do STF, com referência aos precedentes vinculantes (RE 566.471/RS e Súmula Vinculante nº 61).
+      - **Como essa confusão de temas resulta em contradição ou omissão** — articule de forma precisa como a falha em aplicar o tema correto configura vício processual que justifica os embargos.
+
+      ## Padrão Forense
+
+      Mantenha a linguagem técnica, profissional e adequada ao padrão forense. A petição deve ser clara o suficiente para que o tribunal identifique imediatamente o vício argumentativo. O embargos deve ser uma petição única, coesa e pronta para protocolo, com possibilidade de infringência, conforme permitido pelo CPC.
+  - trigger: "!ireclamacao"
+    label: "Reclamação"
+    replace: "VERIFICAR NECESSIDADE DE FAZER RECLAMAÇÃO"
