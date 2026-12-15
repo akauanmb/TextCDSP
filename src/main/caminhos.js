@@ -34,6 +34,7 @@ function criarCaminhos({ empacotado, resourcesPath, appPath, userData }) {
     // Snippets oficiais EMBUTIDOS no programa (pasta snippets-oficiais\, gerada pelo scripts/converter-textblaze.js).
     // É a fonte dos snippets oficiais quando não há pasta compartilhada configurada. Instalado: fora do app.asar.
     snippetsEmbutidos: empacotado ? path.join(resourcesPath, 'snippets-oficiais') : path.join(appPath, 'snippets-oficiais'),
+    docsNativos: path.join(empacotado ? resourcesPath : appPath, 'docs-nativos'),
 
     // Dados do TextCDSP
     dados: userData,

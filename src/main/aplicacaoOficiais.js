@@ -24,6 +24,7 @@ const { validarBiblioteca } = require('../shared/validador');
 const { aplicarAjustes } = require('../shared/oficiais');
 const { aplicarGancho, nomeDoPipe, VERSAO_GANCHO } = require('../shared/ganchoPreenchimento');
 const { lerAjustes, hashDosAjustes } = require('./ajustes');
+const docsNativos = require('./docsNativos');
 
 const TEMPO_MAXIMO_LEITURA_MS = 20000;
 const NIVEIS_MAXIMOS_DE_LEITURA = 10;
@@ -292,7 +293,7 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
   // Marco 26: o named pipe deste usuário, para onde o gancho manda o código do atalho digitado.
   const pipe = nomeDoPipe(caminhos.dados);
   const emUso = { destino: caminhos.oficialEmUso, staging: caminhos.stagingEmUso, antigo: caminhos.antigoEmUso };
-  const comGancho = (arquivos, snippets) => aplicarGancho(arquivos, snippets, pipe);
+  const comGancho = (arquivos, snippets) => aplicarGancho(arquivos, docsNativos.vincular(caminhos, snippets), pipe);
 
   // Os ajustes locais. Arquivo inválido = nenhum ajuste (o oficial segue puro) e um aviso no log; o arquivo não é tocado.
   const lerAjustesDaPessoa = () => {
@@ -363,9 +364,10 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
     const hash = calcularHash(arquivos);
     const ajustes = lerAjustesDaPessoa();
     const hashAjustes = hashDosAjustes(ajustes);
+    const hashNativos = docsNativos.hashIndice(caminhos);
     // Igual ao que já está aplicado (o oficial e os ajustes): nada a fazer (a menos que alguém tenha esvaziado match\oficial\).
     // Marco 26: também refaz se o gancho mudou de versão ou se ainda não há a cópia sem gancho (versão anterior do app).
-    if (estado && estado.hash === hash && (estado.hashAjustes || '') === hashAjustes && estado.gancho === VERSAO_GANCHO
+    if (estado && estado.hash === hash && (estado.hashAjustes || '') === hashAjustes && (estado.hashNativos || '') === hashNativos && estado.gancho === VERSAO_GANCHO
       && (await temArquivosYml(caminhos.oficial)) && (await temArquivosYml(caminhos.oficialEmUso))) {
       hashComErroAvisado = null;
       return definir({ status: 'atualizado', ...aplicado, erros: [], avisos: avisosAplicados, mensagem: '' });
@@ -404,7 +406,8 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
     const aplicadoEm = new Date().toISOString();
     const resumo = situacao.map(({ arquivo, trigger, acao, triggerNovo, labelNovo, estado, desatualizado, motivo }) => ({ arquivo, trigger, acao, triggerNovo, labelNovo, estado, desatualizado, motivo }));
     try {
-      await gravarEstado(caminhos.estado, { hash, hashAjustes: hashDosAjustes(ajustes), gancho: VERSAO_GANCHO, aplicadoEm, totalSnippets: validacao.snippets.length, avisos: validacao.avisos, ajustes: resumo });
+      const hashNativos = docsNativos.hashIndice(caminhos);
+      await gravarEstado(caminhos.estado, { hash, hashAjustes: hashDosAjustes(ajustes), ...(hashNativos ? { hashNativos } : {}), gancho: VERSAO_GANCHO, aplicadoEm, totalSnippets: validacao.snippets.length, avisos: validacao.avisos, ajustes: resumo });
     } catch (erro) {
       log.aviso('Não foi possível gravar o estado da aplicação dos oficiais', erro);
     }

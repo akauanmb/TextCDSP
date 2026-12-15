@@ -2,9 +2,57 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
-## Correção da formatação original concluída — 0.9.9
+## Estado mais recente — 0.9.10 candidata, 15/12/2026
 
-**Esta é a atualização mais recente.** A reorganização 0.9.8 abaixo conservava texto, links e nível de título, mas a afirmação de preservação visual era incompleta: o importador descartava o fundo da célula e reduzia suas bordas a uma caixa; o editor descartava estilos dos parágrafos dentro da célula.
+**A reorganização foi concluída e aplicada ao projeto; a fidelidade 1:1 ainda depende do ensaio manual das imagens.** Esta seção substitui os estados históricos abaixo. Não anunciar que as imagens passaram nem publicar Release antes dessa conferência.
+
+- Fonte atual: 98 guias válidas de 28 documentos do Drive, capturadas exclusivamente pelo navegador do ChatGPT. Guias selecionadas conferidas por nome e ID; exportações antigas que repetiam guias foram substituídas. Sumários não viram tópicos.
+- Biblioteca: **1.209 tópicos em 28 subpastas**, sendo 1.116 Títulos 2 e 93 Títulos 3, inseridos como Título 2. Com os 300 oficiais externos inalterados, são **1.509 oficiais em 55 YAML**. Foram conservados 1.101 atalhos anteriores e criados 108; 165 antigos sem correspondência atual saíram. A cópia de segurança é `snippets-oficiais-copia-nativa-1797352090151/`.
+- O usuário decidiu expressamente **remover “MEDICAMENTO FEDERAL DO GRUPO 1A — inclusão da União e competência federal”** de “02. Preliminares das contestações”, seguindo apenas o Drive atual. Excluídos e arquivados permanecem fora. Sete guias sem Título 2/3 não geraram atalhos; prefácios e sumários constam no relatório.
+- Os 54 grupos de texto repetido (75 ocorrências excedentes) existem na fonte atual e foram mantidos. A igualdade de texto não assegura igualdade de imagens. Lista completa no snapshot, `duplicados.md`.
+- Transporte integrado: `src/shared/docsNativo.js` recorta as posições UTF-16 e os estilos originais; `src/main/docsNativos.js` vincula o conteúdo ao hash do HTML atual. O gancho fixo do Espanso também encaminha esses atalhos estáticos ao TextCDSP, que cola silenciosamente. Copiar/Inserir usam o mesmo preparo. Edição do conteúdo invalida o vínculo nativo. Fontes, tamanhos, recuos, espaçamentos, bordas, tabelas, entidades e notas permanecem no conteúdo nativo; apenas o título é promovido a nível 2. O HTML original com imagens incorporadas acompanha os tópicos que as contêm.
+- Auditoria: **133.915 registros de estilo**, texto e posições conferidos contra as fontes nos 1.209 tópicos; 575 tópicos com imagens e 61 com referências a notas. Os cabeçalhos do HTML coincidiram com os nativos nas 98 guias. A leitura bruta dos DOCX coincide em 93/98; as cinco diferenças de exportação estão preservadas em `fontes-conferencia.json`, sem substituir a cópia atual do Drive por versões antigas.
+- Prova no Docs: Título 2, fonte original, primeira linha de **35,45 pt**, borda de **0,5 pt** e uma nota de rodapé real confirmados por exportação DOCX. **Imagens nativas ficaram vazias na automação**, inclusive no controle copiado diretamente da fonte; HTML com os PNG incorporados produziu as três imagens. Não atribuir a causa ao navegador como fato: ainda falta distinguir a automação de um defeito no transporte real.
+- Windows real: escrita, leitura binária e restauração do `Chromium Web Custom MIME Data Format` aprovadas, com igualdade dos dois formatos nativos. Testes: **1.011 JavaScript e 19 Python aprovados**; 23 verificações do editor haviam passado na etapa anterior e o código do editor não mudou desde então.
+- Candidato compilado: `dist/TextCDSP-Setup-0.9.10.exe`. O build conferiu 55 YAML e 92 arquivos nativos (índice + 91 guias), iguais às fontes. **Não instalado e não publicado como Release.**
+
+Dados para retomar e reconstruir: **`dados-checkpoint/topicos-2026-12-14/reorganizacao-nativa-2026-12-15/`**. Contém os 98 DOCX, capturas nativas/HTML em gzip, oficiais ativos, `docs-nativos/`, relatórios e evidências, com manifesto SHA-256. Para um clone novo, copiar `oficiais-ativos/` para `snippets-oficiais/` e `docs-nativos/` para a pasta homônima da raiz antes de compilar. A autorização anterior do usuário para incluir DOCX e snippets internos no Git também cobre este snapshot da mesma tarefa.
+
+Próxima ação concreta: usar `scripts/testes-docs-nativo/colar-manualmente.js` com Electron para pôr a amostra CLÍNICA BOM PASTOR no clipboard real do Windows. No documento de teste do Docs, efetuar **Ctrl+A e Ctrl+V fisicamente**; conferir as três imagens e exportar novamente. O script guarda a cópia anterior em memória e a restaura quando `tmp/encerra-colagem-manual` for criado. Estado em `tmp/colagem-manual-estado.json`. Se houver imagens vazias, continuar a correção; se funcionarem, comparar pixels dos três PNG com os originais, registrar o aceite e só então considerar a fidelidade concluída. Não é necessário reinstalar o aplicativo para este ensaio.
+
+## Histórico anterior — fidelidade 1:1 NÃO concluída (15/12/2026)
+
+**Esta seção substitui a declaração de conclusão da formatação na 0.9.9 abaixo.** O usuário identificou corretamente fontes e recuos diferentes. A versão 0.9.9 não atende a inserções 1:1. Não distribuir o instalador anterior como solução desta exigência.
+
+Foram corrigidas, no código de trabalho ainda não publicado, perdas concretas: leitura de `docDefaults/pPrDefault`, herança por atributo de recuo/espaçamento, fonte e tamanho originais, medidas fracionárias, recuo de primeira linha sem tabulação artificial e espessura original das bordas. O editor conserva esses valores ao abrir, editar e salvar. Fontes usadas nas fontes foram ampliadas para incluir Times, Georgia, Arial Unicode MS e Roboto. O fallback Times New Roman foi confirmado na cópia nativa do documento 01; não foi certificado individualmente para todos os documentos com fonte omitida no DOCX.
+
+Passaram **1.003 testes JavaScript**, **19 testes Python**, **23 verificações no Electron**. Uma preparação dos 1.266 tópicos preservou todos os atalhos e passou na conferência do modelo/cópia. A auditoria XML conferiu 2.414 propriedades de fundo e borda dos títulos, agora incluindo a espessura original, sem divergências. **Não foi aplicada aos oficiais.** Esses testes internos não provam igualdade no Docs.
+
+### Ensaio real no navegador do ChatGPT
+
+Origem: [01. Esclarecimentos](https://docs.google.com/document/d/1P4SMP94GohhKBzuAslAV9Og05L_eBqXWUFhDvECre5s/edit).
+Destino: [documento de teste existente](https://docs.google.com/document/d/1VIglr7nQPWWuKhAq7RitfxGV1JSAR7D1qCz7ylMXmh8/edit).
+
+1. A colagem de HTML exato conservou Times New Roman, mas o Docs mudou o recuo de 35,45 para 35 pt e bordas de 0,5 para 0,75 pt. Também aplicou um fator de 1,2 ao `line-height` recebido. Colar dentro de um título ainda herdou estilos do destino; repetir em Texto normal isolou as perdas de importação do HTML.
+2. A cópia nativa do Docs contém `application/x-vnd.google-docs-document-slice-clip+wrapped`, além de HTML/texto. Repassar os formatos nativos conservou fonte, recuos, espaçamento e bordas no trecho examinado.
+3. Foi recortado **o primeiro tópico** diretamente no conteúdo nativo (`dsl_spacers`, fatias de estilos e metadados). O único estilo alterado foi `ps_hd:3` para `ps_hd:2`. No destino, a cópia retornou **h2**, Times New Roman 14 pt, primeira linha 35,45 pt, linhas superior/inferior 0,5 pt, fundo cinza e entrelinha idêntica à origem. O fallback HTML do ensaio dizia “FALLBACK NÃO FIEL”; ele não apareceu, confirmando o uso do formato nativo.
+4. A exportação DOCX do ensaio confirmou **Heading2**, bordas `sz=4`, recuo `firstLine=709`, espaçamento `line=276` e `after=80`, além de Times New Roman. É uma prova do protótipo, não da expansão por atalho no aplicativo.
+
+**Evidências:** `dados-checkpoint/topicos-2026-12-14/ensaio-fidelidade-2026-12-15/`: DOCX do ensaio, comparação com XML, testes e relatório da preparação não aplicada.
+
+### Estado e ponto de continuação
+
+- Biblioteca ativa e instalador permanecem na 0.9.9, sem a nova preparação de métricas. Não houve build, instalação, commit ou push desta etapa.
+- Extração experimental: `tmp/topicos-drive-metricas-exatas.json`. Staging experimental: `output/reorganizacao-topicos/staging-1797342240587-fefd4f/`. O relatório corrente foi restaurado do snapshot 0.9.9 para corresponder à biblioteca ativa; o relatório experimental está salvo nas evidências.
+- `scripts/ensaio-docs-nativo/recortar.js` registra o protótipo; não é importado pelo aplicativo. Só aceita recortes em parágrafos completos e recusa entidades/objetos ainda não certificados. O exemplo real foi executado no navegador. Não generalizar para tabelas, imagens, notas e campos sem testes específicos.
+- `scripts/ensaio-docs-nativo/coletor.js` é uma ferramenta de ensaio para receber colagem nativa em loopback e salvar em `tmp/docs-nativo`. **A conexão do navegador do ChatGPT a 127.0.0.1:8787 expirou; nenhuma captura foi salva pelo coletor. O processo foi encerrado.** A coleta no navegador e a transferência para o workspace ainda precisam de uma ponte compatível com o navegador solicitado. Não mudar firewall, isolamento ou navegador sem autorização.
+- A tentativa anterior de download com data URI foi rejeitada pela política do navegador; não contornar esse bloqueio. A exportação normal do Google Docs funcionou e foi usada para guardar a evidência documental.
+- Próxima implementação: armazenar o conteúdo nativo por tópico, vinculado ao texto/HTML de origem por hash; transportá-lo também no Copiar/Inserir e no gancho de atalhos existente. O Espanso `html:` sozinho não carrega esse formato. Testar a escrita pelo ClipboardItem do Electron no Windows antes de habilitar esse transporte. Alterações locais de conteúdo devem invalidar a cópia nativa antiga, evitando inserir texto desatualizado.
+- Preservar os 300 externos, todos os 1.266 atalhos, as 28 subpastas, e exclusão de Arquivados/Excluídos. Só reaplicar a biblioteca depois de provar a expansão real nativa, inclusive imagens/tabelas/notas, e comparar a fonte com a inserção no Docs. Sem essa prova, não anunciar “1:1”.
+
+## Histórico — correção parcial da formatação na 0.9.9
+
+**Registro histórico, superado pelo diagnóstico 1:1 acima.** A reorganização 0.9.8 abaixo conservava texto, links e nível de título, mas a afirmação de preservação visual era incompleta: o importador descartava o fundo da célula e reduzia suas bordas a uma caixa; o editor descartava estilos dos parágrafos dentro da célula.
 
 O usuário pediu refazer seguindo a formatação original. Na **0.9.9**:
 

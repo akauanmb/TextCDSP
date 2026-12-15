@@ -1,0 +1,712 @@
+{
+  "guias": 98,
+  "iguais": 93,
+  "resultados": [
+    {
+      "nome": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA — 4. Acolhimento Institucional",
+      "igual": true,
+      "caracteresNativos": 42164,
+      "caracteresDocx": 42164,
+      "diferenca": null
+    },
+    {
+      "nome": "24. Tópicos de FORA DO SUS — 5. Bomba de Infusão de Insulina",
+      "igual": true,
+      "caracteresNativos": 39601,
+      "caracteresDocx": 39601,
+      "diferenca": null
+    },
+    {
+      "nome": "24. Tópicos de FORA DO SUS — 1. Tópicos Gerais",
+      "igual": true,
+      "caracteresNativos": 10422,
+      "caracteresDocx": 10422,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — TÓPICOS DE MEDICAMENTO 1A E ESTRATÉGICO",
+      "igual": true,
+      "caracteresNativos": 35967,
+      "caracteresDocx": 35967,
+      "diferenca": null
+    },
+    {
+      "nome": "23. Tópicos de TFD — Tópicos Gerais",
+      "igual": true,
+      "caracteresNativos": 117197,
+      "caracteresDocx": 117197,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — 06 - Contrarrazões",
+      "igual": true,
+      "caracteresNativos": 43066,
+      "caracteresDocx": 43066,
+      "diferenca": null
+    },
+    {
+      "nome": "11. Cabimento de recursos do Estado — Guia 1",
+      "igual": true,
+      "caracteresNativos": 22941,
+      "caracteresDocx": 22941,
+      "diferenca": null
+    },
+    {
+      "nome": "25.1. Valores SIGTAP 2026 — Pedidos",
+      "igual": true,
+      "caracteresNativos": 4884,
+      "caracteresDocx": 4884,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — 07 - Contraminuta",
+      "igual": true,
+      "caracteresNativos": 89832,
+      "caracteresDocx": 89832,
+      "diferenca": null
+    },
+    {
+      "nome": "14. Impugnações obrigações de fazer — Guia 1",
+      "igual": true,
+      "caracteresNativos": 82654,
+      "caracteresDocx": 82654,
+      "diferenca": null
+    },
+    {
+      "nome": "20. Tópicos de TERAPIAS — Oxigenoterapia",
+      "igual": true,
+      "caracteresNativos": 31501,
+      "caracteresDocx": 31501,
+      "diferenca": null
+    },
+    {
+      "nome": "20. Tópicos de TERAPIAS — Direcionamento",
+      "igual": true,
+      "caracteresNativos": 12151,
+      "caracteresDocx": 12151,
+      "diferenca": null
+    },
+    {
+      "nome": "24. Tópicos de FORA DO SUS — 4. Sensor de glicose",
+      "igual": true,
+      "caracteresNativos": 51645,
+      "caracteresDocx": 51645,
+      "diferenca": null
+    },
+    {
+      "nome": "09. Honorários advocatícios — Guia 1",
+      "igual": true,
+      "caracteresNativos": 124312,
+      "caracteresDocx": 124312,
+      "diferenca": null
+    },
+    {
+      "nome": "20. Tópicos de TERAPIAS — Tópicos Específicos",
+      "igual": true,
+      "caracteresNativos": 69094,
+      "caracteresDocx": 69094,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — 09 - Impugnações",
+      "igual": true,
+      "caracteresNativos": 42349,
+      "caracteresDocx": 42349,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — PROVA TÉCNICA E DEMONSTRAÇÃO DO CUMPRIMENTO",
+      "igual": true,
+      "caracteresNativos": 8218,
+      "caracteresDocx": 8218,
+      "diferenca": null
+    },
+    {
+      "nome": "25.1. Valores SIGTAP 2026 — T - Z",
+      "igual": true,
+      "caracteresNativos": 127030,
+      "caracteresDocx": 127030,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — CONSTRIÇÃO DE VERBAS PÚBLICAS E MEIOS EXECUTIVOS",
+      "igual": true,
+      "caracteresNativos": 38111,
+      "caracteresDocx": 38111,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — 01 - Contestação",
+      "igual": true,
+      "caracteresNativos": 81321,
+      "caracteresDocx": 81321,
+      "diferenca": null
+    },
+    {
+      "nome": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA — 2. Internação Voluntária",
+      "igual": false,
+      "caracteresNativos": 13556,
+      "caracteresDocx": 13586,
+      "diferenca": {
+        "posicao": 10578,
+        "nativo": "toderecursosextrahospitalaresart4ºdaleinº102162001laudomedicocircunstanciadoeatualizadocontendoosrequisitosdaresolucaocfmnº20572013art6ºcaputdaleinº10",
+        "docx": "toderecursosextrahospitalaresart4ºdaleinº102162001selecionarlaudomedicocircunstanciadoeatualizadocontendoosrequisitosdaresolucaocfmnº20572013art6ºcapu"
+      }
+    },
+    {
+      "nome": "21. Tópicos de HOME CARE — Tópicos Gerais de Home Care",
+      "igual": true,
+      "caracteresNativos": 62229,
+      "caracteresDocx": 62229,
+      "diferenca": null
+    },
+    {
+      "nome": "24. Tópicos de FORA DO SUS — 6. Avaliação neuropsicológica",
+      "igual": true,
+      "caracteresNativos": 25649,
+      "caracteresDocx": 25649,
+      "diferenca": null
+    },
+    {
+      "nome": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA — Observações",
+      "igual": true,
+      "caracteresNativos": 1217,
+      "caracteresDocx": 1217,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — Conclusões",
+      "igual": true,
+      "caracteresNativos": 5474,
+      "caracteresDocx": 5474,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — SUCUMBÊNCIA: HONORÁRIOS E CUSTAS",
+      "igual": true,
+      "caracteresNativos": 29593,
+      "caracteresDocx": 29593,
+      "diferenca": null
+    },
+    {
+      "nome": "20. Tópicos de TERAPIAS — Impug Orçamentos",
+      "igual": true,
+      "caracteresNativos": 15590,
+      "caracteresDocx": 15590,
+      "diferenca": null
+    },
+    {
+      "nome": "21.1. Valores Home Care 2025 — Guia 1",
+      "igual": true,
+      "caracteresNativos": 6164,
+      "caracteresDocx": 6164,
+      "diferenca": null
+    },
+    {
+      "nome": "21. Tópicos de HOME CARE — Valor da Causa",
+      "igual": true,
+      "caracteresNativos": 6478,
+      "caracteresDocx": 6478,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — NULIDADES, LIMITES DA DECISÃO E TÉCNICA RECURSAL",
+      "igual": true,
+      "caracteresNativos": 31585,
+      "caracteresDocx": 31585,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — 03 - Embargos",
+      "igual": true,
+      "caracteresNativos": 43726,
+      "caracteresDocx": 43726,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — PRESSUPOSTOS FORMAIS E REPRESENTAÇÃO PROCESSUAL",
+      "igual": true,
+      "caracteresNativos": 10562,
+      "caracteresDocx": 10562,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — TÓPICOS CANABIDIOL",
+      "igual": true,
+      "caracteresNativos": 64776,
+      "caracteresDocx": 64776,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — PRELIMINAR DE USO GERAL",
+      "igual": false,
+      "caracteresNativos": 5934,
+      "caracteresDocx": 6012,
+      "diferenca": {
+        "posicao": 2301,
+        "nativo": "acaodopedidonadecisaojudicialcpcart10art141eart492adecisaojudicialdeveobservarrigorosamenteoprincipiodacongruenciaconsagradonoartigo141docodigodeproce",
+        "docx": "acaodopedidonadecisaojudicialcpcart10art141eart492principiodacongruenciaelimitacaodopedidonadecisaojudicialcpcart10art141eart492adecisaojudicialdeveob"
+      }
+    },
+    {
+      "nome": "20. Tópicos de TERAPIAS — DENVER",
+      "igual": true,
+      "caracteresNativos": 35331,
+      "caracteresDocx": 35331,
+      "diferenca": null
+    },
+    {
+      "nome": "07. Mérito remanescente e demais tópicos do setor — Guia 1",
+      "igual": true,
+      "caracteresNativos": 44268,
+      "caracteresDocx": 44268,
+      "diferenca": null
+    },
+    {
+      "nome": "25.1. Valores SIGTAP 2026 — Sumário",
+      "igual": true,
+      "caracteresNativos": 15433,
+      "caracteresDocx": 15433,
+      "diferenca": null
+    },
+    {
+      "nome": "25.1. Valores SIGTAP 2026 — D - H",
+      "igual": true,
+      "caracteresNativos": 38455,
+      "caracteresDocx": 38455,
+      "diferenca": null
+    },
+    {
+      "nome": "06. Danos morais, estéticos ou materiais — Guia 1",
+      "igual": true,
+      "caracteresNativos": 98931,
+      "caracteresDocx": 98931,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — MED DE USO HOSPITALAR",
+      "igual": false,
+      "caracteresNativos": 5835,
+      "caracteresDocx": 6158,
+      "diferenca": {
+        "posicao": 646,
+        "nativo": "umulavinculante61cnjenunciadonº14tjmtenunciadonº04nocasodosautosaparteautorapleiteiaofornecimentodeimunoglobulinadecoelhoantitimocitoshumanos25mgcomer",
+        "docx": "umulavinculante61cnjenunciadonº14tjmtenunciadonº04imunoglobulinadecoelhoantitimocitoshumanos25mgthymoglobulinemedicamentovinculadoaprocedimentohospita"
+      }
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — 08 - Mandado de Segurança",
+      "igual": true,
+      "caracteresNativos": 51710,
+      "caracteresDocx": 51710,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — TÓPICOS GERAIS DE DEFESA",
+      "igual": true,
+      "caracteresNativos": 17441,
+      "caracteresDocx": 17441,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — 05 - Agravo Interno",
+      "igual": true,
+      "caracteresNativos": 23343,
+      "caracteresDocx": 23343,
+      "diferenca": null
+    },
+    {
+      "nome": "01. Esclarecimentos: tempestividade e segredo de justiça — Guia 1",
+      "igual": true,
+      "caracteresNativos": 31252,
+      "caracteresDocx": 31252,
+      "diferenca": null
+    },
+    {
+      "nome": "26. Juizados das Comarcas — MAM",
+      "igual": true,
+      "caracteresNativos": 120025,
+      "caracteresDocx": 120025,
+      "diferenca": null
+    },
+    {
+      "nome": "17. Preliminares de Reclamação — Guia 1",
+      "igual": true,
+      "caracteresNativos": 35042,
+      "caracteresDocx": 35042,
+      "diferenca": null
+    },
+    {
+      "nome": "20. Tópicos de TERAPIAS — Impug Cump Sentença",
+      "igual": true,
+      "caracteresNativos": 55978,
+      "caracteresDocx": 55978,
+      "diferenca": null
+    },
+    {
+      "nome": "02. Preliminares das contestações — Guia 1",
+      "igual": true,
+      "caracteresNativos": 178076,
+      "caracteresDocx": 178076,
+      "diferenca": null
+    },
+    {
+      "nome": "15. Contra Núcleo Saúde — Guia 1",
+      "igual": true,
+      "caracteresNativos": 52702,
+      "caracteresDocx": 52702,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — TÓPICOS MEDICAMENTO SEM REGISTRO NA ANVISA",
+      "igual": true,
+      "caracteresNativos": 23372,
+      "caracteresDocx": 23372,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — SUCESSÃO PROCESSUAL E FALECIMENTO DA PARTE",
+      "igual": true,
+      "caracteresNativos": 16299,
+      "caracteresDocx": 16299,
+      "diferenca": null
+    },
+    {
+      "nome": "20. Tópicos de TERAPIAS — CR REsp Terapias",
+      "igual": true,
+      "caracteresNativos": 10578,
+      "caracteresDocx": 10578,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — VALOR DA CAUSA",
+      "igual": true,
+      "caracteresNativos": 5860,
+      "caracteresDocx": 5860,
+      "diferenca": null
+    },
+    {
+      "nome": "16. Preliminares de Mandado de segurança — Guia 1",
+      "igual": true,
+      "caracteresNativos": 30457,
+      "caracteresDocx": 30457,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — COMPETÊNCIA E ADEQUAÇÃO DO RITO",
+      "igual": true,
+      "caracteresNativos": 21079,
+      "caracteresDocx": 21079,
+      "diferenca": null
+    },
+    {
+      "nome": "20. Tópicos de TERAPIAS — ABA",
+      "igual": true,
+      "caracteresNativos": 35832,
+      "caracteresDocx": 35832,
+      "diferenca": null
+    },
+    {
+      "nome": "04. Multa cominatória — Guia 1",
+      "igual": true,
+      "caracteresNativos": 45643,
+      "caracteresDocx": 45643,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — LEGITIMIDADE PASSIVA E REPARTIÇÃO ENTRE ENTES",
+      "igual": true,
+      "caracteresNativos": 46289,
+      "caracteresDocx": 46289,
+      "diferenca": null
+    },
+    {
+      "nome": "24. Tópicos de FORA DO SUS — 2.1. Fórmulas - Municípios",
+      "igual": true,
+      "caracteresNativos": 6090,
+      "caracteresDocx": 6090,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — 04 - Agravo de Instrumento",
+      "igual": true,
+      "caracteresNativos": 39243,
+      "caracteresDocx": 39243,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — Tópicos Novos - Não validados",
+      "igual": true,
+      "caracteresNativos": 0,
+      "caracteresDocx": 0,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — Tópicos",
+      "igual": true,
+      "caracteresNativos": 258636,
+      "caracteresDocx": 258636,
+      "diferenca": null
+    },
+    {
+      "nome": "24. Tópicos de FORA DO SUS — 2. Fórmulas",
+      "igual": true,
+      "caracteresNativos": 147116,
+      "caracteresDocx": 147116,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — CONDUTA DAS PARTES E BOA-FÉ OBJETIVA",
+      "igual": true,
+      "caracteresNativos": 5352,
+      "caracteresDocx": 5352,
+      "diferenca": null
+    },
+    {
+      "nome": "21. Tópicos de HOME CARE — Energia Elétrica",
+      "igual": true,
+      "caracteresNativos": 24541,
+      "caracteresDocx": 24541,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — CONDIÇÕES DA AÇÃO E EXTINÇÃO SEM MÉRITO",
+      "igual": true,
+      "caracteresNativos": 10806,
+      "caracteresDocx": 10806,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — TÓPICOS SUBJETIVOS - CONTESTAÇÃO",
+      "igual": true,
+      "caracteresNativos": 26084,
+      "caracteresDocx": 26084,
+      "diferenca": null
+    },
+    {
+      "nome": "25.1. Valores SIGTAP 2026 — A - C",
+      "igual": true,
+      "caracteresNativos": 54549,
+      "caracteresDocx": 54549,
+      "diferenca": null
+    },
+    {
+      "nome": "03. Preliminares de contrarrazões — Guia 1",
+      "igual": false,
+      "caracteresNativos": 136420,
+      "caracteresDocx": 129119,
+      "diferenca": {
+        "posicao": 28244,
+        "nativo": "radonaoocorreuquantoaopontoorasuscitadovalidadoporinadmissibilidadedorecursoextraordinarioausenciadeesgotamentodasviasrecursaisinternascabimentodeemba",
+        "docx": "radonaoocorreuquantoaopontoorasuscitadovalidadoporvalidadoporinadmissibilidadedorecursoextraordinarioacordaorecorridoestadeacordocomentendimentoexarad"
+      }
+    },
+    {
+      "nome": "23. Tópicos de TFD — TFD de Câncer",
+      "igual": true,
+      "caracteresNativos": 14650,
+      "caracteresDocx": 14650,
+      "diferenca": null
+    },
+    {
+      "nome": "10. Nulidades de sentença e outras decisões — Guia 1",
+      "igual": true,
+      "caracteresNativos": 23530,
+      "caracteresDocx": 23530,
+      "diferenca": null
+    },
+    {
+      "nome": "21. Tópicos de HOME CARE — Tópicos Específicios \"Home Care\"",
+      "igual": true,
+      "caracteresNativos": 60383,
+      "caracteresDocx": 60383,
+      "diferenca": null
+    },
+    {
+      "nome": "25.1. Valores SIGTAP 2026 — Tópico Padrão",
+      "igual": true,
+      "caracteresNativos": 432,
+      "caracteresDocx": 432,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — SOLIDARIEDADE - MUNICÍPIO - UNIÃO",
+      "igual": true,
+      "caracteresNativos": 76175,
+      "caracteresDocx": 76175,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — ORÇAMENTOS E PRESTAÇÃO DE CONTAS",
+      "igual": true,
+      "caracteresNativos": 26634,
+      "caracteresDocx": 26634,
+      "diferenca": null
+    },
+    {
+      "nome": "13. Impugnações obrigações pecuniárias — Guia 1",
+      "igual": true,
+      "caracteresNativos": 40048,
+      "caracteresDocx": 40048,
+      "diferenca": null
+    },
+    {
+      "nome": "20. Tópicos de TERAPIAS — Avaliação Neuropsicológica",
+      "igual": true,
+      "caracteresNativos": 25447,
+      "caracteresDocx": 25447,
+      "diferenca": null
+    },
+    {
+      "nome": "08. Solidariedade e direcionamento — Guia 1",
+      "igual": true,
+      "caracteresNativos": 21946,
+      "caracteresDocx": 21946,
+      "diferenca": null
+    },
+    {
+      "nome": "05. Provas a produzir — Guia 1",
+      "igual": true,
+      "caracteresNativos": 12511,
+      "caracteresDocx": 12511,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — TÓPICOS CMED",
+      "igual": true,
+      "caracteresNativos": 17212,
+      "caracteresDocx": 17212,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — RECLAMAÇÃO CONSTITUCIONAL",
+      "igual": true,
+      "caracteresNativos": 120215,
+      "caracteresDocx": 120215,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — TÓPICOS MED ONCOLÓGICO",
+      "igual": true,
+      "caracteresNativos": 94952,
+      "caracteresDocx": 94952,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — TÓPICOS DE MEDICAMENTO BÁSICO, 1B e 2",
+      "igual": true,
+      "caracteresNativos": 22768,
+      "caracteresDocx": 22768,
+      "diferenca": null
+    },
+    {
+      "nome": "18. Contra orçamentos e bloqueios ou Prestação de contas — Guia 1",
+      "igual": true,
+      "caracteresNativos": 29849,
+      "caracteresDocx": 29849,
+      "diferenca": null
+    },
+    {
+      "nome": "25.1. Valores SIGTAP 2026 — I - S",
+      "igual": true,
+      "caracteresNativos": 61706,
+      "caracteresDocx": 61706,
+      "diferenca": null
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — 02 - Apelação",
+      "igual": true,
+      "caracteresNativos": 70340,
+      "caracteresDocx": 70340,
+      "diferenca": null
+    },
+    {
+      "nome": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA — 3. Produção de Provas",
+      "igual": true,
+      "caracteresNativos": 17274,
+      "caracteresDocx": 17274,
+      "diferenca": null
+    },
+    {
+      "nome": "24. Tópicos de FORA DO SUS — 7. Exame urodinâmico",
+      "igual": true,
+      "caracteresNativos": 4057,
+      "caracteresDocx": 4057,
+      "diferenca": null
+    },
+    {
+      "nome": "20. Tópicos de TERAPIAS — Municípios - Terapia",
+      "igual": true,
+      "caracteresNativos": 30309,
+      "caracteresDocx": 30309,
+      "diferenca": null
+    },
+    {
+      "nome": "22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA — 1. Internação Compulsória",
+      "igual": false,
+      "caracteresNativos": 80691,
+      "caracteresDocx": 80881,
+      "diferenca": {
+        "posicao": 17994,
+        "nativo": "todesaudeart68parunicoiportariadeconsolidacaomsnº3identificacaodomediconomecrmufrqetelefoneemailenderecoart2º1ºiiiviieviiidaresolucaocfmnº23812024iden",
+        "docx": "todesaudeart68parunicoiportariadeconsolidacaomsnº3selecionaridentificacaodomediconomecrmufrqetelefoneemailenderecoart2º1ºiiiviieviiidaresolucaocfmnº23"
+      }
+    },
+    {
+      "nome": "25. Tópicos de PROCEDIMENTOS — TESES CASUÍSTICAS / PEDIDOS ATIVOS DO ESTADO",
+      "igual": true,
+      "caracteresNativos": 5300,
+      "caracteresDocx": 5300,
+      "diferenca": null
+    },
+    {
+      "nome": "12. Contrarrazões de agravo de instrumento — Guia 1",
+      "igual": true,
+      "caracteresNativos": 2701,
+      "caracteresDocx": 2701,
+      "diferenca": null
+    },
+    {
+      "nome": "24. Tópicos de FORA DO SUS — 3.1. Fraldas - Municípios com farmácia",
+      "igual": true,
+      "caracteresNativos": 20398,
+      "caracteresDocx": 20398,
+      "diferenca": null
+    },
+    {
+      "nome": "20. Tópicos de TERAPIAS — PEDIASUIT",
+      "igual": true,
+      "caracteresNativos": 29172,
+      "caracteresDocx": 29172,
+      "diferenca": null
+    },
+    {
+      "nome": "20. Tópicos de TERAPIAS — CR REx Terapias",
+      "igual": true,
+      "caracteresNativos": 14077,
+      "caracteresDocx": 14077,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — TÓPICOS MEDICAMENTOS FORA DO SUS",
+      "igual": true,
+      "caracteresNativos": 13428,
+      "caracteresDocx": 13428,
+      "diferenca": null
+    },
+    {
+      "nome": "24. Tópicos de FORA DO SUS — 3. Fraldas",
+      "igual": true,
+      "caracteresNativos": 33081,
+      "caracteresDocx": 33081,
+      "diferenca": null
+    },
+    {
+      "nome": "19. Tópicos de MEDICAMENTOS — IMPUGNAÇÃO AO CUMP. DE SENTENÇA",
+      "igual": true,
+      "caracteresNativos": 37130,
+      "caracteresDocx": 37130,
+      "diferenca": null
+    }
+  ]
+}

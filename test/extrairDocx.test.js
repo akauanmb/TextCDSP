@@ -174,7 +174,7 @@ test('fontes: Times vira Times New Roman; as da lista ficam; as de fora são des
   assert.equal(fonte('Times'), 'Times New Roman');
   assert.equal(fonte('Arial'), 'Arial');
   assert.equal(fonte('Calibri'), 'Calibri');
-  assert.equal(fonte('Arial Unicode MS'), undefined);
+  assert.equal(fonte('Arial Unicode MS'), 'Arial Unicode MS');
   assert.equal(fonte('Century Gothic'), undefined);
 });
 

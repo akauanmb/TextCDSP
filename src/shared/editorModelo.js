@@ -128,6 +128,7 @@
   }
 
   function temFormatacao(modelo) {
+    if (modelo.some((b) => b.metricas)) return true;
     if (modelo.some((b) => b.titulo === 2)) return true;
     // A tabulação também conta: só no html ela dá recuo no Google Docs; em texto simples (replace:) não (ESPANSO-NOTAS P19).
     return modelo.some((b) => b.tipo === 'li' || ehCelula(b) || (b.alinhamento && b.alinhamento !== 'left') || b.recuo > 0 || Boolean(b.fundo) || temBordas(b) || b.runs.some((r) => !semFormato(r.f) || r.t.includes('	')));
@@ -330,8 +331,8 @@
     const semTitulos = mudarTitulo(modelo, ini, fim, 0);
     const limpo = mapearIntervalo(semTitulos, ini, fim, (f) => f.quebraParagrafo ? { quebraParagrafo: true } : {});
     return limpo.map((b, k) => {
-      if (!tocaBloco(modelo, comeco, k, ini, fim) || (!b.alinhamento && !b.recuo && !b.fundo && !b.bordas && !b.titulo)) return b;
-      const { alinhamento, recuo, fundo, bordas, titulo, ...resto } = b;
+      if (!tocaBloco(modelo, comeco, k, ini, fim) || (!b.alinhamento && !b.recuo && !b.fundo && !b.bordas && !b.titulo && !b.metricas)) return b;
+      const { alinhamento, recuo, fundo, bordas, titulo, metricas, ...resto } = b;
       return resto;
     });
   }
@@ -368,6 +369,10 @@
     const valor = F.normalizarCor(cor || '') || '#000000';
     return mudarParagrafos(modelo, ini, fim, (b) => {
       const { bordas, ...resto } = b;
+      if (resto.metricas) {
+        resto.metricas = { ...resto.metricas };
+        for (const [, propriedade] of LADOS) delete resto.metricas[propriedade];
+      }
       if (lados.length === 0) return resto;
       const novas = {};
       for (const lado of lados) novas[lado] = valor;
@@ -404,6 +409,10 @@
       if (cor) bordas[lado] = cor[0].toLowerCase();
     }
     if (Object.keys(bordas).length > 0) r.bordas = bordas;
+    const metricas = {};
+    for (const k of F.METRICAS_PARAGRAFO) if (estilo[k] !== undefined) metricas[k] = estilo[k];
+    for (const [, k] of LADOS) if (estilo[k] && !estilo[k].startsWith('1px solid ')) metricas[k] = estilo[k];
+    if (Object.keys(metricas).length) r.metricas = metricas;
     return r;
   }
 
@@ -418,6 +427,7 @@
         if (cor) estilo[propriedade] = `1px solid ${cor}`;
       }
     }
+    Object.assign(estilo, bloco.metricas || {});
     return estilo;
   }
 
@@ -448,6 +458,12 @@
         saida.push({ ...clonarBloco(b), nivel });
       } else {
         const { recuo, ...resto } = clonarBloco(b);
+        if (b.metricas && b.metricas['margin-left'] !== undefined) {
+          const atualPt = Number.parseFloat(b.metricas['margin-left']);
+          const pt = Math.max(0, atualPt + passo * F.RECUO_PT);
+          saida.push({ ...resto, recuo: pt / F.RECUO_PT, metricas: { ...b.metricas, 'margin-left': `${pt}pt` } });
+          return;
+        }
         const novo = Math.max(0, Math.min(F.NIVEIS_DE_RECUO, (recuo || 0) + passo));
         saida.push(novo > 0 ? { ...resto, recuo: novo } : resto);
       }
@@ -906,8 +922,9 @@
             for (const cel of tr.filhos || []) {
               if (cel.tipo !== 'elemento' || (cel.tag !== 'td' && cel.tag !== 'th')) continue;
               const borda = ((/#[0-9a-fA-F]{6}/.exec((cel.estilo && cel.estilo.border) || '') || [])[0] || '').toLowerCase();
-              const temParagrafos = (nos) => nos.some((n) => n.tipo === 'elemento' && (n.tag === 'h2' || (n.tag === 'p' && Object.keys(n.estilo || {}).some((k) => k === 'background-color' || k.startsWith('border-') || k === 'margin-left')) || temParagrafos(n.filhos || [])));
-              const celulaEstilo = { ...(cel.estilo || {}) }; delete celulaEstilo.border;
+              const temParagrafos = (nos) => nos.some((n) => n.tipo === 'elemento' && (n.tag === 'h2' || (n.tag === 'p' && Object.keys(n.estilo || {}).some((k) => k === 'background-color' || k.startsWith('border-') || F.METRICAS_PARAGRAFO.includes(k))) || temParagrafos(n.filhos || [])));
+              const celulaEstilo = { ...(cel.estilo || {}) };
+              if (celulaEstilo.border?.startsWith('1px solid ')) delete celulaEstilo.border;
               abrir({ tipo: 'celula', tabela: id, linha, coluna, alinhamento: '', ...(temParagrafos(cel.filhos || []) ? { paragrafos: true } : {}), ...(cel.tag === 'th' ? { cabecalho: true } : {}), ...(borda ? { borda } : {}), ...(Object.keys(celulaEstilo).length ? { estiloCelula: celulaEstilo } : {}) });
               celulaAtual = atual;
               visitar(cel.filhos, f, null);
@@ -965,7 +982,7 @@
             if (no.estilo.color) n.cor = no.estilo.color;
             if (no.estilo['background-color']) n.fundo = no.estilo['background-color'];
             if (no.estilo['font-family']) n.fonte = no.estilo['font-family'];
-            if (no.estilo['font-size']) n.tamanho = parseInt(no.estilo['font-size'], 10);
+            if (no.estilo['font-size']) n.tamanho = parseFloat(no.estilo['font-size']);
           }
           visitar(no.filhos, n, contextoDeLista);
         }
@@ -1112,9 +1129,10 @@
             const formato = p.runs.find((r) => r.f.paragrafo)?.f.paragrafo;
             const alinhamento = formato ? formato.alinhamento : c.alinhamento;
             const estilo = { ...(alinhamento && alinhamento !== 'left' ? { 'text-align': alinhamento } : {}), ...estiloDeFundoEBordas(formato || {}) };
-            if (formato?.recuo > 0) estilo['margin-left'] = `${formato.recuo * F.RECUO_PT}pt`;
+            if (formato?.recuo > 0 && formato.metricas?.['margin-left'] === undefined) estilo['margin-left'] = `${formato.recuo * F.RECUO_PT}pt`;
             const no = noElemento(tag, p.runs.some((r) => r.t !== '') ? nosDoBloco({ tipo: 'p', runs: p.runs }, editor) : editor ? [] : [noTexto(NBSP)], estilo);
             if (editor && formato?.bordas) no.atributos['data-bordas'] = LADOS.filter(([lado]) => formato.bordas[lado]).map(([lado]) => `${lado}:${formato.bordas[lado]}`).join(' ');
+            if (editor && formato?.bordas) no.atributos['data-bordas-exatas'] = JSON.stringify(Object.fromEntries(LADOS.map(([, k]) => [k, estilo[k]]).filter(([, v]) => v)));
             return no;
           });
         } else if (c.alinhamento && c.alinhamento !== 'left') conteudo = [noElemento('p', conteudo, { 'text-align': c.alinhamento })];
@@ -1171,6 +1189,7 @@
         // O navegador desmembra as bordas em várias propriedades: a janela as relê de data-bordas.
         const bordas = LADOS.filter(([, propriedade]) => fundoEBordas[propriedade]).map(([lado]) => `${lado}:${bloco.bordas[lado].toLowerCase()}`);
         if (bordas.length > 0) p.atributos['data-bordas'] = bordas.join(' ');
+        if (bordas.length > 0) p.atributos['data-bordas-exatas'] = JSON.stringify(Object.fromEntries(LADOS.map(([, k]) => [k, estilo[k]]).filter(([, v]) => v)));
         arvore.push(p);
       } else if (blocoEmBranco(bloco)) {
         arvore.push(noElemento(bloco.titulo === 2 ? 'h2' : 'p', [noTexto(NBSP)], fundoEBordas));

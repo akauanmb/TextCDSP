@@ -38,16 +38,29 @@ def extract(data, name, body_override=None, promote_styles=None, recortar=True):
     warnings = collections.Counter()
     styles = {}
     defaults = {}
+    paragraph_defaults = {}
+    default_style = 'Normal'
     if 'word/styles.xml' in z.namelist():
         sx = ET.fromstring(z.read('word/styles.xml'))
         styles = {s.get(W+'styleId'): s for s in sx.findall(W+'style')}
         defaults = props(sx.find(W+'docDefaults/'+W+'rPrDefault/'+W+'rPr'))
+        paragraph_defaults = props(sx.find(W+'docDefaults/'+W+'pPrDefault/'+W+'pPr'))
+        default_style = next((s.get(W+'styleId') for s in sx.findall(W+'style') if s.get(W+'type')=='paragraph' and s.get(W+'default')=='1'),'Normal')
+    def merged(*layers):
+        result={}
+        for layer in layers:
+            for key,value in layer.items():
+                if key in ('spacing','ind','rFonts','lang') and key in result:
+                    clone=ET.Element(value.tag,{**result[key].attrib,**value.attrib})
+                    clone.extend(list(value));result[key]=clone
+                else:result[key]=value
+        return result
     def style_props(sid, kind, seen=None):
         seen = set() if seen is None else seen
         if not sid or sid in seen or sid not in styles: return {}
         seen.add(sid)
         s = styles[sid]
-        return {**style_props(val(s.find(W+'basedOn')), kind, seen), **props(s.find(W+kind))}
+        return merged(style_props(val(s.find(W+'basedOn')), kind, seen),props(s.find(W+kind)))
     rels = {}
     if 'word/_rels/document.xml.rels' in z.namelist():
         rels = {e.get('Id'):e.get('Target') for e in ET.fromstring(z.read('word/_rels/document.xml.rels')) if e.get('TargetMode') == 'External'}
@@ -93,7 +106,7 @@ def extract(data, name, body_override=None, promote_styles=None, recortar=True):
     refs = []
     def run(r, base):
         rp = props(r.find(W+'rPr'))
-        rp = {**base, **style_props(val(rp.get('rStyle')),'rPr'), **rp}
+        rp = merged(base,style_props(val(rp.get('rStyle')),'rPr'),rp)
         chunks=[]
         for n in r:
             if n.tag == W+'t': chunks.append(html.escape(n.text or ''))
@@ -109,11 +122,11 @@ def extract(data, name, body_override=None, promote_styles=None, recortar=True):
         if not out: return ''
         st={}
         font=rp.get('rFonts')
-        if font is not None:
-            f=font.get(W+'ascii') or font.get(W+'hAnsi')
-            if f: st['font-family']=f
+        f=(font.get(W+'ascii') or font.get(W+'hAnsi')) if font is not None else None
+        # O padrão sem rFonts foi conferido no conteúdo nativo copiado do Docs.
+        if f or defaults:st['font-family']=f or 'Times New Roman'
         size=val(rp.get('sz'))
-        if size and size.isdigit(): st['font-size']=str(int(size)/2)+'pt'
+        if size: st['font-size']=str(float(size)/2)+'pt'
         color=val(rp.get('color'))
         if re.fullmatch('[a-fA-F0-9]{6}',color): st['color']='#'+color
         bg=val(rp.get('highlight'))
@@ -139,28 +152,39 @@ def extract(data, name, body_override=None, promote_styles=None, recortar=True):
         return ''.join(out)
     def border(e):
         if e is not None and val(e) not in ('','none','nil'):
-            c=e.get(W+'color','000000');return '1px solid #'+(c if re.fullmatch('[a-fA-F0-9]{6}',c) else '000000')
+            c=e.get(W+'color','000000');kind={'single':'solid','double':'double','dotted':'dotted','dashed':'dashed'}.get(val(e),'solid')
+            size=str(float(e.get(W+'sz'))/8)+'pt' if e.get(W+'sz') is not None else '1px'
+            return size+' '+kind+' #'+(c if re.fullmatch('[a-fA-F0-9]{6}',c) else '000000')
         return None
     def para(p):
-        pp=props(p.find(W+'pPr'));sid=val(pp.get('pStyle'))
-        pp={**style_props(sid,'pPr'),**pp}; st={}
+        pp=props(p.find(W+'pPr'));sid=val(pp.get('pStyle'),default_style)
+        pp=merged(paragraph_defaults,style_props(sid,'pPr'),pp); st={}
         align=val(pp.get('jc')); align={'both':'justify','distribute':'justify'}.get(align,align)
         if align in ('left','right','center','justify'):st['text-align']=align
         ind=pp.get('ind')
-        if ind is not None:
-            left=float(ind.get(W+'left','0'))
-            if left>0:st['margin-left']=str(left/20)+'pt'
-            if ind.get(W+'firstLine') not in (None,'0'):warnings['recuo de primeira linha convertido em tabulação']+=1
+        st['margin-left']=str(float(ind.get(W+'left',ind.get(W+'start','0')))/20 if ind is not None else 0)+'pt'
+        st['margin-right']=str(float(ind.get(W+'right',ind.get(W+'end','0')))/20 if ind is not None else 0)+'pt'
+        first=float(ind.get(W+'firstLine','0'))-float(ind.get(W+'hanging','0')) if ind is not None else 0
+        st['text-indent']=str(first/20)+'pt'
+        spacing=pp.get('spacing')
+        st['margin-top']=str(float(spacing.get(W+'before','0'))/20 if spacing is not None else 0)+'pt'
+        st['margin-bottom']=str(float(spacing.get(W+'after','0'))/20 if spacing is not None else 0)+'pt'
+        if spacing is not None and spacing.get(W+'line'):
+            line=float(spacing.get(W+'line'))
+            st['line-height']=str(line/240*1.2) if spacing.get(W+'lineRule','auto')=='auto' else str(line/20)+'pt'
+        if not paragraph_defaults and ind is None and spacing is None:
+            for key in ('margin-left','margin-right','text-indent','margin-top','margin-bottom'):st.pop(key,None)
         b=pp.get('pBdr')
         if b is not None:
             for side in ('top','right','bottom','left'):
                 v=border(b.find(W+side))
                 if v:st['border-'+side]=v
+                edge=b.find(W+side)
+                if v and edge.get(W+'space') is not None:st['padding-'+side]=edge.get(W+'space')+'pt'
         shd=pp.get('shd')
         if shd is not None and re.fullmatch('[a-fA-F0-9]{6}',shd.get(W+'fill','')):st['background-color']='#'+shd.get(W+'fill')
-        base={**defaults,**style_props(sid,'rPr')}
+        base=merged(defaults,style_props(default_style,'rPr'),style_props(sid,'rPr'))
         content=inline(p,base)
-        if ind is not None and float(ind.get(W+'firstLine','0'))>0 and content:content='&#9;'+content
         content=content or '&nbsp;'
         num=pp.get('numPr')
         is_heading=heading_level(p)==2 and bool(text(p).strip())

@@ -1,0 +1,32 @@
+[
+  {
+    "arquivo": "auditoria-titulos-xml.json",
+    "bytes": 524409,
+    "sha256": "29ba7479214785c95ba0dacb1b2e19e488955a913863d714e737bd4902c8c085"
+  },
+  {
+    "arquivo": "comparacao.json",
+    "bytes": 3181,
+    "sha256": "1c77bc3720fa47241028bf3c4aba70677973ce261e718bd584cd834870c5c360"
+  },
+  {
+    "arquivo": "editor-metricas.json",
+    "bytes": 2293,
+    "sha256": "0220031fb556a430be2cff31038036ca9290606fe1612cf4da19f81e907aeb4a"
+  },
+  {
+    "arquivo": "ensaio-google-docs.docx",
+    "bytes": 33944,
+    "sha256": "04897a58870c87b11ee0bca9f8f5b3a5bbb13c4e0cbfaef0b32fbd26600eea25"
+  },
+  {
+    "arquivo": "preparacao-nao-aplicada.json",
+    "bytes": 6910817,
+    "sha256": "08d04368bbd9a17d5fadc79eaa6dd5e84c966d4d1745fbe5726cb9372afcf2a2"
+  },
+  {
+    "arquivo": "testes-javascript.log",
+    "bytes": 92363,
+    "sha256": "dcb2db23e6e9afbc4bb9cfb25afb4dc159d9d94b428e113984dcc0579855fbe1"
+  }
+]

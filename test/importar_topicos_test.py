@@ -23,6 +23,16 @@ def p(text, style=None):
     return '<w:p>'+('<w:pPr><w:pStyle w:val="'+style+'"/></w:pPr>' if style else '')+'<w:r><w:t>'+text+'</w:t></w:r></w:p>'
 
 class Importacao(unittest.TestCase):
+    def test_padroes_herdados_recuos_espacamento_e_fonte_nao_sao_aproximados(self):
+        styles=f'<w:styles xmlns:w="{W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman"/><w:sz w:val="28"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:ind w:firstLine="709" w:left="1418"/><w:spacing w:before="0" w:after="80" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>'
+        d=docx('<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:rPr><w:sz w:val="27"/></w:rPr><w:t>Corpo</w:t></w:r></w:p>',{'word/styles.xml':styles})
+        x=mod.extract(d,'Documento.docx')
+        self.assertIn('margin-left:70.9pt',x['html'])
+        self.assertIn('text-indent:35.45pt',x['html'])
+        self.assertIn('margin-bottom:0.0pt',x['html'])
+        self.assertIn('line-height:1.38',x['html'])
+        self.assertIn('font-family:Times New Roman;font-size:13.5pt',x['html'])
+        self.assertNotIn('&#9;',x['html'])
     def test_titulo2_direto_e_derivado_ficam_marcados_inclusive_em_tabela(self):
         styles=f'<w:styles xmlns:w="{W}"><w:style w:styleId="MeuTitulo"><w:basedOn w:val="Heading2"/></w:style></w:styles>'
         d=docx(p('Título','Heading2')+p('Corpo')+'<w:tbl><w:tr><w:tc>'+p('Outro título','MeuTitulo')+p('Corpo da célula')+'</w:tc></w:tr></w:tbl>',{'word/styles.xml':styles})

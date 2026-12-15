@@ -19,7 +19,7 @@ const { parseDocument, isMap, isSeq, isScalar, visit, Scalar } = require('yaml')
 const { precisaPreencher } = require('./preenchimento');
 
 // Sobe quando o formato do gancho mudar: o aplicador refaz match\oficial\ mesmo sem mudança nos oficiais.
-const VERSAO_GANCHO = 1;
+const VERSAO_GANCHO = 2;
 const NOME_DA_VARIAVEL = 'textcdsp';
 const PADRAO_CODIGO = /^[0-9a-f]{12}$/;
 const PADRAO_PIPE = /^\\\\\.\\pipe\\textcdsp-preencher-[0-9a-f]{12}$/;
@@ -55,9 +55,9 @@ function lerCodigo(recebido) {
   return PADRAO_CODIGO.test(texto) ? texto : null;
 }
 
-/** Os atalhos que ganham o gancho: os que perguntam campos ou escolhas e que o TextCDSP sabe preencher. */
+/** Campos/escolhas e trechos nativos do Docs, que precisam do transporte do TextCDSP. */
 function precisaDeGancho(snippet) {
-  return precisaPreencher(snippet);
+  return Boolean(snippet.docsNativo) || precisaPreencher(snippet);
 }
 
 function valorDoPar(mapa, chave) {

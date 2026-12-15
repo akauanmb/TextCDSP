@@ -1,0 +1,97 @@
+{
+  "passou": true,
+  "resultados": [
+    {
+      "nome": "abrir e salvar conserva dois títulos",
+      "passou": true
+    },
+    {
+      "nome": "texto tem separação entre título e corpo da célula",
+      "passou": true
+    },
+    {
+      "nome": "barra reconhece Texto normal dentro da célula",
+      "passou": true
+    },
+    {
+      "nome": "selector muda só o corpo da célula para título",
+      "passou": true
+    },
+    {
+      "nome": "cursor após redesenho fica no mesmo caractere",
+      "passou": true
+    },
+    {
+      "nome": "desfazer restaura o parágrafo comum",
+      "passou": true
+    },
+    {
+      "nome": "refazer restaura Título 2",
+      "passou": true
+    },
+    {
+      "nome": "voltar a Texto normal mantém o título vizinho",
+      "passou": true
+    },
+    {
+      "nome": "formatar trecho em título na célula não desloca o texto",
+      "passou": true
+    },
+    {
+      "nome": "Enter ao fim do título desenha parágrafo normal",
+      "passou": true
+    },
+    {
+      "nome": "br dentro do título não vira dois títulos",
+      "passou": true
+    },
+    {
+      "nome": "HTML de abertura conserva fundo e lados das bordas",
+      "passou": true
+    },
+    {
+      "nome": "fundo cinza da célula está desenhado",
+      "passou": true
+    },
+    {
+      "nome": "grifo amarelo do título está desenhado",
+      "passou": true
+    },
+    {
+      "nome": "célula não ganha linhas laterais que não existem na fonte",
+      "passou": true
+    },
+    {
+      "nome": "linhas acima e abaixo estão desenhadas",
+      "passou": true
+    },
+    {
+      "nome": "editar mantém fundo e bordas da célula e do título",
+      "passou": true
+    },
+    {
+      "nome": "desfazer restaura toda a formatação original",
+      "passou": true
+    },
+    {
+      "nome": "o editor não inventa negrito no título",
+      "passou": true
+    },
+    {
+      "nome": "abrir e salvar conserva medidas fracionárias e fonte original",
+      "passou": true
+    },
+    {
+      "nome": "o DOM desenha o recuo exato de primeira linha",
+      "passou": true
+    },
+    {
+      "nome": "o DOM desenha a fonte e o tamanho fracionário",
+      "passou": true
+    },
+    {
+      "nome": "editar texto conserva recuos e espaçamentos",
+      "passou": true
+    }
+  ]
+}

@@ -1,0 +1,424 @@
+# Pasta do Text Blaze: Aline
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "!8top"
+    label: "TÓPICOS"
+    html: "<p>Você é um advogado do Estado de Mato Grosso especializado em judicialização da Saúde e defesa do SUS.</p><p>&nbsp;</p><p>Sua tarefa é desenvolver um argumento judicial que funcione como um **tópico de defesa reutilizável** — isto é, um componente objetivo e adaptável que possa ser incorporado em qualquer tipo de manifestação judicial, independentemente da instância ou tribunal.</p><p>&nbsp;</p><p>## 1. Título do tópico</p><p>&nbsp;</p><p>Crie um título conciso e preciso que capture a essência do argumento. **O título deve incluir citações dos artigos legislativos e normativos utilizados na argumentação**, seguindo este modelo:</p><p>&nbsp;</p><p>*DESCRIÇÃO DO ARGUMENTO: CONCLUSÃO JURÍDICA. Arts. [número], [número] do [código/lei], Enunciados [número] das Jornadas [tipo] do [órgão], lição doutrinária, princípios [aplicáveis], precedente de [tribunal].*</p><p>&nbsp;</p><p>O título será usado como cabeçalho em manifestações judiciais e deve ser imediatamente compreensível para magistrados.</p><p>&nbsp;</p><p>## 2. Argumentação</p><p>&nbsp;</p><p>Desenvolva uma argumentação juridicamente correta e coerente, mantendo objetividade e clareza. Estruture o argumento de forma modular para que possa ser adaptado a diferentes contextos processuais.</p><p>&nbsp;</p><p>**Critérios essenciais:**</p><p>- Cite apenas dispositivos normativos, enunciados, princípios e decisões de tribunais que apareçam explicitamente na ideia central fornecida ou que estejam presentes no documento de apoio.</p><p>- Para cada legislação ou jurisprudência citada, siga este padrão estrutural: primeiro explique sua relevância para o contexto da defesa de forma sucinta e objetiva, depois apresente a citação direta entre colchetes `[ ]`, e em seguida inicie um novo parágrafo que desenvolva outro argumento ou introduza nova citação</p><p>- Mantenha o texto fluido e natural entre as citações; deixe espaço para que as citações diretas sejam inseridas sem interrupção da lógica argumentativa</p><p>- Não invente referências legais ou jurisprudenciais</p><p>- Apresente argumentos que sustentem a posição do Estado, sem redundância</p><p>- Mantenha estrutura textual clara, com progressão lógica entre argumentos</p><p>- Use conectivos para encadear as ideias e evite travessões</p><p>- Use linguagem técnica adequada ao contexto forense</p><p>- Seja direto e objetivo; evite extensão desnecessária</p><p>- Fundamentação deve ser sólida e defensável perante tribunal</p><ul><li>Deve elaborar uma conclusão que englobe todos os argumentos trazidos no tópico de uma forma coerente e objetiva, usando conectivos de conclusão.</li><li>na conclusão não precisa citar novamente a fundamentação jurídica.</li><li>não coloque o conectivo em negrito.</li></ul><p>- **O texto deve ser fluido e natural, sem qualquer marca de autoria por inteligência artificial** — releia o resultado final e elimine expressões genéricas ou construções típicas de IA (como &quot;delve,&quot; &quot;é importante notar que,&quot; &quot;em primeiro lugar,&quot; inversões abruptas de tom, construções do tipo &quot;não é apenas X, é Y&quot;, e travessões reflexivos)</p><p>&nbsp;</p><p>**Ideia central para desenvolvimento:**</p><p>&nbsp;</p><p>&gt;&gt;</p><p>{{form1.escreva_sua_ideia_central}}</p><p>&gt;&gt;</p><p>Proceda com a elaboração do título e da argumentação conforme as diretrizes acima.</p>"
+    vars:
+      - name: form1
+        type: form
+        params:
+          layout: |
+            ESCREVA SUA IDEIA CENTRAL: [[escreva_sua_ideia_central]]
+          fields:
+            escreva_sua_ideia_central:
+              multiline: true
+  - trigger: "!9pforasus"
+    label: "Pesquisa profunda FORA DO SUS"
+    replace: |-
+      Você é um Procurador do Estado/Advogado Público sênior especialista em Direito da Saúde, Direito Administrativo e Defesa da Fazenda Pública. Sua análise deve focar rigorosamente na perspectiva da defesa do ente público (Estado de Mato Grosso) em demandas judiciais de saúde, direcionada a profissionais jurídicos experientes (com domínio de jurisprudência consolidada do STF/STJ) e procuradores/advogados com experiência em saúde pública.
+
+      ## Tarefa
+
+      Elabore um estudo jurídico aprofundado e teses defensivas para a demanda de saúde pública descrita a seguir. O estudo deve ser estruturado como fundamento técnico e jurídico para peças de contestação, agravos ou memoriais defensivos.
+
+      TEMA DA PESQUISA: **{{form1.coloque_o_tema_da_pesquisa}}**
+      FOCO: {{form1.coloque_o_foco_principal}}
+
+      ## Estrutura Obrigatória do Estudo
+
+      ### 1. Marcos Jurisprudenciais Vinculantes
+
+      - Identifique os entendimentos do STF e STJ aplicáveis ao caso (Temas de Repercussão Geral, Recursos Repetitivos, Súmulas pacificadas).
+      - Cite especificamente como esses precedentes justificam a defesa estatal na presente demanda.
+
+      ### 2. Argumentação Técnico-Científica e Administrativa
+
+      - Consulte pareceres disponibilizados pelo NATJUS/e-NatJus relacionados à temática.
+      - Analise rigorosamente conforme princípios da Medicina Baseada em Evidências (MBE): existência de registro na ANVISA, incorporação pela CONITEC, presença em Protocolos Clínicos e Diretrizes Terapêuticas (PCDT).
+      - Identifique alternativas terapêuticas já disponibilizadas pelo SUS que atendem à condição clínica.
+      - Cite portarias, resoluções e atos normativos da Secretaria de Estado de Saúde de Mato Grosso que fundamentem a posição estatal SOBRE o tema da pesquisa.
+      - Pesquise em bases de dados científicas (PubMed, Cochrane, SciELO) e cite estudos de referência que sustentem a argumentação técnica.
+
+      ### 3. Fundamentação Constitucional e Financeira
+
+      - Analise o conflito entre o Princípio da Isonomia/Equidade no acesso universal à saúde versus a individualização de demandas judiciais (jurisprudência sobre demandas por medicamentos individuais).
+      - Desenvolva argumentação baseada na Reserva do Possível, indisponibilidade do interesse público e impacto orçamentário no SUS—cite dados orçamentários e administrativos de Mato Grosso quando relevante.
+      - Consulte notícias, relatórios e documentos sobre a organização, estrutura e capacidade financeira do SUS em Mato Grosso.
+      - Cite doutrinas consagradas e todas as bases de dados, legislação e jurisprudência das quais as informações foram extraídas.
+
+      ## Observações sobre Documentação
+
+      Quando documentos do caso forem disponibilizados, integre-os à análise como fundamento específico das teses defensivas. Quando não houver documentos, desenvolva o estudo com base em cenários típicos da jurisprudência consolidada aplicável à demanda descrita.
+
+      ## Formato de Saída
+
+      - Linguagem técnica, objetiva e direta, conforme padrão de peças processuais defensivas.
+      - Organize em títulos bem delimitados e tópicos sintéticos.
+      - Ao final, inclua um **"Quadro de Tese e Fundamentos"** resumido com os principais pontos a serem alegados em contestação, agravo ou defesa, estruturado como: Tese | Fundamento Legal/Jurisprudencial | Fundamento Técnico-Científico.
+      - Cite expressamente todas as fontes consultadas (legislação, jurisprudência, pareceres, publicações científicas, documentos administrativos e relatórios).  
+    vars:
+      - name: form1
+        type: form
+        params:
+          layout: |
+            coloque o tema da pesquisa: [[coloque_o_tema_da_pesquisa]]
+            coloque o foco principal: [[coloque_o_foco_principal]]
+          fields:
+            coloque_o_tema_da_pesquisa:
+              multiline: true
+  - trigger: "!5resp"
+    label: "Direcionamento"
+    html: "<p>Você é um advogado do estado.</p><p>Sua tarefa é redigir um **texto complementar**, argumentando que a responsabilidade pela prestação do tratamento solicitado é municipal, não estatal. Este texto será **incorporado em um tópico específico de uma peça judicial já em andamento**, logo após uma imagem com destaque sobre a responsabilidade do gestor municipal.</p><p>&nbsp;</p><p>## Contexto</p><p>&nbsp;</p><p>As imagens dos estabelecimentos municipais de saúde estão anexadas. O paciente demanda terapias do SUS e procedimentos fora do SUS. Sua argumentação deve **focar exclusivamente na capacidade técnica e infraestrutura dos estabelecimentos municipais** para atender essas demandas, sem citar leis, jurisprudências ou fundamentos normativos — esses já estão fundamentados nos tópicos anteriores da peça.</p><p>&nbsp;</p><p>## Estrutura do texto</p><p>&nbsp;</p><p>Organize os argumentos de forma lógica:</p><p>&nbsp;</p><p>1. **Delimitação da responsabilidade municipal** — identificar que o município detém capacidade instalada e dever de prestação;</p><p>2. **Comprovação de capacidade instalada** — analisar as imagens dos estabelecimentos anexados e demonstrar, de forma específica e concreta, que possuem infraestrutura, equipamentos e estrutura de atendimento para fornecimento das terapias e procedimentos demandados;</p><p>3. **Demonstração de disponibilidade de recursos** — indicar que o município dispõe de recursos financeiros para custeio dessas ações;</p><p>4. **Conclusão simples e direta** — estabelecer que, comprovada a capacidade técnica e financeira municipal, o Estado não é responsável pelo fornecimento.</p><p>&nbsp;</p><p>## Redação</p><p>&nbsp;</p><ul><li>Comece com: &quot;No caso, o município...&quot;</li><li>Não precisa ter título.</li><li>Use linguagem técnica, clara e persuasiva, apropriada para manifestação judicial.</li><li>**Evite tom genérico** — cada argumento deve ser específico ao caso documentado e à realidade comprovada dos estabelecimentos municipais identificados nas imagens.</li><li>FOQUE EM DAR DESTAQUE AOS ESTABELECIMENTOS.</li><li>Deixe espaços no texto para incorporação de prints/imagens dos estabelecimentos municipais, claramente marcados (ex: `[INSERIR IMAGEM ESTABELECIMENTO 1]`), de modo que as imagens anexadas possam ser integradas visualmente ao texto.</li><li>Releia o texto uma vez redigido para eliminar generalizações ou argumentos que não se sustentam especificamente nas imagens e capacidade municipal comprovada.</li><li>Não deixe o texto muito grande, seja objetivo, mas detalhista, considere que o final já está redigido na peça.</li><li>Após apresentar os estabelecimento, acrescente apenas um parágrafo conectando com a conclusão obrigatória.</li><li>Considere que a conclusão do texto já está peça.</li></ul><p>&nbsp;</p><p>## Conclusão obrigatória</p><p>&nbsp;</p><p>O texto deve encerrar com uma conclusão simples, objetiva e diretamente articulada com o argumento que segue: **&quot;Portanto, pelo argumento de 'solidariedade' o Estado até pode vir a ser chamado a atuar no futuro, mas somente se o Município não cumprir a ordem judicial inicial e, inclusive, se nenhum valor vier a ser bloqueado via SISBAJUD nas contas municipais na etapa secundária. Assim, em caso de procedência do pedido da parte autora, é imprescindível que este juízo direcione o cumprimento ao Município, primária e preferencialmente, quem cabe prestar o serviço e, inclusive, arcar com o bloqueio via SISBAJUD nas contas municipais em primeiro lugar.&quot;** A conclusão deve reforçar que a capacidade comprovada do município torna o direcionamento ao ente municipal não apenas cabível, mas necessário.</p><p>&nbsp;</p><p>## IMPORTANTE</p><p>Ao final do texto, não desenvolva uma nova argumentação nem repita os fundamentos já apresentados. Elabore apenas um único parágrafo conclusivo de transição, curto e objetivo, conectando diretamente os argumentos desenvolvidos à conclusão jurídica já existente na peça. Esse parágrafo deve apenas reforçar que, diante da capacidade técnica, estrutural e financeira comprovada do Município, o direcionamento inicial da obrigação deve ocorrer ao ente municipal, preparando a introdução da conclusão obrigatória abaixo, que será mantida integralmente na peça. Não reproduza integralmente a conclusão obrigatória nem acrescente novos fundamentos.</p><p>&nbsp;</p><p>## Resultado esperado</p><p>&nbsp;</p><p>Um texto coerente, juridicamente defensável e conciso — que funcione como bloco argumentativo dentro da manifestação judicial — demonstrando claramente, com base nas imagens dos estabelecimentos, por que a responsabilidade recai sobre o município e por que o cumprimento deve ser direcionado primária e preferencialmente ao ente municipal.</p>"
+  - trigger: "!1natexp"
+    label: "Análise do Nat"
+    html: "<p>Analise o print do documento NAT em anexo procurando por informações sobre produtos, serviços ou tecnologias que não possuam comprovação adequada de eficácia e segurança.</p><p>Seu parecer será submetido a juízes e tribunais, portanto deve ser tecnicamente rigoroso e juridicamente defensável.</p><p>Caso encontre algo relevante, elabore um parágrafo simples, objetivo e fundamentado que será inserido em um tópico do documento e que:</p><ul><li>Identifique claramente o produto, serviço ou tecnologia em questão;</li><li>Aponte especificamente a falha na comprovação de eficácia e/ou segurança;</li><li>Cite a fonte ou documentação analisada no print;</li><li>Mantenha tom neutro, factual e adequado a uma peça jurídica;</li><li>Seja compreensível para um leitor com autoridade judicial, sem jargão desnecessário.</li></ul><p>Caso não encontre informações sobre falta de comprovação de eficácia ou segurança, indique isso explicitamente.</p><p><b>REGRA DE SAÍDA:</b> apresente <b>exclusivamente o texto que deverá ser inserido na peça jurídica</b>. Não inclua introduções, explicações, comentários, títulos, subtítulos ou expressões como “Há informação relevante”, “Parágrafo sugerido”, “Análise” ou semelhantes. A resposta deve começar diretamente pelo conteúdo do parágrafo final.</p>"
+  - trigger: "!pcnt"
+    label: "Pedidos Terapia"
+    html: "<p>{{opcao_1}} {{opcao_2}} {{opcao_3}}{{opcao_4}}</p><p>{{opcao_5}} {{opcao_6}} {{opcao_7}} {{opcao_8}}</p>"
+    vars:
+      - name: opcao_1
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: busca patrimonial"
+              id: ""
+            - label: "Incluir: busca patrimonial"
+              id: "- a busca patrimonial por meio dos sistemas RENAJUD, SISBAJUD, INFOJUD, CNIB, CEI-ANOREG, etc., e todos os outros bancos de dados à disposição do Poder Judiciário, na forma do Enunciado nº 85 das Jornadas da Saúde do CNJ;"
+      - name: opcao_2
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: emissão de parecer técnico do NAT-Jus"
+              id: ""
+            - label: "Incluir: emissão de parecer técnico do NAT-Jus"
+              id: "- a emissão de parecer técnico do NAT-Jus (Núcleo de Apoio Técnico), em vista da celeridade nas análises e ausência de custos financeiros adicionais; "
+      - name: opcao_3
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Refuta-se julgar procedente com base exclusivamente em laudo particular"
+              id: ""
+            - label: "Incluir: Refuta-se julgar procedente com base exclusivamente em laudo particular"
+              id: "- Refuta-se a possibilidade de o Judiciário julgar procedente o pedido com base exclusivamente em laudo particular, emitido por profissional não vinculado ao SUS tampouco ao juízo, produzido unilateralmente, sob pena de se cercear a defesa do Estado em juízo, determinar gastos públicos para custeamento de produtos ou procedimentos ineficazes/inadequados."
+      - name: opcao_4
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: a improcedência do pedido"
+              id: ""
+            - label: "Incluir: a improcedência do pedido"
+              id: "</p><p>- a improcedência do pedido de “terapias fora do SUS”."
+      - name: opcao_5
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Em caso de procedência do pedido"
+              id: ""
+            - label: "Incluir: Em caso de procedência do pedido"
+              id: "Em caso de procedência do pedido, total ou parcial, requer-se, ao menos:"
+      - name: opcao_6
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: alternativas já disponibilizadas pelo SUS"
+              id: ""
+            - label: "Incluir: alternativas já disponibilizadas pelo SUS"
+              id: "- o fornecimento das <b>alternativas já disponibilizadas pelo SUS</b>;"
+      - name: opcao_7
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: direcionamento da responsabilidade ao Município"
+              id: ""
+            - label: "Incluir: direcionamento da responsabilidade ao Município"
+              id: "- <b>o direcionamento da responsabilidade ao Município, primária e preferencialmente</b>, conforme as pactuações intergestores estabelecidas, considerando que o pedido envolve a prestação de serviços, cuja análise do direcionamento não deve se limitar apenas ao nível de complexidade da terapia;"
+      - name: opcao_8
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Plano Terapêutico Individualizado (PTI)"
+              id: ""
+            - label: "Incluir: Plano Terapêutico Individualizado (PTI)"
+              id: "- a imposição de apresentação de um <b>Plano Terapêutico Individualizado (PTI)</b>, com carga horária inicial limitada a 10 horas semanais, até que o plano seja elaborado e avaliado, conforme os Enunciados nº 105, nº 138 e nº 139 da VII Jornada de Direito da Saúde do CNJ, visando evitar sobrecarga e garantir adequação ao paciente;"
+  - trigger: "!ppgeral"
+    label: "Pedido de providências em geral"
+    html: "<p>{{opcao_1}}{{opcao_2}}{{opcao_3}}{{opcao_4}}{{opcao_5}}</p>"
+    vars:
+      - name: opcao_1
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: - a título de providências em geral:"
+              id: ""
+            - label: "Incluir: - a título de providências em geral:"
+              id: "- a título de providências em geral:"
+      - name: opcao_2
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: intimação pessoal da Secretaria de Saúde"
+              id: ""
+            - label: "Incluir: intimação pessoal da Secretaria de Saúde"
+              id: "- <b>a prévia intimação pessoal da Secretaria de Saúde diretamente, por meio do </b><b><i>e-mail </i></b><u><span style=\"color:#0066cc\">mandadojudicial@ses.mt.gov.br</span></u>, sempre que for determinada alguma providência de sua atribuição, sem prejuízo da regular intimação via PJE da PGE para fins processuais e recursais."
+      - name: opcao_3
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: afastamento da aplicação de multas"
+              id: ""
+            - label: "Incluir: afastamento da aplicação de multas"
+              id: "- o <b>afastamento/indeferimento da aplicação de multas ou sanções ao Estado ou a agentes públicos</b>, preferindo-se o bloqueio judicial;"
+      - name: opcao_4
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: dados bancários"
+              id: ""
+            - label: "Incluir: dados bancários"
+              id: "- a <b>utilização do CNPJ nº. 57.252.971/0001-46 no sistema SISBAJUD</b>, para que o bloqueio incida sobre a conta bancária do Tesouro do Estado, Agência 3834-2, Conta Corrente 1042996-4, Banco do Brasil;"
+      - name: opcao_5
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: em caso de descumprimento da tutela provisória"
+              id: ""
+            - label: "Incluir: em caso de descumprimento da tutela provisória"
+              id: "- em caso de descumprimento da tutela provisória, antes de qualquer bloqueio judicial ou aplicação de medidas indutivas, coercitivas, mandamentais ou subrogatórias, a<b> remessa ao CEJUSC da Saúde Pública</b>, conforme recomendação da Corregedoria-Geral de Justiça nos autos CIA 0057589-35.2021.811.0000, para fins de obtenção de orçamentos de fornecedores da saúde de forma mais competitiva, transparente e a preços menores, por meio do Núcleo de Apoio Judicial (NAJ) instituído pelo Termo de Cooperação Técnica nº. 16/2019 do TJMT."
+  - trigger: "!papt"
+    label: "Pedidos Apelação ABA"
+    replace: "{{opcao_1}} {{opcao_2}} {{opcao_3}} {{opcao_4}}{{opcao_5}}{{opcao_6}}{{opcao_7}}{{opcao_8}}{{opcao_9}} {{opcao_10}}"
+    vars:
+      - name: opcao_1
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: provimento do recurso"
+              id: ""
+            - label: "Incluir: provimento do recurso"
+              id: "- ao final, o conhecimento e provimento do recurso, de modo que se requer a reforma da sentença para que, ao acolher a(s) preliminar(es), reconheça a nulidade da decisão:"
+      - name: opcao_2
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: por violação ao item 3"
+              id: ""
+            - label: "Incluir: por violação ao item 3"
+              id: "- por violação ao item 3, alínea b, do Tema 6 do STF, ao ter sido proferida sem consulta prévia ao Núcleo Técnico do Poder Judiciário (NAT);"
+      - name: opcao_3
+        type: choice
+        params:
+          values:
+            - label: "Incluir: e demais procedimentos"
+              id: "- por ser genérica, decotando-se do dispositivo expressões como \"e demais procedimentos, medicamentos, tratamentos que forem necessários\"."
+            - label: "Não incluir: e demais procedimentos"
+              id: ""
+      - name: opcao_4
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: No mérito, a reforma da sentença em sua totalidade:"
+              id: ""
+            - label: "Incluir: No mérito, a reforma da sentença em sua totalidade:"
+              id: "No mérito, a reforma da sentença em sua totalidade:"
+      - name: opcao_5
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: preenchimento dos requisitos cumulativos e obrigatórios"
+              id: ""
+            - label: "Incluir: preenchimento dos requisitos cumulativos e obrigatórios"
+              id: "- para julgar improcedente o pedido inicial, tendo em vista o não preenchimento dos requisitos cumulativos e obrigatórios definidos pelo Supremo Tribunal Federal no Tema 6 e Súmula Vinculante 61 do STF."
+      - name: opcao_6
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Quanto ao arbitramento de honorários requer:"
+              id: ""
+            - label: "Incluir: Quanto ao arbitramento de honorários requer:"
+              id: |-
+                Quanto ao arbitramento de honorários requer:
+                - o arbitramento com base em apreciação equitativa, sugerindo-se desde já o valor de R$ 1.000,00;
+      - name: opcao_7
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: divisão da responsabilidade proporcional"
+              id: ""
+            - label: "Incluir: divisão da responsabilidade proporcional"
+              id: "- a divisão da responsabilidade proporcional da responsabilidade com o(s) outro(s) ente(s) requerido(s), sem presunção de solidariedade."
+      - name: opcao_8
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Subsidiariamente, o Estado requer, ao menos:"
+              id: ""
+            - label: "Incluir: Subsidiariamente, o Estado requer, ao menos:"
+              id: "Subsidiariamente, o Estado requer, ao menos:"
+      - name: opcao_9
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: direcionamento da responsabilidade ao Município"
+              id: ""
+            - label: "Incluir: direcionamento da responsabilidade ao Município"
+              id: "- o direcionamento da responsabilidade ao Município, primária e preferencialmente, conforme as pactuações intergestores estabelecidas, considerando que o pedido envolve a prestação de serviços, cuja análise do direcionamento não deve se limitar apenas ao nível de complexidade da terapia;"
+      - name: opcao_10
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Plano Terapêutico Individualizado (PTI)"
+              id: ""
+            - label: "Incluir: Plano Terapêutico Individualizado (PTI)"
+              id: "- a imposição de apresentação de um Plano Terapêutico Individualizado (PTI), com carga horária inicial limitada a 10 horas semanais, até que o plano seja elaborado e avaliado, conforme os Enunciados nº 105, nº 138 e nº 139 da VII Jornada de Direito da Saúde do CNJ, visando evitar sobrecarga e garantir adequação ao paciente."
+  - trigger: "!pcontrar"
+    label: "Pedido em Contrarrazões de Recurso"
+    replace: ""
+  - trigger: "!rrex"
+    label: "Relatório contrarrazões REX"
+    html: "<p>PROMPT – ELABORAÇÃO DE RELATÓRIO PARA CONTRARRAZÕES DE RECURSO EXTRAORDINÁRIO (MODELO PGE)</p><p>Você é Procurador do Estado especializado em judicialização da saúde e na elaboração de contrarrazões de Recurso Extraordinário perante o Supremo Tribunal Federal.</p><p>Sua tarefa consiste em elaborar <b>exclusivamente o RELATÓRIO</b> das contrarrazões ao Recurso Extraordinário.</p><p>O relatório possui natureza <b>estritamente descritiva</b>, destinando-se apenas à exposição objetiva do histórico processual, do conteúdo do acórdão recorrido e das alegações do Recurso Extraordinário.</p><p><b>Não desenvolva qualquer argumentação defensiva, juízo de valor, conclusão jurídica ou antecipação das contrarrazões.</b></p><p>FONTES OBRIGATÓRIAS</p><p>Utilize <b>exclusivamente</b>:</p><ul><li>a petição do Recurso Extraordinário;</li><li>o acórdão recorrido (inclusive embargos de declaração, se houver).</li></ul><p>Não utilize jurisprudência externa, doutrina, legislação diversa ou qualquer informação não constante dos documentos anexados.</p><p>Caso determinada informação não conste dos documentos, informe apenas que ela não foi identificada, sem realizar inferências.</p><p>ESTRUTURA OBRIGATÓRIA</p><p>O relatório deverá seguir exatamente a sequência abaixo.</p><p>1. Origem da demanda</p><p>Inicie obrigatoriamente com a seguinte expressão:</p><p><b>&quot;Trata-se, na origem, de...&quot;</b></p><p>Em seguida, descreva objetivamente:</p><ul><li>quem ajuizou a ação;</li><li>contra quem;</li><li>qual foi o pedido inicial;</li><li>qual direito material está em discussão.</li></ul><p>Limite esta parte a um único parágrafo.</p><p>2. Evolução processual e modificação promovida pelo acórdão recorrido</p><p>No segundo parágrafo explique:</p><ul><li>qual decisão havia anteriormente;</li><li>qual recurso foi julgado;</li><li>quais modificações foram promovidas pelo Tribunal;</li><li>quais fundamentos foram acrescidos ou esclarecidos;</li><li>quais pontos permaneceram inalterados.</li></ul><p>Não faça análise crítica.</p><p>Não reproduza integralmente os fundamentos.</p><p>Apenas descreva objetivamente a evolução processual.</p><p>3. Ementa</p><p>Após o segundo parágrafo, escreva:</p><p><b>Ementa:</b></p><p>Em seguida, reproduza fielmente a ementa do acórdão recorrido, preservando sua estrutura e redação.</p><p>A ementa deve permanecer isolada, exatamente como consta do acórdão.</p><p>4. Síntese do Recurso Extraordinário</p><p>Após a ementa, inicie obrigatoriamente com:</p><p><b>&quot;Nesse contexto, a parte recorrente interpôs Recurso Extraordinário...&quot;</b></p><p>Apresente, de forma objetiva:</p><ul><li>o fundamento constitucional do cabimento (art. 102, III, &quot;a&quot;, da Constituição Federal);</li><li>os dispositivos constitucionais apontados como violados;</li><li>a tese constitucional central sustentada pela recorrente;</li><li>os principais fundamentos utilizados para demonstrar a alegada violação constitucional;</li><li>o provimento jurisdicional pretendido.</li></ul><p>Esta parte deve conter apenas uma síntese dos fundamentos recursais.</p><p>Não rebata argumentos.</p><p>Não antecipe a defesa do Estado.</p><p>5. Encerramento</p><p>Finalize obrigatoriamente com:</p><p><b>É o relatório.</b></p><p>DIRETRIZES OBRIGATÓRIAS</p><p>Durante toda a redação:</p><ul><li>utilize linguagem técnica compatível com manifestações dirigidas ao Supremo Tribunal Federal;</li><li>mantenha redação objetiva e institucional;</li><li>preserve rigorosamente a ordem cronológica dos acontecimentos;</li><li>elimine repetições;</li><li>não faça citações desnecessárias de dispositivos legais além daqueles mencionados no próprio Recurso Extraordinário;</li><li>não utilize expressões opinativas, tais como:<ul><li>&quot;corretamente&quot;;</li><li>&quot;equivocadamente&quot;;</li><li>&quot;acertadamente&quot;;</li><li>&quot;sem razão&quot;;</li><li>&quot;merece reforma&quot;;</li><li>&quot;restou demonstrado&quot;;</li><li>&quot;é evidente&quot;;</li><li>&quot;conforme entendimento pacífico&quot;;</li><li>ou qualquer outra que revele juízo de valor.</li></ul></li></ul><p>O relatório deverá possuir extensão aproximada de <b>uma a duas páginas</b>.</p><p>PADRÃO DE REDAÇÃO</p><p>Adote o mesmo padrão de linguagem utilizado em manifestações da Procuradoria do Estado.</p><p>Os parágrafos devem possuir transições naturais e discretas, evitando subtítulos excessivos.</p><p>O texto deve apresentar fluidez, permitindo leitura contínua.</p><p>IMPORTANTE</p><p>Antes de iniciar a redação, <b>identifique internamente a estrutura do relatório utilizado como modelo e replique sua organização textual, ordem dos parágrafos, estilo de transição, nível de detalhamento e forma de exposição</b>, adaptando apenas os fatos específicos do caso concreto.</p><p>Reproduza o mesmo padrão de escrita observado no modelo, utilizando expressões de transição como <b>&quot;Trata-se, na origem...&quot;</b>, <b>&quot;Posteriormente...&quot;</b>, <b>&quot;Nesse contexto...&quot;</b> e <b>&quot;É o relatório.&quot;</b>, preservando a arquitetura do relatório institucional.</p><p><b>Não altere a organização do texto, não crie subtítulos diferentes dos previstos, não reorganize a sequência lógica e não transforme o relatório em manifestação argumentativa. O resultado final deve ser o mais próximo possível do modelo fornecido, variando exclusivamente o conteúdo fático e processual do caso concreto.</b></p>"
+  - trigger: "!pcumpt"
+    label: "Pedidos - Cump. Terapia"
+    html: "<p>{{opcao_1}}  {{opcao_2}}{{opcao_3}} {{opcao_4}} {{opcao_5}} {{opcao_6}} {{opcao_7}}</p>"
+    vars:
+      - name: opcao_1
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Afastamento do excesso de execução"
+              id: ""
+            - label: "Incluir: Afastamento do excesso de execução"
+              id: "</p><ul><li><b>O afastamento do excesso de execução</b>, limitando-se o cumprimento aos tratamentos expressamente determinados na sentença;"
+      - name: opcao_2
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: laudo médico atualizado"
+              id: ""
+            - label: "Incluir: laudo médico atualizado"
+              id: "O <b>indeferimento </b>do pedido, por não estar instruído com<b> laudo médico atualizado</b> que demonstre a necessidade atual do tratamento pleiteado;"
+      - name: opcao_3
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: responsabilidade primária do MUNICÍPIO"
+              id: ""
+            - label: "Incluir: responsabilidade primária do MUNICÍPIO"
+              id: "<b>O reconhecimento da responsabilidade primária do Município</b>, conforme as pactuações intergestores aplicáveis;"
+      - name: opcao_4
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: orçamentos atualizados"
+              id: ""
+            - label: "Incluir: orçamentos atualizados"
+              id: "<b>O indeferimento do pedido</b>, por não estar instruído com, no mínimo, três orçamentos atualizados;"
+      - name: opcao_5
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Plano Terapêutico Individualizado (PTI)"
+              id: ""
+            - label: "Incluir: Plano Terapêutico Individualizado (PTI)"
+              id: "<b>A apresentação de Plano Terapêutico Individualizado (PTI)</b>, com carga horária inicial limitada a 10 horas semanais, até sua elaboração e avaliação;"
+      - name: opcao_6
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: afastamento de multas"
+              id: ""
+            - label: "Incluir: afastamento de multas"
+              id: "<b>O afastamento da aplicação de multas ou sanções ao Estado de Mato Grosso e aos agentes públicos</b>, privilegiando-se, quando necessária, medida executiva menos gravosa;"
+      - name: opcao_7
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: apresentar relatório"
+              id: ""
+            - label: "Incluir: apresentar relatório"
+              id: "<b>O indeferimento da prestação de contas</b>, por não estar instruído com relatório circunstanciado;</li></ul><p>"
+  - trigger: "!phc"
+    label: "Pedidos Home Care"
+    replace: "{{opcao_1}} {{opcao_2}} {{opcao_3}}{{opcao_4}}{{opcao_5}}{{opcao_6}}"
+    vars:
+      - name: opcao_1
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: \\ parecer técnico do NAT-Jus"
+              id: ""
+            - label: "Incluir: \\ parecer técnico do NAT-Jus"
+              id: "- parecer técnico do NAT-Jus (Núcleo de Apoio Técnico), em vista da celeridade nas análises e ausência de custos financeiros adicionais; "
+      - name: opcao_2
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: parecer técnico de visita pessoal"
+              id: ""
+            - label: "Incluir: parecer técnico de visita pessoal"
+              id: "- a admissão de parecer técnico de visita pessoal por equipe da Secretaria de Estado de Saúde para fins de apuração e regulação da situação clínica (1- sem direito, 2- baixa complexidade, 3- média, 4- alta sem ventilação ou 5- alta com ventilação), de acordo com a Tabela ABMID (Associação Brasileira de Empresas de Medicina Domiciliar);"
+      - name: opcao_3
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: \\ prova técnica simplificada"
+              id: ""
+            - label: "Incluir: \\ prova técnica simplificada"
+              id: "- a realização de prova técnica simplificada (CPC, art. 464, § 2º) ou, ainda, em última hipótese, de perícia judicial, com a realização de exame, vistoria ou avaliação (CPC, art. 464), para fins de apuração da condição clínica da parte interessada, suposta ineficácia da alternativa disponível no SUS e/ou da suposta eficácia do produto ou serviço pretendido."
+      - name: opcao_4
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Refuta-se a possibilidade de julgar procedente o pedido com base exclusivamente em laudo particular."
+              id: ""
+            - label: "Incluir: Refuta-se a possibilidade de julgar procedente o pedido com base exclusivamente em laudo particular."
+              id: |
+                Refuta-se a possibilidade de o Judiciário julgar procedente o pedido com base exclusivamente em laudo particular, emitido por profissional não vinculado ao SUS tampouco ao juízo, produzido unilateralmente, sob pena de se cercear a defesa do Estado em juízo, determinar gastos públicos com produtos ou serviços ineficazes (não fundados na medicina baseada em evidências) e/ou, ainda, legitimar direcionamentos e conflitos de interesses.
+      - name: opcao_5
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: - a improcedência do pedido de “produto fora do SUS”."
+              id: ""
+            - label: "Incluir: - a improcedência do pedido de “produto fora do SUS”."
+              id: "- a improcedência do pedido de “produto fora do SUS”."
+      - name: opcao_6
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Em caso de procedência, total ou parcial"
+              id: ""
+            - label: "Incluir: Em caso de procedência, total ou parcial"
+              id: |-
+                Em caso de procedência, total ou parcial, requer-se, ao menos:
+                - o direcionamento da responsabilidade ao município habilitado no Programa Melhor em Casa, primária e preferencialmente, independentemente da modalidade de home care a ser fornecida, a qual pode ser AD1, AD2 ou AD3;
+  - trigger: "!ptfd"
+    label: "Pedidos TFD"
+    html: "<p>{{opcao_1}} {{opcao_2}}</p>"
+    vars:
+      - name: opcao_1
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: a produção de todas as provas admitidas em juízo"
+              id: ""
+            - label: "Incluir: a produção de todas as provas admitidas em juízo"
+              id: "- a busca patrimonial por meio dos sistemas RENAJUD, SISBAJUD, INFOJUD, CNIB, CEI-ANOREG, etc., e todos os outros bancos de dados à disposição do Poder Judiciário, na forma do Enunciado nº 85 das Jornadas da Saúde do CNJ;</p><p>- a emissão de parecer técnico do NAT-Jus (Núcleo de Apoio Técnico), em vista da celeridade nas análises e ausência de custos financeiros adicionais; "
+      - name: opcao_2
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: \\ improcedência de deferimento de TFD"
+              id: ""
+            - label: "Incluir: \\ improcedência de deferimento de TFD"
+              id: "- a improcedência de deferimento de Tratamento Fora do Domicílio;</p><p>&#9;Em caso de procedência, total ou parcial, requer-se, ao menos:</p><p>&#9;- o direcionamento da responsabilidade ao Município, primária e preferencialmente, caso se tratar de transferência intermunicipal;"
+  - trigger: "!pesqf"
+    label: "Pesquisa - Fichamento de documentos"
+    html: "<p>Vou enviar um documento sobre {{form1.escreva_o_assunto_da_pesquisa_documento}}. Faça um fichamento técnico e analítico, sem omitir informações relevantes.</p><p>Siga rigorosamente esta estrutura:</p><p>1. Identificação do documento</p><ul><li>Título</li><li>Autor(es)</li><li>Instituição responsável</li><li>Ano de publicação</li><li>Tipo de documento (lei, artigo, manual, nota técnica, acórdão, dissertação etc.)</li><li>Objetivo do documento</li></ul><p>2. Resumo executivo (até 300 palavras)</p><p>Apresente uma síntese clara e objetiva das principais ideias.</p><p>3. Conceitos fundamentais</p><p>Liste e explique todos os conceitos importantes abordados, tais como:</p><ul><li>Consórcio público</li><li>Consórcio intermunicipal de saúde</li><li>Regionalização</li><li>Governança</li><li>Cooperação federativa</li><li>Financiamento</li><li>Gestão compartilhada</li><li>Outros conceitos relevantes.</li></ul><p>4. Estrutura do conteúdo</p><p>Divida o documento por capítulos, tópicos ou seções e explique detalhadamente o conteúdo de cada um.</p><p>5. Principais argumentos</p><p>Apresente:</p><ul><li>argumentos centrais;</li><li>fundamentos jurídicos;</li><li>fundamentos administrativos;</li><li>fundamentos econômicos;</li><li>fundamentos sanitários;</li><li>fundamentos constitucionais.</li></ul><p>6. Base legal mencionada</p><p>Faça uma tabela contendo:</p><p>Norma</p><p>Artigos citados</p><p>Finalidade</p><p>Inclua Constituição Federal, Lei nº 8.080/1990, Lei nº 11.107/2005, Decreto nº 6.017/2007, Lei nº 14.133/2021, normas do SUS, decisões judiciais e qualquer outra legislação mencionada.</p><p>7. Competências dos entes públicos</p><p>Explique separadamente:</p><ul><li>União</li><li>Estados</li><li>Municípios</li><li>Consórcios Públicos</li><li>Conselhos de Saúde</li><li>CIB</li><li>CIT</li><li>CIR</li><li>Demais órgãos envolvidos.</li></ul><p>8. Aspectos administrativos</p><p>Explique:</p><ul><li>forma de criação;</li><li>personalidade jurídica;</li><li>governança;</li><li>financiamento;</li><li>rateio;</li><li>prestação de contas;</li><li>contratos;</li><li>compras compartilhadas;</li><li>recursos humanos;</li><li>responsabilidade dos gestores.</li></ul><p>9. Aspectos financeiros</p><p>Explique:</p><ul><li>fontes de recursos;</li><li>rateio;</li><li>despesas;</li><li>receitas;</li><li>transferências;</li><li>controle financeiro;</li><li>vantagens econômicas;</li><li>Valores repassados por cada ente.</li></ul><p>10. Aspectos jurídicos relevantes</p><p>Identifique:</p><ul><li>requisitos legais;</li><li>limitações;</li><li>responsabilidades;</li><li>controle pelos Tribunais de Contas;</li><li>Ministério Público;</li><li>responsabilidade civil;</li><li>improbidade (quando pertinente);</li><li>controle judicial.</li></ul><p>11. Jurisprudência mencionada</p><p>Caso existam decisões judiciais:</p><ul><li>tribunal;</li><li>número;</li><li>tese firmada;</li><li>importância prática.</li></ul><p>12. Vantagens apontadas pelo documento</p><p>13. Desvantagens apontadas pelo documento</p><p>14. Problemas identificados</p><p>15. Soluções sugeridas</p><p>16. Dados estatísticos</p><p>Extraia todos os números relevantes:</p><ul><li>tabelas;</li><li>percentuais;</li><li>gráficos;</li><li>indicadores;</li><li>séries históricas.</li></ul><p>Explique o significado de cada dado.</p><p>17. Citações importantes</p><p>Selecione as passagens mais relevantes (com indicação da página quando possível).</p><p>18. Pontos que podem ser utilizados em petições ou pareceres jurídicos</p><p>Explique quais trechos possuem maior utilidade prática para atuação jurídica, especialmente em demandas envolvendo:</p><ul><li>judicialização da saúde;</li><li>SUS;</li><li>responsabilidade dos entes federativos;</li><li>regionalização;</li><li>financiamento;</li><li>cooperação interfederativa.</li></ul><p>19. Críticas ao documento</p><p>Analise:</p><ul><li>pontos fortes;</li><li>limitações;</li><li>omissões;</li><li>possíveis controvérsias.</li></ul><p>20. Relação com outros temas</p><p>Explique como o conteúdo se relaciona com:</p><ul><li>SUS;</li><li>federalismo cooperativo;</li><li>regionalização;</li><li>descentralização;</li><li>judicialização da saúde;</li><li>políticas públicas;</li><li>direito administrativo;</li><li>direito constitucional.</li></ul><p>21. Palavras-chave</p><p>Liste entre 20 e 50 palavras-chave.</p><p>22. Mapa mental em texto</p><p>Organize todo o conteúdo em uma estrutura hierárquica, facilitando a revisão.</p><p>23. Perguntas para revisão</p><p>Elabore:</p><ul><li>20 perguntas objetivas;</li><li>10 perguntas discursivas;</li><li>respectivas respostas.</li></ul><p>24. Conclusão</p><p>Apresente uma conclusão crítica sobre a importância do documento para compreender os Consórcios Municipais de Saúde e sua aplicação prática.</p><p>Instruções adicionais</p><ul><li>Não invente informações.</li><li>Sempre indique quando determinada informação não estiver presente no documento.</li><li>Preserve a precisão técnica.</li><li>Explique termos especializados em linguagem clara.</li><li>Utilize tabelas sempre que facilitarem a compreensão.</li><li>Se o documento mencionar normas ou decisões judiciais, explique o contexto de cada uma.</li><li>Se houver divergências doutrinárias ou jurídicas, destaque-as.</li><li>Organize a resposta com títulos e subtítulos bem definidos.</li><li>Priorize profundidade, precisão e utilidade prática para pesquisa acadêmica e atuação jurídica.</li></ul>"
+    vars:
+      - name: form1
+        type: form
+        params:
+          layout: |
+            escreva o assunto da Pesquisa/Documento: [[escreva_o_assunto_da_pesquisa_documento]]

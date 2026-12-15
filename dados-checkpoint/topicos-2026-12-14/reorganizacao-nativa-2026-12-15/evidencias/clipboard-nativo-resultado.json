@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "tipos": [
+    "text/plain",
+    "text/html",
+    "electron application/osclipboard;format=\"Chromium Web Custom MIME Data Format\""
+  ],
+  "sha256": [
+    {
+      "tipo": "application/x-vnd.google-docs-document-slice-clip+wrapped",
+      "sha256": "74dd2bdec3fb00b76daf43ba921938700de743b1d964a645ff17f9250e2ea45f"
+    },
+    {
+      "tipo": "application/x-vnd.google-docs-image-clip+wrapped",
+      "sha256": "65a52b9f1c7b1beb4a94a7ff2c31c1de5ab81a4df2de0f641a8b9dbe943742f5"
+    }
+  ],
+  "nativoRestaurado": true
+}

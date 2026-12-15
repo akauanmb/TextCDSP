@@ -75,6 +75,7 @@ test('files: só src, assets, package.json e snippets/exemplos.yml', () => {
 
 test('extraResources: o motor vai para resources\\espanso, os avisos para resources\\ e os snippets oficiais para resources\\snippets-oficiais', () => {
   assert.deepEqual(build.extraResources, [
+    { from: 'docs-nativos', to: 'docs-nativos' },
     { from: 'vendor/espanso', to: 'espanso' },
     { from: 'THIRD_PARTY_NOTICES.txt', to: 'THIRD_PARTY_NOTICES.txt' },
     { from: 'snippets-oficiais', to: 'snippets-oficiais' },

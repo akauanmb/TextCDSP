@@ -23,6 +23,7 @@ const { criarJanelaPreenchimento } = require('./janelaPreenchimento');
 const { criarCanalPreenchimento } = require('./canalPreenchimento');
 const { criarFocador } = require('./focador');
 const { nomeDoPipe, codigoDoAtalho, destinoDoPreenchimento } = require('../shared/ganchoPreenchimento');
+const docsNativos = require('./docsNativos');
 const { acaoDoAtalho } = require('../shared/atalhoGlobal');
 const { carregarBiblioteca, prepararCopia, prepararInsercao, prepararCampos, alternarFavorito } = require('./biblioteca');
 const { criarInseridor } = require('./inserir');
@@ -358,6 +359,10 @@ function iniciarAplicativo() {
     esconderJanela: () => painelRapido.esconderEAguardar(),
     aoFalhar: notificarFalhaAoInserir,
   });
+  const inseridorNativo = criarInseridor({
+    log,area:areaTransferencia,esconderJanela:async()=>{},esperaAposEsconderMs:0,
+    aoFalhar:notificarFalhaAoInserir,
+  });
 
   function guardarFavoritosExpandidos(expandido) {
     configuracao = { ...configuracao, favoritosExpandidos: expandido };
@@ -373,7 +378,7 @@ function iniciarAplicativo() {
     // Com as respostas do formulário do painel, o texto sai preenchido (e a área de transferência só é lida antes).
     const preparo = await prepararCopia(caminhos, { ...pedido, modo: 'texto' }, undefined, { lerAreaDeTransferencia: () => areaTransferencia.lerTexto() });
     if (!preparo.ok) return preparo;
-    if (preparo.html) await areaTransferencia.escreverFormatado({ texto: preparo.texto, html: preparo.html });
+    if (preparo.html) await areaTransferencia.escreverFormatado({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}) });
     else await areaTransferencia.escreverTexto(preparo.texto);
     return { ok: true };
   }
@@ -395,7 +400,7 @@ function iniciarAplicativo() {
     // Marco 26: o formulário aberto pelo gancho com o painel fechado não traz o painel de volta depois de inserir.
     const doGancho = origemDoFormulario !== null && Boolean(pedido.respostas);
     try {
-      return await inseridorDoPainel.inserir({ texto: preparo.texto, html: preparo.html, trigger: preparo.trigger });
+      return await inseridorDoPainel.inserir({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}), trigger: preparo.trigger });
     } finally {
       // Inserir não fecha o painel (docs/MARCOS.md, decisão 7): ele volta, sem tirar o foco do programa da pessoa.
       if (doGancho) concluirFormularioDoGancho();
@@ -418,7 +423,24 @@ function iniciarAplicativo() {
 
   // Marco 26: a pessoa digitou um atalho com campos em outro programa; o gancho mandou o código pelo pipe. O Espanso já
   // apagou o atalho. Os campos aparecem conforme a tela (decisão 2 do marco).
+  async function inserirCodigoNativo(codigo) {
+    if (encerrando || instalando) return true;
+    const chegadaNativa=Date.now();
+    const bibliotecaNativa=await carregarBiblioteca(caminhos,{aplicadoEm:aplicador.estadoAtual().aplicadoEm});
+    const atalhoNativo=bibliotecaNativa.snippets.find(s=>s.origem==='oficial'&&codigoDoAtalho(s.arquivo,s.trigger)===codigo);
+    if(atalhoNativo){
+      const preparoNativo=await prepararInsercao(caminhos,{id:atalhoNativo.id});
+        if(preparoNativo.ok && preparoNativo.docsNativo){
+          if(encerrando||instalando)return true;
+        const falta=ESPERA_PARA_O_ESPANSO_APAGAR_MS-(Date.now()-chegadaNativa);
+        if(falta>0)await new Promise(r=>setTimeout(r,falta));
+          await inseridorNativo.inserir(preparoNativo);return true;
+      }
+    }
+    return false;
+  }
   async function aoPedirPreenchimento(codigo) {
+    if(docsNativos.temCodigo(caminhos,codigo) && await inserirCodigoNativo(codigo))return;
     const destino = destinoDoPreenchimento({
       encerrando,
       instalando,
@@ -514,7 +536,7 @@ function iniciarAplicativo() {
     inserir: async (pedido) => {
       const preparo = await prepararInsercao(caminhos, pedido, undefined, { lerAreaDeTransferencia: () => areaTransferencia.lerTexto() });
       if (!preparo.ok) return preparo;
-      return inseridorDaJanelaPequena.inserir({ texto: preparo.texto, html: preparo.html, trigger: preparo.trigger });
+      return inseridorDaJanelaPequena.inserir({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}), trigger: preparo.trigger });
     },
     copiar: copiarDoPainel,
     focarJanela: (janela) => focador.focar(janela),

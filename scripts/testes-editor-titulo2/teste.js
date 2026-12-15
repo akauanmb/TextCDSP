@@ -50,6 +50,15 @@ window.ensaiar = () => {
   verificar('desfazer restaura toda a formatação original',editor.obterHtml()===original);
   editor.definirHtml('<h2>Título sem negrito explícito</h2>');
   verificar('o editor não inventa negrito no título',getComputedStyle(area.querySelector('h2')).fontWeight===getComputedStyle(area).fontWeight);
+  const medidas='<p style="text-align:justify;margin-left:70.9pt;margin-right:2.5pt;text-indent:35.45pt;margin-top:0pt;margin-bottom:4pt;line-height:1.38"><span style="font-family:\'Times New Roman\';font-size:13.5pt">Corpo exato</span></p>';
+  editor.definirHtml(medidas);
+  verificar('abrir e salvar conserva medidas fracionárias e fonte original',editor.obterHtml()===medidas);
+  const corpo=area.querySelector('p'), fonte=corpo.querySelector('span');
+  verificar('o DOM desenha o recuo exato de primeira linha',Math.abs(parseFloat(getComputedStyle(corpo).textIndent)-35.45*4/3)<0.01);
+  verificar('o DOM desenha a fonte e o tamanho fracionário',getComputedStyle(fonte).fontFamily.includes('Times New Roman')&&Math.abs(parseFloat(getComputedStyle(fonte).fontSize)-18)<0.01);
+  cursor(fonte.firstChild,0,5);
+  document.querySelector('[aria-label="Negrito (Ctrl+B)"]').click();
+  verificar('editar texto conserva recuos e espaçamentos',editor.obterHtml().includes('text-indent:35.45pt')&&editor.obterHtml().includes('line-height:1.38')&&editor.obterHtml().includes('font-size:13.5pt'));
   editor.definirHtml(original);
   return resultados;
 };

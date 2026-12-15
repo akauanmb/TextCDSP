@@ -1,0 +1,29 @@
+{
+  "ok": true,
+  "topicos": 1209,
+  "guiasComTopicos": 91,
+  "estilosConferidos": 133915,
+  "topicosComImagens": 575,
+  "topicosComNotas": 61,
+  "externosInalterados": 300,
+  "amostras": [
+    {
+      "tipo": "metricas",
+      "titulo": "PRAZO DE CONTESTAÇÃO DO ESTADO EM JUIZADO ESTADUAL DA FAZENDA PÚBLICA: 30 DIAS ÚTEIS. Art. 7º da Lei 12.153/2009 e Enunciado nº. 1 dos Juizados da Fazenda Pública de Mato Grosso.",
+      "trigger": ";top8e83d0ac54bf",
+      "origem": "https://docs.google.com/document/d/1P4SMP94GohhKBzuAslAV9Og05L_eBqXWUFhDvECre5s/edit?tab=t.0"
+    },
+    {
+      "tipo": "imagens",
+      "titulo": "CLÍNICA BOM PASTOR: EMPRESA NÃO  ESPECIALIZADA NO OBJETO DO PROCESSO JUDICIAL: INTERNAÇÃO PSIQUIÁTRICA COMPULSÓRIA.  INTERNAÇÃO IRREGULAR E EXTRALEGAL. Arts. 4º, 6º e 8º, Lei nº 10.216/2001.",
+      "trigger": ";top0e3ddf0258cf",
+      "origem": "https://docs.google.com/document/d/1jfKe3ltFIiQKOzwGoA25mGurtacsW84ytOgMIay8g1c/edit?tab=t.kg1w3dbjg0v7"
+    },
+    {
+      "tipo": "notas",
+      "titulo": "ACOLHIMENTO INSTITUCIONAL DE IDOSOS. RESPONSABILIDADE MUNICIPAL PELO FORNECIMENTO DE SERVIÇOS DE ASSISTÊNCIA SOCIAL. ATRIBUIÇÃO ESTABELECIDA PELA LOAS. Constituição Federal/88. Lei nº 8.742/1993. Resolução CNAS nº 33/2012. Tema 793 do STF por analogia.",
+      "trigger": ";top48f7a3727a83",
+      "origem": "https://docs.google.com/document/d/1jfKe3ltFIiQKOzwGoA25mGurtacsW84ytOgMIay8g1c/edit?tab=t.kg1w3dbjg0v7"
+    }
+  ]
+}

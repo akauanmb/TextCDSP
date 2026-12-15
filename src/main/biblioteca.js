@@ -30,6 +30,7 @@ const { lerFavoritosDoArquivo, alterarFavoritos } = require('./favoritos');
 const { montarArvore, chaveDe, chaveDeOrdem, CHAVE_RAIZ } = require('../shared/arvore');
 const { mesmosFilhos, definirOrdemDaPasta, renomearNaOrdem } = require('../shared/ordem');
 const { lerOrdemDoArquivo, alterarOrdem } = require('./ordem');
+const docsNativos = require('./docsNativos');
 
 const ARQUIVO_PESSOAL = 'pessoal.yml';
 const CATEGORIA_PESSOAL = 'Pessoal';
@@ -222,7 +223,8 @@ async function prepararCopia(caminhos, pedido, agora = new Date(), { lerAreaDeTr
     return r.ok ? { ok: true, texto: r.texto, html: r.html } : r;
   }
   const { texto, html } = montarTextoParaCopia(item.bruto, agora);
-  return { ok: true, texto, html };
+  const docsNativo = await docsNativos.preparar(caminhos,item.bruto);
+  return { ok: true, texto, html, ...(docsNativo ? {docsNativo} : {}) };
 }
 
 // O texto com as respostas. A área de transferência só é lida se o atalho a usar ({{clipboard}}), e ANTES de o
@@ -273,7 +275,8 @@ async function prepararInsercao(caminhos, pedido, agora = new Date(), { lerAreaD
   if (item.bruto.formato === 'html') {
     const limpo = limparHtml(item.bruto.saida).html;
     const { texto, html } = montarTextoParaCopia({ ...item.bruto, saida: limpo }, agora);
-    return { ok: true, texto, html, trigger: item.bruto.trigger };
+    const docsNativo = await docsNativos.preparar(caminhos,item.bruto);
+    return { ok: true, texto, html, trigger: item.bruto.trigger, ...(docsNativo ? {docsNativo} : {}) };
   }
   const { texto } = montarTextoParaCopia(item.bruto, agora);
   return { ok: true, texto, trigger: item.bruto.trigger };

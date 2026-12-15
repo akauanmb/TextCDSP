@@ -90,7 +90,7 @@ function criarInseridor({
    *   vai à área de transferência junto do texto puro; sem ele, só o texto puro.
    * @returns {Promise<{ok: boolean, ignorado?: boolean}>}
    */
-  async function inserir({ texto, trigger, html = null }) {
+  async function inserir({ texto, trigger, html = null, docsNativo = null }) {
     // Uma inserção por vez: um segundo pedido durante outra é ignorado.
     if (emAndamento) return { ok: false, ignorado: true };
     emAndamento = true;
@@ -108,7 +108,7 @@ function criarInseridor({
 
       const paraColar = normalizarQuebrasDeLinha(texto);
       // A conferência antes de restaurar usa sempre o texto puro, que vai nos dois casos.
-      if (html) await area.escreverFormatado({ texto: paraColar, html });
+      if (html) await area.escreverFormatado({ texto: paraColar, html, ...(docsNativo ? {docsNativo} : {}) });
       else await area.escreverTexto(paraColar);
       copiado = true;
 

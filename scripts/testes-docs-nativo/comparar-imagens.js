@@ -1,0 +1,4 @@
+'use strict';
+const {app,nativeImage}=require('electron'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const raiz=path.resolve(__dirname,'../..');app.setPath('userData',path.join(raiz,'tmp/comparar-imagens-dados'));
+app.whenReady().then(()=>{const itens=JSON.parse(fs.readFileSync(path.join(raiz,'tmp/imagens-comparar.json'))).map(i=>{const im=nativeImage.createFromPath(i.arquivo);return{...i,tamanho:im.getSize(),pixels:crypto.createHash('sha256').update(im.toBitmap()).digest('hex')};});const orig=itens.filter(i=>i.grupo==='fonte').map(i=>i.pixels).sort(),dest=itens.filter(i=>i.grupo==='destino').map(i=>i.pixels).sort();fs.writeFileSync(path.join(raiz,'tmp/imagens-comparacao.json'),JSON.stringify({identicas:JSON.stringify(orig)===JSON.stringify(dest),itens},null,2));app.quit();});

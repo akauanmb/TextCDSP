@@ -11,6 +11,9 @@
 // Não usa a rede.
 
 const path = require('node:path');
+const fs = require('node:fs/promises');
+const crypto = require('node:crypto');
+const docsNativos = require('../src/main/docsNativos');
 const { validarBiblioteca } = require('../src/shared/validador');
 const { lerFonte, calcularHash, descreverErroDeArquivo } = require('../src/main/aplicacaoOficiais');
 
@@ -74,6 +77,19 @@ async function afterPack(contexto) {
   const empacotada = path.join(contexto.appOutDir, 'resources', PASTA_OFICIAIS);
   const { arquivos } = await conferirEmpacotados(fonte, empacotada);
   console.log(`  • snippets oficiais no pacote: ${arquivos} arquivo(s), iguais aos da pasta ${PASTA_OFICIAIS}`);
+  const nativos = path.join(contexto.packager.projectDir, 'docs-nativos');
+  if (await fs.stat(nativos).then(() => true, () => false)) {
+    const indice = [...docsNativos.lerIndice({ docsNativos: nativos }).values()];
+    if (!indice.length) throw new ErroOficiais('Índice nativo vazio.');
+    const nomes = ['indice.json', ...new Set(indice.map(i => 'guias/' + i.guia + '.json.gz'))];
+    for (const nome of nomes) {
+      const a = await fs.readFile(path.join(nativos, nome));
+      const b = await fs.readFile(path.join(contexto.appOutDir, 'resources/docs-nativos', nome));
+      const hash = v => crypto.createHash('sha256').update(v).digest('hex');
+      if (hash(a) !== hash(b)) throw new ErroOficiais('Recurso nativo divergente no pacote: ' + nome);
+    }
+    console.log(`  • conteúdo nativo no pacote: ${indice.length} tópicos; ${nomes.length} arquivos íntegros`);
+  }
 }
 
 module.exports = { conferirFonte, conferirEmpacotados, afterPack, default: afterPack, ErroOficiais, PASTA_OFICIAIS };

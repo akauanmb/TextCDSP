@@ -88,6 +88,8 @@
             if (par && cor) estilo[par[1]] = `1px solid ${cor}`;
           }
         }
+        const exatas = filho.getAttribute('data-bordas-exatas');
+        if (exatas) { try { Object.assign(estilo, JSON.parse(exatas)); } catch { /* os estilos serão validados */ } }
         for (let k = 0; k < filho.style.length; k += 1) {
           const nome = filho.style[k];
           const valor = filho.style.getPropertyValue(nome);
@@ -739,8 +741,11 @@
       botoes.ol.setAttribute('aria-pressed', 'false');
       const { i } = M.localizar(modelo, sel.ini);
       if (modelo[i] && modelo[i].tipo === 'li') botoes[modelo[i].lista === 'ol' ? 'ol' : 'ul'].setAttribute('aria-pressed', 'true');
-      botoes.fonte.value = f.fonte ? String(f.fonte) : '';
-      botoes.tamanho.value = f.tamanho ? String(f.tamanho) : '';
+      for (const [campo, valor] of [[botoes.fonte, f.fonte], [botoes.tamanho, f.tamanho]]) {
+        const v = valor ? String(valor) : '';
+        if (v && !Array.from(campo.options).some((o) => o.value === v)) campo.add(new Option(v, v));
+        campo.value = v;
+      }
       botoes.estiloParagrafo.value = M.tituloNaPosicao(modelo, sel.ini) === 2 ? 'Título 2' : '';
       // P23: o fundo e as bordas do parágrafo do cursor.
       const paragrafo = M.paragrafoNaPosicao(modelo, sel.ini);

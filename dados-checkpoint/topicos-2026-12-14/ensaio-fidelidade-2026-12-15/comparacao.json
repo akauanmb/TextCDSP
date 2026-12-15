@@ -1,0 +1,35 @@
+{
+  "origem": "https://docs.google.com/document/d/1P4SMP94GohhKBzuAslAV9Og05L_eBqXWUFhDvECre5s/edit",
+  "ensaio": "https://docs.google.com/document/d/1VIglr7nQPWWuKhAq7RitfxGV1JSAR7D1qCz7ylMXmh8/edit",
+  "tituloNativo": {
+    "texto": "PRAZO DE CONTESTAÇÃO DO ESTADO EM JUIZADO ESTADUAL DA FAZENDA PÚBLICA: 30 DIAS ÚTEIS. Art. 7º da Lei 12.153/2009 e Enunciado nº. 1 dos Juizados da Fazenda Pública de Mato Grosso.",
+    "pPr": "<ns0:pPr xmlns:ns0=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><ns0:pStyle ns0:val=\"Heading2\" /><ns0:keepNext ns0:val=\"0\" /><ns0:keepLines ns0:val=\"0\" /><ns0:pBdr><ns0:top ns0:color=\"000000\" ns0:space=\"1\" ns0:sz=\"4\" ns0:val=\"single\" /><ns0:bottom ns0:color=\"000000\" ns0:space=\"1\" ns0:sz=\"4\" ns0:val=\"single\" /></ns0:pBdr><ns0:shd ns0:fill=\"f2f2f2\" ns0:val=\"clear\" /><ns0:spacing ns0:after=\"0\" ns0:before=\"0\" ns0:line=\"240\" ns0:lineRule=\"auto\" /><ns0:jc ns0:val=\"both\" /><ns0:rPr><ns0:rFonts ns0:ascii=\"Times New Roman\" ns0:cs=\"Times New Roman\" ns0:eastAsia=\"Times New Roman\" ns0:hAnsi=\"Times New Roman\" /><ns0:i ns0:val=\"1\" /><ns0:iCs ns0:val=\"1\" /><ns0:color ns0:val=\"000080\" /><ns0:sz ns0:val=\"28\" /><ns0:szCs ns0:val=\"28\" /></ns0:rPr></ns0:pPr>",
+    "rFonts": [
+      "{'{http://schemas.openxmlformats.org/wordprocessingml/2006/main}ascii': 'Times New Roman', '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}cs': 'Times New Roman', '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}eastAsia': 'Times New Roman', '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}hAnsi': 'Times New Roman'}"
+    ]
+  },
+  "corpoNativo": {
+    "texto": "A contestação na sistemática dos Juizados Especiais se dá na audiência de conciliação ou em data posterior, fixada na audiência de conciliação (Lei 9.099/1995, art. 31, p. ú.).",
+    "pPr": "<ns0:pPr xmlns:ns0=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><ns0:spacing ns0:after=\"80\" ns0:line=\"276\" ns0:lineRule=\"auto\" /><ns0:ind ns0:firstLine=\"709\" /><ns0:jc ns0:val=\"both\" /><ns0:rPr><ns0:rFonts ns0:ascii=\"Times New Roman\" ns0:cs=\"Times New Roman\" ns0:eastAsia=\"Times New Roman\" ns0:hAnsi=\"Times New Roman\" /><ns0:sz ns0:val=\"28\" /><ns0:szCs ns0:val=\"28\" /></ns0:rPr></ns0:pPr>",
+    "rFonts": [
+      "{'{http://schemas.openxmlformats.org/wordprocessingml/2006/main}ascii': 'Times New Roman', '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}cs': 'Times New Roman', '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}eastAsia': 'Times New Roman', '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}hAnsi': 'Times New Roman'}"
+    ]
+  },
+  "htmlSinteticoRecebido": {
+    "fonte": "Times New Roman",
+    "tamanhoPt": 14,
+    "recuoPrimeiraLinhaPt": 35,
+    "bordaPt": 0.75,
+    "lineHeightRecebido": 1.656
+  },
+  "nativoRecebido": {
+    "fonte": "Times New Roman",
+    "tamanhoPt": 14,
+    "recuoPrimeiraLinhaPt": 35.45,
+    "bordaPt": 0.5,
+    "lineHeightRecebido": 1.38,
+    "titulo": "h2"
+  },
+  "integradoAoTextCDSP": false,
+  "bibliotecaAtivaAlterada": false
+}

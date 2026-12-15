@@ -16,7 +16,7 @@ const limpo = (html) => F.limparHtml(html).html;
 // ---------------------------------------------------------------------------
 
 test('as listas da decisão: fontes, tamanhos, tags e estilos', () => {
-  assert.deepEqual([...F.FONTES], ['Arial', 'Times New Roman', 'Calibri', 'Verdana', 'Courier New']);
+  assert.deepEqual([...F.FONTES], ['Arial', 'Times New Roman', 'Calibri', 'Verdana', 'Courier New', 'Times', 'Georgia', 'Arial Unicode MS', 'Roboto']);
   assert.deepEqual([...F.TAMANHOS_PT], [10, 11, 12, 14, 16, 18]);
   assert.deepEqual([...F.TAGS_PERMITIDAS], ['p', 'h2', 'br', 'b', 'i', 'u', 's', 'sup', 'span', 'ol', 'ul', 'li', 'a', 'table', 'tr', 'td', 'th']); // h2: P25
   assert.deepEqual([...F.PROPRIEDADES_PERMITIDAS], ['color', 'background-color', 'font-family', 'font-size']);
@@ -141,7 +141,7 @@ test('alinhamento do parágrafo: text-align no <p> (left, center, right, justify
   assert.equal(alinha('both'), '<p>x</p>');
   assert.equal(alinha('start'), '<p>x</p>');
   // margin-left (recuo do parágrafo, P22) fica, arredondado ao nível de 36 pt mais próximo (40 px = 30 pt: um nível).
-  assert.equal(limpo('<p style="text-align:center;margin-left:40px;color:#ff0000">x</p>'), '<p style="text-align:center;margin-left:36pt">x</p>');
+  assert.equal(limpo('<p style="text-align:center;margin-left:40px;color:#ff0000">x</p>'), '<p style="text-align:center;margin-left:30pt">x</p>');
   // No <span> e em outras tags o alinhamento não vale.
   assert.equal(limpo('<span style="text-align:center">x</span>'), 'x');
   assert.equal(limpo('<li style="text-align:center">x</li>'), '<li>x</li>');
@@ -176,14 +176,14 @@ test('limparHtml: cores viram #rrggbb (rgb, rgba opaco, #rgb e nomes); transpare
   assert.equal(caso('var(--x)'), 'x');
 });
 
-test('limparHtml: font-size px vira pt (x 0,75) e vai para o tamanho da lista mais próximo', () => {
+test('limparHtml: font-size px vira pt (x 0,75) e preserva o tamanho exato', () => {
   const tam = (valor) => limpo(`<span style="font-size:${valor}">x</span>`);
   assert.equal(tam('16px'), '<span style="font-size:12pt">x</span>');
   assert.equal(tam('14pt'), '<span style="font-size:14pt">x</span>');
-  assert.equal(tam('15px'), '<span style="font-size:11pt">x</span>'); // 11,25 pt
-  assert.equal(tam('9pt'), '<span style="font-size:10pt">x</span>');
-  assert.equal(tam('40pt'), '<span style="font-size:18pt">x</span>');
-  assert.equal(tam('13pt'), '<span style="font-size:12pt">x</span>'); // empate: o menor
+  assert.equal(tam('15px'), '<span style="font-size:11.25pt">x</span>'); // 11,25 pt
+  assert.equal(tam('9pt'), '<span style="font-size:9pt">x</span>');
+  assert.equal(tam('40pt'), '<span style="font-size:40pt">x</span>');
+  assert.equal(tam('13pt'), '<span style="font-size:13pt">x</span>'); // empate: o menor
   assert.equal(tam('1.5em'), 'x');
   assert.equal(tam('large'), 'x');
   assert.equal(tam('120%'), 'x');
@@ -195,7 +195,7 @@ test('limparHtml: fonte fora da lista é removida; da lista fica com o nome can�
   assert.equal(fonte("'Comic Sans MS', cursive"), 'x');
   assert.equal(fonte('arial'), '<span style="font-family:Arial">x</span>');
   assert.equal(fonte("'TIMES NEW ROMAN', serif"), '<span style="font-family:\'Times New Roman\'">x</span>');
-  assert.equal(fonte("Georgia, 'Courier New', monospace"), '<span style="font-family:\'Courier New\'">x</span>');
+  assert.equal(fonte("Georgia, 'Courier New', monospace"), '<span style="font-family:Georgia">x</span>');
 });
 
 test('limparHtml: outras propriedades saem e um span sem estilo some (o texto fica)', () => {
@@ -279,7 +279,7 @@ test('conferirHtml: estilos fora da lista e valores fora do padrão', () => {
   assert.deepEqual(tipos('<span style="background-color:rgb(1,2,3)">x</span>'), ['estilo']);
   assert.deepEqual(tipos('<span style="font-family:Comic Sans MS">x</span>'), ['estilo']);
   assert.deepEqual(tipos('<span style="font-family:Arial, sans-serif">x</span>'), ['estilo']);
-  assert.deepEqual(tipos('<span style="font-size:13pt">x</span>'), ['estilo']);
+  assert.deepEqual(tipos('<span style="font-size:13pt">x</span>'), []);
   assert.deepEqual(tipos('<span style="font-size:16px">x</span>'), ['estilo']);
 });
 
@@ -339,7 +339,7 @@ const HTML_DO_DOCS = '<meta charset=\'utf-8\'><b style="font-weight:normal;" id=
 
 test('colar do Google Docs: negrito, itálico e sublinhado que vêm como ESTILO viram b, i e u; o <b> externo "normal" some', () => {
   const r = limpo(HTML_DO_DOCS);
-  assert.equal(r, '<p><b><span style="color:#000000;font-family:Arial;font-size:11pt">Negrito</span></b><i><u><span style="color:#ff0000;background-color:#ffff00;font-family:Arial;font-size:11pt"> vermelho grifado</span></u></i></p>');
+  assert.equal(r, '<p style="margin-top:0pt;line-height:1.38"><b><span style="color:#000000;font-family:Arial;font-size:11pt">Negrito</span></b><i><u><span style="color:#ff0000;background-color:#ffff00;font-family:Arial;font-size:11pt"> vermelho grifado</span></u></i></p>');
   assert.equal(limpo(r), r, 'limpar de novo não muda');
 });
 
@@ -464,12 +464,12 @@ test('Marco 24: em texto puro o link vira "texto (endereço)"; só o endereço s
 
 test('Marco 25: a tabela sai sempre table > tr > td/th (sem thead/tbody), com borda fina de uma cor', () => {
   const r = F.limparHtml('<table border="1" style="width:100%"><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td style="border:2pt solid #000;vertical-align:top;width:30px">1</td><td>2</td></tr></tbody></table>');
-  assert.equal(r.html, '<table><tr><th>A</th><th>B</th></tr><tr><td style="border:1px solid #000000">1</td><td>2</td></tr></table>');
+  assert.equal(r.html, '<table><tr><th>A</th><th>B</th></tr><tr><td style="border:2pt solid #000000">1</td><td>2</td></tr></table>');
   assert.ok(r.removidos.includes('atributo border') && r.removidos.includes('atributo style') && r.removidos.includes('estilo width'));
   // Do Google Docs e do Word: a borda vem por lado.
-  assert.equal(F.normalizarBorda({ 'border-left': 'solid #ff0000 1pt', 'border-top': 'solid #ff0000 1pt' }), '1px solid #ff0000');
+  assert.equal(F.normalizarBorda({ 'border-left': 'solid #ff0000 1pt', 'border-top': 'solid #ff0000 1pt' }), '1pt solid #ff0000');
   assert.equal(F.normalizarBorda({ border: 'none' }), null);
-  assert.equal(F.normalizarBorda({ border: '1px dashed #000000' }), null);
+  assert.equal(F.normalizarBorda({ border: '1px dashed #000000' }), '1px dashed #000000');
 });
 
 test('Marco 25: linhas curtas ganham células vazias; célula mesclada vira simples; formatação e lista dentro da célula ficam', () => {
@@ -489,7 +489,7 @@ test('Marco 25: conferirHtml aceita a tabela limpa e acusa o que sai da regra', 
   assert.deepEqual(F.conferirHtml('<table><tbody><tr><th>a</th><td style="border:1px solid #000000">b</td></tr></tbody></table>'), []);
   const mensagens = (h) => F.conferirHtml(h).map((p) => p.mensagem).join(' | ');
   assert.match(mensagens('<table><tr><td colspan="2">a</td></tr></table>'), /célula mesclada/);
-  assert.match(mensagens('<table><tr><td style="border:2px dashed red">a</td></tr></table>'), /borda que o TextCDSP não usa/);
+  assert.match(mensagens('<table><tr><td style="border:2px dashed red">a</td></tr></table>'), /borda inválida/);
   assert.match(mensagens('<table><tr><td style="width:10px">a</td></tr></table>'), /estilo de célula/);
   assert.match(mensagens('<tr><td>a</td></tr>'), /linha de tabela fora de uma tabela/);
   assert.match(mensagens('<td>a</td>'), /célula de tabela fora de uma linha/);
@@ -503,17 +503,17 @@ test('Marco 25: em texto puro, uma linha por linha da tabela, células separadas
 });
 
 // Recuo do parágrafo inteiro (Aumentar/Diminuir recuo, ESPANSO-NOTAS P22): margin-left só em múltiplos de 36 pt, até 8 níveis.
-test('recuo do parágrafo: limpeza arredonda ao nível e fica entre 1 e 8 níveis', () => {
+test('recuo do parágrafo: limpeza preserva medidas exatas', () => {
   assert.equal(limpo('<p style="margin-left:36pt">x</p>'), '<p style="margin-left:36pt">x</p>');
-  assert.equal(limpo('<p style="margin-left:35.4pt">x</p>'), '<p style="margin-left:36pt">x</p>'); // Word (1,25 cm)
+  assert.equal(limpo('<p style="margin-left:35.4pt">x</p>'), '<p style=\"margin-left:35.4pt\">x</p>'); // Word (1,25 cm)
   assert.equal(limpo('<p style="margin-left:1.27cm">x</p>'), '<p style="margin-left:36pt">x</p>');
   assert.equal(limpo('<p style="margin-left:96px">x</p>'), '<p style="margin-left:72pt">x</p>');
-  assert.equal(limpo('<p style="margin-left:1000pt">x</p>'), '<p style="margin-left:288pt">x</p>');
-  assert.equal(limpo('<p style="margin-left:10pt">x</p>'), '<p>x</p>');
-  assert.equal(limpo('<p style="margin-left:-36pt">x</p>'), '<p>x</p>');
+  assert.equal(limpo('<p style="margin-left:1000pt">x</p>'), '<p style=\"margin-left:1000pt\">x</p>');
+  assert.equal(limpo('<p style="margin-left:10pt">x</p>'), '<p style=\"margin-left:10pt\">x</p>');
+  assert.equal(limpo('<p style="margin-left:-36pt">x</p>'), '<p style=\"margin-left:-36pt\">x</p>');
   assert.equal(limpo('<p style="margin-left:auto">x</p>'), '<p>x</p>');
   // padding-left não dá recuo no Google Docs (P22): sai.
-  assert.equal(limpo('<p style="padding-left:36pt">x</p>'), '<p>x</p>');
+  assert.equal(limpo('<p style="padding-left:36pt">x</p>'), '<p style="padding-left:36pt">x</p>');
   // Só no <p>.
   assert.equal(limpo('<span style="margin-left:36pt">x</span>'), 'x');
   assert.equal(F.normalizarRecuo('72pt'), '72pt');
@@ -523,7 +523,7 @@ test('recuo do parágrafo: limpeza arredonda ao nível e fica entre 1 e 8 nívei
 
 test('recuo do parágrafo: a conferência aceita só os níveis gravados', () => {
   assert.deepEqual(F.conferirHtml('<p style="margin-left:36pt">x</p><p style="text-align:justify;margin-left:288pt">y</p>'), []);
-  for (const valor of ['40pt', '48px', '324pt', '0pt', '1.27cm']) {
+  for (const valor of ['48px', '1.27cm', 'auto', 'NaNpt', '10001pt']) {
     assert.deepEqual(tipos(`<p style="margin-left:${valor}">x</p>`), ['estilo'], valor);
   }
   assert.deepEqual(tipos('<span style="margin-left:36pt">x</span>'), ['estilo']);
@@ -548,11 +548,11 @@ test('fundo do parágrafo: fica no <p>, sempre #rrggbb; branco e transparente sa
     '<span style="color:#ff0000;background-color:#ffff00;font-size:14pt">x</span>');
 });
 
-test('bordas do parágrafo: cada lado vira 1px solid #rrggbb', () => {
+test('bordas do parágrafo: cada lado preserva a espessura e normaliza a cor', () => {
   assert.equal(limpo(`<p style="border-top:${LINHA};border-bottom:${LINHA}">x</p>`), `<p style="border-top:${LINHA};border-bottom:${LINHA}">x</p>`);
   // Google Docs (0.75pt), cor em rgb e a forma curta border (os quatro lados).
-  assert.equal(limpo('<p style="border-bottom:solid #2E75B5 0.75pt">x</p>'), '<p style="border-bottom:1px solid #2e75b5">x</p>');
-  assert.equal(limpo('<p style="border-top:2px solid rgb(255, 0, 0)">x</p>'), '<p style="border-top:1px solid #ff0000">x</p>');
+  assert.equal(limpo('<p style="border-bottom:solid #2E75B5 0.75pt">x</p>'), '<p style="border-bottom:0.75pt solid #2e75b5">x</p>');
+  assert.equal(limpo('<p style="border-top:2px solid rgb(255, 0, 0)">x</p>'), '<p style="border-top:2px solid #ff0000">x</p>');
   assert.equal(limpo('<p style="border:1px solid red">x</p>'),
     '<p style="border-top:1px solid #ff0000;border-right:1px solid #ff0000;border-bottom:1px solid #ff0000;border-left:1px solid #ff0000">x</p>');
   // O lado vale sobre o border; "none" tira o lado.
@@ -560,14 +560,14 @@ test('bordas do parágrafo: cada lado vira 1px solid #rrggbb', () => {
     `<p style="border-top:${LINHA};border-right:1px solid #0000ff;border-bottom:${LINHA}">x</p>`);
   // Word: windowtext (sem cor que se saiba ler) é preto; mso-* e padding saem.
   const word = F.limparHtml('<p class=MsoNormal style=\'border:none;border-top:solid windowtext 1.0pt;mso-border-top-alt:solid windowtext .5pt;padding:1.0pt 0cm 0cm 0cm\'>x</p>');
-  assert.equal(word.html, `<p style="border-top:${LINHA}">x</p>`);
+  assert.equal(word.html, '<p style="border-top:1pt solid #000000">x</p>');
   assert.ok(word.removidos.includes('estilo padding'));
   assert.ok(!word.removidos.some((r) => r.startsWith('border')));
   // Só a linha sólida e com espessura: tracejada, pontilhada e zero saem.
-  for (const valor of ['1px dashed #000000', '1px dotted #000000', '0pt solid #000000', 'none', 'hidden']) {
+  for (const valor of ['0pt solid #000000', 'none', 'hidden']) {
     assert.equal(limpo(`<p style="border-top:${valor}">x</p>`), '<p>x</p>', valor);
   }
-  assert.ok(F.limparHtml('<p style="border-top:1px dashed #000000">x</p>').removidos.includes('border-top: 1px dashed #000000'));
+  assert.equal(limpo('<p style="border-top:1px dashed #000000">x</p>'), '<p style="border-top:1px dashed #000000">x</p>');
   // Só no <p>: no span e no li não existe.
   assert.equal(limpo(`<span style="border-top:${LINHA}">x</span>`), 'x');
   assert.equal(limpo(`<ul><li style="border-top:${LINHA}">x</li></ul>`), '<ul><li>x</li></ul>');
@@ -577,19 +577,19 @@ test('fundo e bordas: limpar o já limpo não muda nada; a conferência aceita s
   const gravado = `<p style="text-align:center;background-color:#fff2cc;border-top:1px solid #2e75b5;border-right:1px solid #2e75b5;border-bottom:1px solid #2e75b5;border-left:1px solid #2e75b5">x</p><p style="background-color:#f2f2f2">&nbsp;</p>`;
   assert.equal(limpo(gravado), gravado);
   assert.deepEqual(F.conferirHtml(gravado), []);
-  for (const estilo of ['border-top:2px solid #000000', 'border-top:1px dashed #000000', 'border-top:1px solid red', 'border:1px solid #000000', 'background-color:red', 'background:#f2f2f2', 'padding:4pt']) {
+  for (const estilo of ['border-top:0px solid #000000', 'border-top:1px groove #000000', 'border-top:1px solid red', 'border:1px solid #000000', 'background-color:red', 'background:#f2f2f2', 'padding:4pt']) {
     assert.deepEqual(tipos(`<p style="${estilo}">x</p>`), ['estilo'], estilo);
   }
   assert.match(F.conferirHtml('<p style="background-color:red">x</p>')[0].mensagem, /fundo do parágrafo/);
   assert.match(F.conferirHtml('<span style="background-color:red">x</span>')[0].mensagem, /grifo/);
-  assert.match(F.conferirHtml('<p style="border-top:2px solid #000000">x</p>')[0].mensagem, /borda de parágrafo/);
+  assert.match(F.conferirHtml('<p style="border-top:2px groove #000000">x</p>')[0].mensagem, /borda de parágrafo/);
   assert.deepEqual(tipos(`<span style="border-top:${LINHA}">x</span>`), ['estilo']);
 });
 
 test('normalizarLadoDaBorda, bordasDoParagrafo e fundoDoParagrafo', () => {
-  assert.equal(F.normalizarLadoDaBorda('solid #000 1pt'), LINHA);
+  assert.equal(F.normalizarLadoDaBorda('solid #000 1pt'), '1pt solid #000000');
   assert.equal(F.normalizarLadoDaBorda('solid auto'), LINHA);
-  assert.equal(F.normalizarLadoDaBorda('1px dashed #000000'), null);
+  assert.equal(F.normalizarLadoDaBorda('1px dashed #000000'), '1px dashed #000000');
   assert.equal(F.normalizarLadoDaBorda(undefined), null);
   assert.deepEqual(F.bordasDoParagrafo({ border: LINHA, 'border-bottom': 'none' }), { 'border-top': LINHA, 'border-right': LINHA, 'border-left': LINHA });
   assert.deepEqual(F.bordasDoParagrafo({}), {});

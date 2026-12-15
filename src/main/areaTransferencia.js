@@ -6,9 +6,11 @@
 // Um módulo só, para a cópia da Biblioteca (Marco 5) e para o "Inserir" (Marco 12).
 
 const { clipboard, ClipboardItem } = require('electron');
+const chromium = require('../shared/clipboardChromium');
 
-// Formatos internos do Electron/Chromium (origem da cópia etc.): não fazem parte do conteúdo do usuário.
-const ehInterno = (tipo) => tipo.startsWith('electron application/');
+// O pacote Custom MIME contém conteúdo do usuário (inclusive cópias do Docs)
+// e precisa sobreviver à restauração. Os demais formatos internos são descartáveis.
+const ehInterno = (tipo) => tipo.startsWith('electron application/') && tipo !== chromium.FORMATO_WINDOWS;
 
 /** Grava texto puro. */
 async function escreverTexto(texto) {
@@ -16,8 +18,15 @@ async function escreverTexto(texto) {
 }
 
 /** Grava texto puro e HTML juntos (o Google Docs usa o HTML e mantém negrito, listas etc.; o resto usa o texto). */
-async function escreverFormatado({ texto, html }) {
-  await clipboard.write([new ClipboardItem({ 'text/plain': String(texto), 'text/html': String(html) })]);
+async function escreverFormatado({ texto, html, docsNativo = null }) {
+  const formatos={ 'text/plain': String(texto), 'text/html': String(html) };
+  for(const [tipo,valor] of Object.entries(docsNativo||{})){
+    if(!['text/html','application/x-vnd.google-docs-document-slice-clip+wrapped','application/x-vnd.google-docs-image-clip+wrapped'].includes(tipo)||typeof valor!=='string')throw Error('Formato nativo inválido.');
+  }
+  const especiais=Object.fromEntries(Object.entries(docsNativo||{}).filter(([tipo])=>tipo!=='text/html'));
+  if(Object.keys(especiais).length)formatos[chromium.FORMATO_WINDOWS]=new Blob([chromium.codificar(especiais)]);
+  if(docsNativo?.['text/html'])formatos['text/html']=docsNativo['text/html'];
+  await clipboard.write([new ClipboardItem(formatos)]);
 }
 
 /** Texto puro que está na área de transferência agora ("" se não houver). */

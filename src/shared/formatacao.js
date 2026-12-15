@@ -11,18 +11,18 @@
 //   atributo  `style`, só no span e no p; `href`, só no a (Marco 24, ESPANSO-NOTAS P17): endereço completo http:// ou
 //             https://, sem variável (normalizarEndereco). Um <a> sem endereço válido vira só o texto.
 //   estilos   no span: color e background-color (grifo), sempre #rrggbb; font-family só da lista FONTES; font-size
-//             só da lista TAMANHOS_PT, em pt
+//             tamanho positivo exato em pt; TAMANHOS_PT são apenas as opções da barra.
 //             no p: text-align (left, center, right ou justify), verificado em ESPANSO-NOTAS P14; margin-left (o recuo do
-//             parágrafo inteiro), só em múltiplos de RECUO_PT até NIVEIS_DE_RECUO níveis, verificado em ESPANSO-NOTAS P22;
+//             parágrafo inteiro) e métricas exatas de parágrafo (solicitação 1:1, 15/12/2026);
 //             background-color (o fundo do parágrafo inteiro, #rrggbb) e border-top/-right/-bottom/-left (as linhas do
-//             parágrafo, sempre 1px solid #rrggbb), verificados em ESPANSO-NOTAS P23
+//             parágrafo, com espessura original e cor #rrggbb). Preservação interna não certifica a colagem no Docs.
 
 (function (raiz, fabrica) {
   const api = fabrica();
   if (typeof module === 'object' && module.exports) module.exports = api;
   else raiz.CDSPFormatacao = api;
 })(typeof self !== 'undefined' ? self : this, function () {
-  const FONTES = Object.freeze(['Arial', 'Times New Roman', 'Calibri', 'Verdana', 'Courier New']);
+  const FONTES = Object.freeze(['Arial', 'Times New Roman', 'Calibri', 'Verdana', 'Courier New', 'Times', 'Georgia', 'Arial Unicode MS', 'Roboto']);
   const TAMANHOS_PT = Object.freeze([10, 11, 12, 14, 16, 18]);
   const TAGS_PERMITIDAS = Object.freeze(['p', 'h2', 'br', 'b', 'i', 'u', 's', 'sup', 'span', 'ol', 'ul', 'li', 'a', 'table', 'tr', 'td', 'th']);
   // Marco 24: o tamanho máximo de um endereço de link.
@@ -38,7 +38,8 @@
   // Fundo e bordas do parágrafo (ESPANSO-NOTAS P23): o fundo é uma faixa da largura do parágrafo e cada lado é uma linha
   // fina de uma cor (1px solid #rrggbb), como na célula de tabela.
   const LADOS_DA_BORDA = Object.freeze(['border-top', 'border-right', 'border-bottom', 'border-left']);
-  const PROPRIEDADES_PARAGRAFO = Object.freeze(['text-align', 'margin-left', 'background-color', ...LADOS_DA_BORDA]);
+  const METRICAS_PARAGRAFO = Object.freeze(['margin-left', 'margin-right', 'text-indent', 'margin-top', 'margin-bottom', 'line-height', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left']);
+  const PROPRIEDADES_PARAGRAFO = Object.freeze(['text-align', ...METRICAS_PARAGRAFO, 'background-color', ...LADOS_DA_BORDA]);
   // Recuo do parágrafo (Aumentar/Diminuir recuo): cada nível é um Tab do Google Docs (36 pt), até 8 níveis (ESPANSO-NOTAS P22).
   const RECUO_PT = 36;
   const NIVEIS_DE_RECUO = 8;
@@ -47,7 +48,7 @@
   const ALINHAMENTOS = Object.freeze(['left', 'center', 'right', 'justify']);
   // Ordem em que os estilos são gravados (sempre a mesma, para limpar o já limpo não mudar nada). background-color está
   // no parágrafo e no span: aparece uma vez só, na posição de sempre do span (depois de color).
-  const ORDEM_DOS_ESTILOS = Object.freeze([...new Set(['text-align', 'margin-left', ...PROPRIEDADES_PERMITIDAS, ...LADOS_DA_BORDA, ...PROPRIEDADES_CELULA])]);
+  const ORDEM_DOS_ESTILOS = Object.freeze([...new Set(['text-align', ...METRICAS_PARAGRAFO, ...PROPRIEDADES_PERMITIDAS, ...LADOS_DA_BORDA, ...PROPRIEDADES_CELULA])]);
   const propriedadesDe = (tag) => (tag === 'p' || tag === 'h2' ? PROPRIEDADES_PARAGRAFO : tag === 'span' ? PROPRIEDADES_PERMITIDAS : CELULAS.includes(tag) ? PROPRIEDADES_CELULA : []);
 
   // Saem COM o conteúdo (nunca viram texto).
@@ -455,6 +456,22 @@
     return melhor;
   }
 
+  // Importação fiel: a lista de tamanhos da barra não limita os valores recebidos.
+  function tamanhoExato(valor) {
+    const m = /^(\d+(?:\.\d+)?)\s*(pt|px)$/i.exec(String(valor).trim());
+    if (!m) return null;
+    const pt = Number(m[1]) * (m[2].toLowerCase() === 'px' ? 0.75 : 1);
+    return pt > 0 && pt <= 1000 ? Number(pt.toFixed(10)) : null;
+  }
+  function metricaExata(nome, valor) {
+    const v = String(valor).trim();
+    if (nome === 'line-height' && /^\d+(\.\d+)?$/.test(v)) return Number(v) > 0 && Number(v) <= 100 ? String(Number(Number(v).toFixed(10))) : null;
+    const pontos = /^[-+]?0(?:\.0+)?$/.test(v) ? 0 : pontosDaMedida(v);
+    if (pontos === null || !Number.isFinite(pontos) || Math.abs(pontos) > 10000) return null;
+    if (!['margin-left', 'margin-right', 'text-indent'].includes(nome) && pontos < 0) return null;
+    return `${Number(pontos.toFixed(10))}pt`;
+  }
+
   // Uma medida de CSS em pt (pt, px, cm, mm, in, pc, em, rem; em e rem contam como 12 pt), ou null.
   const PONTOS_POR_UNIDADE = Object.freeze({ pt: 1, px: 0.75, cm: 72 / 2.54, mm: 72 / 25.4, in: 72, pc: 12, em: 12, rem: 12 });
   function pontosDaMedida(valor) {
@@ -488,13 +505,8 @@
   function normalizarBorda(estilo) {
     if (!estilo || typeof estilo !== 'object') return null;
     for (const nome of ['border', 'border-top', 'border-left', 'border-bottom', 'border-right']) {
-      const valor = estilo[nome];
-      if (typeof valor !== 'string' || !/\bsolid\b/i.test(valor)) continue;
-      const partes = valor.replace(/\bsolid\b/i, ' ').match(/#[0-9a-fA-F]{3,6}\b|rgba?\([^)]*\)|[a-z]+/gi) || [];
-      for (const parte of partes) {
-        const cor = normalizarCor(parte);
-        if (cor) return `1px solid ${cor}`;
-      }
+      const borda = normalizarLadoDaBorda(estilo[nome]);
+      if (borda) return borda;
     }
     return null;
   }
@@ -509,16 +521,18 @@
    * "windowtext" e o "auto" do Word), a linha é preta. Espessura zero ou "none": sem linha.
    */
   function normalizarLadoDaBorda(valor) {
-    if (typeof valor !== 'string' || !/\bsolid\b/i.test(valor) || semBorda(valor)) return null;
-    const resto = valor.replace(/!important/i, ' ').replace(/\bsolid\b/i, ' ');
+    if (typeof valor !== 'string' || !/\b(solid|dashed|dotted|double)\b/i.test(valor) || semBorda(valor)) return null;
+    const tipo = /\b(solid|dashed|dotted|double)\b/i.exec(valor)[1].toLowerCase();
+    const resto = valor.replace(/!important/i, ' ').replace(/\b(solid|dashed|dotted|double)\b/i, ' ');
     const espessura = /(-?\d*\.?\d+)\s*(pt|px|cm|mm|in|pc|em|rem)\b/i.exec(resto);
     if (espessura && !(pontosDaMedida(`${espessura[1]}${espessura[2]}`) > 0)) return null;
+    const medida = espessura ? (espessura[2].toLowerCase() === 'px' ? `${Number(espessura[1])}px` : metricaExata('padding-top', `${espessura[1]}${espessura[2]}`)) : '1px';
     const partes = resto.replace(/(-?\d*\.?\d+)\s*(pt|px|cm|mm|in|pc|em|rem)\b/gi, ' ').match(/#[0-9a-fA-F]{3,6}\b|rgba?\([^)]*\)|[a-z]+/gi) || [];
     for (const parte of partes) {
       const cor = normalizarCor(parte);
-      if (cor) return `1px solid ${cor}`;
+      if (cor) return `${medida} ${tipo} ${cor}`;
     }
-    return '1px solid #000000';
+    return `${medida} ${tipo} #000000`;
   }
 
   /**
@@ -563,8 +577,10 @@
     if (tag === 'p' || tag === 'h2') {
       const alinhamento = estilo['text-align'] !== undefined ? normalizarAlinhamento(estilo['text-align']) : null;
       if (alinhamento) limpo['text-align'] = alinhamento;
-      const recuo = estilo['margin-left'] !== undefined ? normalizarRecuo(estilo['margin-left']) : null;
-      if (recuo) limpo['margin-left'] = recuo;
+      for (const nome of METRICAS_PARAGRAFO) {
+        const valor = estilo[nome] !== undefined ? metricaExata(nome, estilo[nome]) : null;
+        if (valor !== null) limpo[nome] = valor;
+      }
       const fundo = fundoDoParagrafo(estilo);
       if (fundo) limpo['background-color'] = fundo;
       Object.assign(limpo, bordasDoParagrafo(estilo));
@@ -590,7 +606,7 @@
     if (fundo) limpo['background-color'] = fundo;
     const fonte = estilo['font-family'] !== undefined ? normalizarFonte(estilo['font-family']) : null;
     if (fonte) limpo['font-family'] = fonte;
-    const tamanho = estilo['font-size'] !== undefined ? normalizarTamanho(estilo['font-size']) : null;
+    const tamanho = estilo['font-size'] !== undefined ? tamanhoExato(estilo['font-size']) : null;
     if (tamanho) limpo['font-size'] = `${tamanho}pt`;
     for (const [nome, valor] of Object.entries(estilo)) {
       if (!PROPRIEDADES_PERMITIDAS.includes(nome)) removidos.push(`estilo ${nome}`);
@@ -804,7 +820,7 @@
         continue;
       }
       if (tag === 'p' || tag === 'h2') {
-        let conteudo = comRecuo(filhos, no.estilo);
+        let conteudo = filhos;
         const estiloDoBloco = { ...no.estilo };
         if (tag === 'h2') {
           // O Docs pode pôr a fonte e a cor no próprio título; a forma canônica as guarda num span interno.
@@ -966,7 +982,7 @@
           if (!PROPRIEDADES_CELULA.includes(nome)) relatar('estilo', `estilo:${no.tag}:${nome}`, `um estilo de célula que o TextCDSP não usa ("${nome}"). Só valem fundo e bordas`);
           else if (nome === 'background-color') {
             if (!/^#[0-9a-fA-F]{6}$/.test(valor)) relatar('estilo', `valor:background-color:${valor}`, 'um fundo de célula inválido. Use uma cor #rrggbb');
-          } else if (!/^1px solid #[0-9a-fA-F]{6}$/.test(valor)) relatar('estilo', `valor:${nome}:${valor}`, `uma borda que o TextCDSP não usa ("${valor}"). Use borda fina de uma cor (1px solid #rrggbb)`);
+          } else if (normalizarLadoDaBorda(valor) !== valor) relatar('estilo', `valor:${nome}:${valor}`, `uma borda inválida ("${valor}")`);
         }
       }
     }
@@ -1004,17 +1020,17 @@
               relatar('estilo', `estilo:${no.tag}:${nome}`, `um estilo que o TextCDSP não usa ("${nome}"). Só valem cor, grifo, fonte, tamanho, alinhamento, recuo, fundo do parágrafo e bordas do parágrafo`);
             } else if (nome === 'text-align' && !ALINHAMENTOS.includes(valor)) {
               relatar('estilo', `valor:${nome}:${valor}`, `um alinhamento que o TextCDSP não usa ("${valor}"). Use à esquerda, centralizado, à direita ou justificado`);
-            } else if (nome === 'margin-left' && normalizarRecuo(valor) !== valor) {
-              relatar('estilo', `valor:${nome}:${valor}`, `um recuo que o TextCDSP não usa ("${valor}"). Use os botões Aumentar e Diminuir recuo (de ${RECUO_PT} em ${RECUO_PT} pt, até ${NIVEIS_DE_RECUO} níveis)`);
+            } else if (METRICAS_PARAGRAFO.includes(nome) && metricaExata(nome, valor) !== valor) {
+              relatar('estilo', `valor:${nome}:${valor}`, `uma medida de parágrafo inválida ("${nome}: ${valor}")`);
             } else if ((nome === 'color' || nome === 'background-color') && !/^#[0-9a-fA-F]{6}$/.test(valor)) {
               const qual = nome === 'color' ? 'cor de texto' : no.tag === 'p' ? 'cor de fundo do parágrafo' : 'cor de grifo';
               relatar('estilo', `valor:${no.tag}:${nome}:${valor}`, `uma ${qual} que o TextCDSP não usa ("${valor}"). Escolha uma das cores da paleta`);
-            } else if (LADOS_DA_BORDA.includes(nome) && !/^1px solid #[0-9a-fA-F]{6}$/.test(valor)) {
+            } else if (LADOS_DA_BORDA.includes(nome) && normalizarLadoDaBorda(valor) !== valor) {
               relatar('estilo', `valor:${nome}:${valor}`, `uma borda de parágrafo que o TextCDSP não usa ("${valor}"). Use linha fina de uma cor (1px solid #rrggbb)`);
             } else if (nome === 'font-family' && !FONTES.some((f) => f.toLowerCase() === semAspas(valor).toLowerCase())) {
               relatar('estilo', `valor:${nome}:${valor}`, `a fonte ${semAspas(valor)}. Use ${listaFontes}`);
-            } else if (nome === 'font-size' && !(/^\d+pt$/.test(valor) && TAMANHOS_PT.includes(parseInt(valor, 10)))) {
-              relatar('estilo', `valor:${nome}:${valor}`, `o tamanho de letra ${valor}. Use ${listaTamanhos}`);
+            } else if (nome === 'font-size' && (tamanhoExato(valor) === null || `${tamanhoExato(valor)}pt` !== valor)) {
+              relatar('estilo', `valor:${nome}:${valor}`, `o tamanho de letra ${valor}. Use um tamanho positivo em pt`);
             }
           }
         }
@@ -1035,6 +1051,9 @@
     TAGS_PERMITIDAS,
     PROPRIEDADES_PERMITIDAS,
     PROPRIEDADES_PARAGRAFO,
+    METRICAS_PARAGRAFO,
+    metricaExata,
+    tamanhoExato,
     LADOS_DA_BORDA,
     ALINHAMENTOS,
     TAMANHO_MAXIMO_ENDERECO,

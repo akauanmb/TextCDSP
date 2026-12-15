@@ -143,7 +143,9 @@ test('o Inserir: canal só da janela principal; o texto sai do processo principa
   // O tratador usa o id para montar o texto (prepararInsercao) e só passa adiante o que ela devolveu.
   const trecho = codigo.slice(codigo.indexOf("'biblioteca:inserir'"), codigo.indexOf("'pessoal:salvar'"));
   assert.match(trecho, /prepararInsercao\(caminhos, pedido, undefined, \{ lerAreaDeTransferencia \}\)/);
-  assert.match(trecho, /inserirTexto\(\{ texto: preparo\.texto, html: preparo\.html, trigger: preparo\.trigger \}\)/);
+  assert.match(trecho, /inserirTexto\(\{ texto: preparo\.texto, html: preparo\.html, .*trigger: preparo\.trigger \}\)/);
+  assert.match(trecho, /docsNativo:preparo\.docsNativo/);
+  assert.doesNotMatch(trecho, /pedido\.docsNativo/);
   assert.doesNotMatch(trecho, /pedido\.texto/);
   // A página manda só { id } (e, num atalho com campos, as respostas: Marco 21).
   assert.match(ler('src', 'preload', 'principal.js'), /inserir: \(pedido\) => ipcRenderer\.invoke\('biblioteca:inserir', pedido\)/);

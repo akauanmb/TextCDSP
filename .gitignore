@@ -6,6 +6,7 @@ dist/
 
 # Textos oficiais da CDSP (nomes da equipe, roteiros internos, prompts): ficam fora do git; entram no instalador (extraResources).
 snippets-oficiais/
+/docs-nativos/
 
 # Exportação original do Text Blaze (mesmos textos internos de snippets-oficiais/).
 Text Blaze Export.json

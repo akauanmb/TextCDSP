@@ -74,7 +74,7 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
     const preparo = await prepararCopia(caminhos, pedido, undefined, { lerAreaDeTransferencia });
     if (!preparo.ok) return preparo;
     // Para html, vai o html e o texto puro: o Google Docs usa o html e mantém negrito, listas etc.
-    if (preparo.html) await areaTransferencia.escreverFormatado({ texto: preparo.texto, html: preparo.html });
+    if (preparo.html) await areaTransferencia.escreverFormatado({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}) });
     else await areaTransferencia.escreverTexto(preparo.texto);
     return { ok: true, comFormatacao: Boolean(preparo.html) };
   }));
@@ -84,7 +84,7 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
   ipcMain.handle('biblioteca:inserir', somenteDaJanela(async (pedido) => {
     const preparo = await prepararInsercao(caminhos, pedido, undefined, { lerAreaDeTransferencia });
     if (!preparo.ok) return preparo;
-    inserirTexto({ texto: preparo.texto, html: preparo.html, trigger: preparo.trigger }).catch((erro) => log.erro('Falha ao inserir o texto', erro));
+    inserirTexto({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}), trigger: preparo.trigger }).catch((erro) => log.erro('Falha ao inserir o texto', erro));
     return { ok: true };
   }));
 

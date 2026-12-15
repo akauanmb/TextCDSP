@@ -730,7 +730,7 @@ test('html-nao-permitido: <script>, <img>, onclick e style fora da lista são er
 test('html-nao-permitido: a mensagem cita a tag, a fonte, o tamanho ou a cor que está fora', () => {
   assert.match(valida(lista(matchHtml('<script>x</script>'))).erros[0].mensagem, /<script>/);
   assert.match(valida(lista(matchHtml('<span style="font-family:Comic Sans MS">x</span>'))).erros[0].mensagem, /Comic Sans MS/);
-  assert.match(valida(lista(matchHtml('<span style="font-size:13pt">x</span>'))).erros[0].mensagem, /13pt/);
+  assert.match(valida(lista(matchHtml('<span style="font-size:-1pt">x</span>'))).erros[0].mensagem, /-1pt/);
   assert.match(valida(lista(matchHtml('<span style="color:red">x</span>'))).erros[0].mensagem, /cor de texto que o TextCDSP não usa \("red"\)/);
 });
 

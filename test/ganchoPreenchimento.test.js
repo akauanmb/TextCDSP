@@ -19,6 +19,17 @@ const {
 
 const PIPE = nomeDoPipe('C:\\Users\\pessoa\\AppData\\Roaming\\TextCDSP');
 
+test('trecho nativo sem campos usa o gancho fixo, com o mesmo código da Biblioteca', () => {
+  const arquivos=[{nome:'Tópicos/Documento/Atalhos.yml',conteudo:'matches:\n  - trigger: ";nativo"\n    label: "Título"\n    html: "<h2>Título</h2><p>Corpo</p>"\n'}];
+  const validacao=validarBiblioteca(arquivos);assert.equal(validacao.erros.length,0);
+  assert.equal(precisaDeGancho(validacao.snippets[0]),false);
+  const snippets=validacao.snippets.map(s=>({...s,docsNativo:true}));
+  const resultado=aplicarGancho(arquivos,snippets,PIPE);assert.equal(resultado.total,1);
+  const match=parse(resultado.arquivos[0].conteudo).matches[0];
+  assert.equal(match.trigger,';nativo');assert.equal(match.html,undefined);
+  assert.equal(match.vars[0].params.cmd,comandoDoGancho(codigoDoAtalho(arquivos[0].nome,';nativo'),PIPE));
+});
+
 const COM_CAMPOS = `matches:
   - trigger: "!qualif"
     label: "Qualificação"

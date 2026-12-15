@@ -51,6 +51,8 @@ def auditar(guias,pasta):
                 esperado.setdefault(onde,{})[prop]=valor
                 atual=(html or {}).get(onde) or {}
                 encontrado=atual.get(prop,atual.get('border') if prop.startswith('border-') else None)
+                if prop.startswith('border-') and isinstance(encontrado,str):
+                    encontrado=re.sub(r'([0-9]+(?:\.[0-9]+)?)(pt|px)',lambda m:format(float(m[1]),'.10g')+m[2],encontrado)
                 if encontrado!=valor:erros.append({'origem':guia['origem'],'titulo':item['titulo'],'onde':onde,'propriedade':prop,'esperado':valor,'obtido':encontrado})
             def conferir_props(pr,onde):
                 shade=pr.get(W+'shd')
@@ -63,7 +65,9 @@ def auditar(guias,pasta):
                         if edge is None or edge.get(W+'val','') in ('','nil','none'):continue
                         color=edge.get(W+'color','000000')
                         if not re.fullmatch('[a-fA-F0-9]{6}',color):color='000000'
-                        conferir('border-'+side,'1px solid #'+color.lower(),onde)
+                        largura=(format(float(edge.get(W+'sz'))/8,'.10g')+'pt') if edge.get(W+'sz') else '1px'
+                        linha={'double':'double','dotted':'dotted','dashed':'dashed'}.get(edge.get(W+'val'),'solid')
+                        conferir('border-'+side,largura+' '+linha+' #'+color.lower(),onde)
             conferir_props(props,'paragrafo')
             q=parent.get(p)
             while q is not None and q.tag not in (W+'tc',W+'body'):q=parent.get(q)
