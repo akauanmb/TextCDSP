@@ -21,6 +21,39 @@ function links(html) {
   visitar(F.analisarHtml(html));
   return [...urls].sort();
 }
+// Assinatura visual do título: estilos do parágrafo, da célula e de cada trecho.
+// Assim uma comparação de texto não mascara a perda de grifo ou de linhas.
+function aparenciaDoTitulo(html) {
+  const ordenar = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
+  const estilo = (e, celula = false) => {
+    const r = { ...(e || {}) }; if (r['text-align'] === 'left') delete r['text-align'];
+    if (celula && r.border) { Object.assign(r, F.bordasDoParagrafo(r)); delete r.border; }
+    return ordenar(r);
+  };
+  let achado;
+  const procurar = (nos, celula = null) => nos.forEach((n) => {
+    if (n.tag === 'h2' && !achado) achado = { no: n, celula };
+    if (n.filhos) procurar(n.filhos, ['td', 'th'].includes(n.tag) ? n : celula);
+  });
+  procurar(F.analisarHtml(html));
+  if (!achado) return null;
+  const trechos = [];
+  const visitar = (nos, formato = {}) => nos.forEach((n) => {
+    if (n.tipo === 'texto' || n.tag === 'br') {
+      const texto = n.tag === 'br' ? '\n' : n.valor.replace(/\u00a0/g, ' ');
+      const f = ordenar(formato), anterior = trechos[trechos.length - 1];
+      if (anterior && JSON.stringify(anterior.formato) === JSON.stringify(f)) anterior.texto += texto;
+      else trechos.push({ texto, formato: f });
+    } else {
+      const f = { ...formato, ...(n.tag === 'span' ? n.estilo : {}) };
+      if (['b', 'i', 'u', 's', 'sup'].includes(n.tag)) f[n.tag] = true;
+      if (n.tag === 'a') f.href = n.atributos.href;
+      visitar(n.filhos || [], f);
+    }
+  });
+  visitar(achado.no.filhos);
+  return { paragrafo: estilo(achado.no.estilo), celula: achado.celula ? estilo(achado.celula.estilo, true) : null, trechos };
+}
 
 async function conferir(pasta, relatorio) {
   const fontes = await lerFonte(pasta);
@@ -41,6 +74,7 @@ async function conferir(pasta, relatorio) {
       // mas essa anotação não faz parte do texto visível. Confira texto e endereços separadamente.
       assert.equal(visivel(h), visivel(s.saida), 'Texto mudou: ' + s.trigger);
       assert.deepEqual(links(h), links(s.saida), 'Link mudou: ' + s.trigger);
+      assert.deepEqual(aparenciaDoTitulo(h), aparenciaDoTitulo(s.saida), 'Grifo, bordas ou texto formatado do título mudaram: ' + s.trigger);
       const headings = [];
       const texto = (n) => n.tipo === 'texto' ? n.valor : (n.filhos || []).map(texto).join('');
       const visitar = (nos) => nos.forEach((n) => { if (n.tag === 'h2') headings.push(norm(texto(n))); if (n.filhos) visitar(n.filhos); });
@@ -57,9 +91,9 @@ async function conferir(pasta, relatorio) {
     const externos = (f) => f.filter((a) => !a.nome.startsWith('Tópicos/'));
     assert.deepEqual(externos(fontes), externos(anteriores), 'Oficiais fora de Tópicos foram alterados.');
   }
-  return { topicosConferidos: topicos.length, titulosNoEditorENaCopia: true, textoPreservado: true, bibliotecaAplicada: relatorio.aplicado };
+  return { topicosConferidos: topicos.length, titulosNoEditorENaCopia: true, aparenciaDosTitulosPreservada: true, textoPreservado: true, bibliotecaAplicada: relatorio.aplicado };
 }
-module.exports = { conferir };
+module.exports = { conferir, aparenciaDoTitulo };
 if (require.main === module) {
   fs.readFile(path.resolve(process.argv[3] || 'output/reorganizacao-topicos/relatorio.json'), 'utf8')
     .then((r) => conferir(path.resolve(process.argv[2] || 'snippets-oficiais'), JSON.parse(r)))

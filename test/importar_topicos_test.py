@@ -49,8 +49,17 @@ class Importacao(unittest.TestCase):
     def test_preserva_bordas_e_cor_sem_perder_texto_de_tabela(self):
         d=docx('<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:color="112233"/></w:tblBorders></w:tblPr><w:tr><w:tc>'+p('Título')+p('Conteúdo')+'</w:tc></w:tr></w:tbl>')
         x=mod.extract(d,'Tópicos Fragmentados/Grupo/Teste.docx')
-        self.assertIn('border:1px solid #112233',x['html'])
+        self.assertIn('border-top:1px solid #112233',x['html'])
+        self.assertNotIn('border-bottom:',x['html'])
         self.assertIn('<table>',x['html']);self.assertIn('Conteúdo',x['html'])
+
+    def test_fundo_da_celula_e_bordas_distintas_nao_viram_uma_caixa(self):
+        d=docx('<w:tbl><w:tr><w:tc><w:tcPr><w:shd w:fill="f2f2f2"/><w:tcBorders><w:top w:val="single" w:color="000080"/><w:bottom w:val="single" w:color="000000"/><w:left w:val="nil"/><w:right w:val="none"/></w:tcBorders></w:tcPr>'+p('Título','Heading2')+'</w:tc></w:tr></w:tbl>')
+        h=mod.extract(d,'Documento.docx')['html']
+        self.assertIn('background-color:#f2f2f2',h)
+        self.assertIn('border-top:1px solid #000080',h)
+        self.assertIn('border-bottom:1px solid #000000',h)
+        self.assertNotIn('border-left',h);self.assertNotIn('border-right',h)
 
     def test_notas_referenciadas_acompanham_o_trecho(self):
         d=docx('<w:p><w:r><w:t>Texto</w:t><w:footnoteReference w:id="8"/></w:r></w:p>',{'word/footnotes.xml':f'<w:footnotes xmlns:w="{W}"><w:footnote w:id="8">'+p('Nota jurídica')+'</w:footnote><w:footnote w:id="9">'+p('Nota de outro trecho')+'</w:footnote></w:footnotes>'})

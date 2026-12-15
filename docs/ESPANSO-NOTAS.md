@@ -714,6 +714,8 @@ Em todos os casos os parágrafos de referência ficaram normais; o espaço entre
 
 ## P25. Estilo Título 2 no Google Docs
 
+**Correção em 15/12/2026 (0.9.9):** a preservação do nível de título não comprova a preservação visual. Foram corrigidas perdas do fundo/bordas da célula e dos parágrafos dentro de células. A lista permitida de `td`/`th` passa a incluir fundo e bordas por lado. A importação conserva o local original do estilo, sem pintar títulos que não têm destaque na fonte. A conferência dos 1.266 tópicos compara também a assinatura visual de título/célula e uma auditoria independente verifica 2.414 propriedades diretamente nos XML. O editor foi ensaiado com verificação de estilos computados no DOM, edição e desfazer. Esta correção não é um novo ensaio de colagem no Google Docs; a evidência anterior de transporte de `<h2>` continua abaixo.
+
 **Atualização de 15/12/2026 (0.9.8):** a nova importação do Drive converte os Títulos 2 e 3 da fonte em `<h2>`, conforme pedido do usuário. Os 1.266 tópicos foram conferidos pelo modelo do editor e por `montarTextoParaCopia`, preservando o texto visível, os endereços dos links e um Título 2 por tópico. O ensaio anterior no Docs continua sendo a evidência do transporte de `<h2>`; esta atualização não depende de uma tag `h3` nem habilita esse nível no editor.
 
 **Pergunta:** HTML com `<h2>` inserido pelo Espanso ou pela área de transferência do TextCDSP chega ao Google Docs como estilo **Título 2**, reconhecido pelo seletor de estilos e pela estrutura de tópicos?

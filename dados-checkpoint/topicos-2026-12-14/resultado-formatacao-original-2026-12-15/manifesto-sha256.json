@@ -1,0 +1,317 @@
+[
+  {
+    "arquivo": "auditoria-formato-xml.json",
+    "bytes": 520875,
+    "sha256": "7c89db78924fa6461e083090e07cc6b6504901d43e654e0fd6bd4ee84c62779f"
+  },
+  {
+    "arquivo": "build.json",
+    "bytes": 236,
+    "sha256": "f595d37a3578f316df3d1ac0d2b0af4856798a7cf2fdde7eb48d52886647a5be"
+  },
+  {
+    "arquivo": "extracao-final.json",
+    "bytes": 15208672,
+    "sha256": "e70fd5d068372357542004ba0f5914f2a2d3dcf5d726256c7213fbcf956a52ae"
+  },
+  {
+    "arquivo": "relatorio.json",
+    "bytes": 6982261,
+    "sha256": "16aeff3f95d75a8a6c005c333a6d4e0d5985c9c6d55a6100deb379803680417d"
+  },
+  {
+    "arquivo": "relatorio.md",
+    "bytes": 335772,
+    "sha256": "8b342ed0c6e4db8fc2f5552eda69cc9af8518ac814290493f8f3000bc3d23b90"
+  },
+  {
+    "arquivo": "sem-topico.md",
+    "bytes": 120173,
+    "sha256": "922b40f9329b28914b315fe7791ba3683060e876c9d172a3362887c96783ed0c"
+  },
+  {
+    "arquivo": "testes-javascript.txt",
+    "bytes": 91945,
+    "sha256": "a135a4944a66a5a4d3d9f96c0d745daf35827725a16452b6bb2fb192713fcaa9"
+  },
+  {
+    "arquivo": "verificacao-editor.json",
+    "bytes": 1888,
+    "sha256": "9f08ce91683cbe8ef54c64373ef2853afb342b2dfb373f4e6df200345e78819e"
+  },
+  {
+    "arquivo": "oficiais-ativos/Aline.yml",
+    "bytes": 45091,
+    "sha256": "e667f258dc8d479abeebeb0f24f3f6f328a8d087cf941db5b0f663261c35401a"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Criação de ofícios.yml",
+    "bytes": 18775,
+    "sha256": "63544ff4d6033069dfd7a60d48760510ca4874cb0ee14f688cb28aba004550d2"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Ensino médio.yml",
+    "bytes": 593,
+    "sha256": "0815de43d1745f54138c3af160d9625907372a4bdbcfe3f9fa5470ce309b5455"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Fora do Fluxo - Medicamentos.yml",
+    "bytes": 46415,
+    "sha256": "b201a7cb9ce47b39d8af321c7bf3fb8ef187855cb5fb88815a6aab73b14d5ff7"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Fora do SUS.yml",
+    "bytes": 65730,
+    "sha256": "45cc32fde84d4eef139a723d9dcaf440c6e3dde8abe5a0ad87f28b839c8e6835"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Geral.yml",
+    "bytes": 1998,
+    "sha256": "cf4893a1abb9a24dd9987df5356ad6adb76e21a1fd7986aa21f18d072ec71af1"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Internação psiquiátrica.yml",
+    "bytes": 16771,
+    "sha256": "2ba7a0c6ae6784a7efa35921ee187c795d51b2d3c73e65813227701b7878d5f9"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Jurídico.yml",
+    "bytes": 3148,
+    "sha256": "420e4976602d17c1bcdaa20899a05edacd7977d79ae120698341fe6421568f51"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Medicamentos Correção.yml",
+    "bytes": 12666,
+    "sha256": "845e33f293048a91e954dd9518f7f3e5c3a28c17366421a8adf9699add799641"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Medicamentos.yml",
+    "bytes": 42186,
+    "sha256": "103b93d769dc7d27ea83aeea2f3fa34528ca4313db9daaf05916e6390295b9d2"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Nomes da equipe.yml",
+    "bytes": 4811,
+    "sha256": "675ad798045baa49976409be50a9c1114fe6e9171d683ecd2b70d2ea78c02cc8"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Português e transcrição.yml",
+    "bytes": 7072,
+    "sha256": "56b72dc92c35c59e41f2cd21b3b89bc624b91672d784e5e2e840f0bf7b9ae409"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Procedimentos.yml",
+    "bytes": 473,
+    "sha256": "b5d873b797766282a64be77f0abfeb00a7ffb4569357db17f0e1dec0bc3cc22a"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Relatórios p- defesas e recursos.yml",
+    "bytes": 18121,
+    "sha256": "a189f13bdf916005d30b9f8f4e5f5b7be567003cebf3d5a4152b2909eb60fc34"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Terapias.yml",
+    "bytes": 14782,
+    "sha256": "5eef1395bcd04e6f0eb73df7f3bb3497952ea7d46b7cdf8c5331d34c497b7374"
+  },
+  {
+    "arquivo": "oficiais-ativos/CDSP - Triagem jurídica.yml",
+    "bytes": 14354,
+    "sha256": "f80787a9e6df31c230694f11478f929f4d38ba2ad89262bd7b28a4df72cdc364"
+  },
+  {
+    "arquivo": "oficiais-ativos/Giulia.yml",
+    "bytes": 5579,
+    "sha256": "91869638d179f03195a3ce1b75ac99ad8c5bd699717db865ad721d3b9853f2e9"
+  },
+  {
+    "arquivo": "oficiais-ativos/Igor.yml",
+    "bytes": 3702,
+    "sha256": "b06a9b3c30919977b5fd38f3628d81ea9dd1a0c13f295ba9baec4477d5695397"
+  },
+  {
+    "arquivo": "oficiais-ativos/Janaina.yml",
+    "bytes": 6603,
+    "sha256": "1c39546de681e74ea11885ba68c138b3f5ce9d952a1c27314587503a3d890744"
+  },
+  {
+    "arquivo": "oficiais-ativos/João Víctor.yml",
+    "bytes": 36179,
+    "sha256": "0ec43652b3a97f694b164347263c28d55c5b72a97544a6658c4ef047f9c30c8d"
+  },
+  {
+    "arquivo": "oficiais-ativos/Luciana.yml",
+    "bytes": 28569,
+    "sha256": "9b3301dda4bf0c7307bc20ec0bd6651f53e42a7d48b4a0ee2d62aa74565c0ce8"
+  },
+  {
+    "arquivo": "oficiais-ativos/MAM.yml",
+    "bytes": 16069,
+    "sha256": "e9792cd687fedf1dc1de2fe7a1198be69f402e54ddd554cc3b9df5c39ce21a36"
+  },
+  {
+    "arquivo": "oficiais-ativos/Maria L..yml",
+    "bytes": 9835,
+    "sha256": "ba493709c69eb05398233a21f5a1b72f01a4a3e7e793c6c79ea717c318b532db"
+  },
+  {
+    "arquivo": "oficiais-ativos/Marina.yml",
+    "bytes": 27231,
+    "sha256": "e97a2ed763aec97eff14db45baeb41ab70bc76db80935d147184ae31e0b5f342"
+  },
+  {
+    "arquivo": "oficiais-ativos/Reunião 10-04 - Curso IA.yml",
+    "bytes": 56705,
+    "sha256": "65d8e3d9d63d0da1001e44c9559ae3f9864536cb46471dc25898c9774b7ce617"
+  },
+  {
+    "arquivo": "oficiais-ativos/Thays.yml",
+    "bytes": 5900,
+    "sha256": "e09ce8f38399e887792a822664effa0a9ba33dd59dfae91280f2e70c374cc75c"
+  },
+  {
+    "arquivo": "oficiais-ativos/Yasmim.yml",
+    "bytes": 4464,
+    "sha256": "fadd8f0ae19a6fa7b08fed3794ec484641d9f318febfb601e44ea4260e0f3913"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/01. Esclarecimentos_ tempestividade e segredo de justiça/Atalhos.yml",
+    "bytes": 62808,
+    "sha256": "3d9ba618e21b3b0059d572e5d2c890c0fa71afb17e8984ba1313dedbf1606162"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/02. Preliminares das contestações/Atalhos.yml",
+    "bytes": 362355,
+    "sha256": "80024791def3a5f6777d3d612ef156e64d7379c298d843e63accbd8e935dea04"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/03. Preliminares de contrarrazões/Atalhos.yml",
+    "bytes": 254373,
+    "sha256": "6f5f3415d570c0d4aa24a41619158a5892ec2682b254863f3bbd6cb6c71fdefe"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/04. Multa cominatória/Atalhos.yml",
+    "bytes": 83341,
+    "sha256": "6af5ff9c2b53e9eee20e842ce3b6e631db55590920e6b718f0f90ed2772989df"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/05. Provas a produzir/Atalhos.yml",
+    "bytes": 23221,
+    "sha256": "29884f630a8101c73d1846a4c76b230ba79fdf8b3aafeb99a21d093525e6644d"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/06. Danos morais, estéticos ou materiais/Atalhos.yml",
+    "bytes": 183167,
+    "sha256": "e0b340e65d528d7291b62300aaeaf8284d034a8d9bff6576f6647aff89895644"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/07. Mérito remanescente e demais tópicos do setor/Atalhos.yml",
+    "bytes": 86241,
+    "sha256": "6152c311dbedbe2b7b9ecc8eba036b57b99d969a9489ba7725c9f72fa8cd8830"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/08. Solidariedade e direcionamento/Atalhos.yml",
+    "bytes": 41516,
+    "sha256": "6b57312ec892f2492e78d071d543b9d8ab5d8620858a25b73d8ea0f2d5364dbb"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/09. Honorários advocatícios/Atalhos.yml",
+    "bytes": 277510,
+    "sha256": "b1767069e1e603d8b539721f1c18ffda70e7133a4c67e6d31efbe0fb614818d3"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/10. Nulidades de sentença e outras decisões/Atalhos.yml",
+    "bytes": 47818,
+    "sha256": "ddf05a109beec7da297c6fd389ad7f41d1e5dc1906f7fdfff8aee913941bd343"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/11. Cabimento de recursos do Estado/Atalhos.yml",
+    "bytes": 50093,
+    "sha256": "a9348844dd66f140a022d44800787f6a14d24e5b00fd54d201c558d78d98735c"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/12. Contrarrazões de agravo de instrumento/Atalhos.yml",
+    "bytes": 5948,
+    "sha256": "79b6b30fd32fc348d820c44d669b1ef8ad43e116c371923f30c6a83ffcc0c8c5"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/13. Impugnações obrigações pecuniárias/Atalhos.yml",
+    "bytes": 76114,
+    "sha256": "fa9dff3f9f0d892791b20de5893fd62e823fc0ca41185d26934cc414d9864774"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/14. Impugnações obrigações de fazer/Atalhos.yml",
+    "bytes": 159217,
+    "sha256": "eb0613cab7bd01c5031ebe14ebc2b6ebe19b6d45db06ab3c73a5e41f44787c01"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/15. Contra Núcleo Saúde/Atalhos.yml",
+    "bytes": 129523,
+    "sha256": "a3d44fb5da9ca7846e5aa281fd4fd3b685d7cb3cfc4436c8cfe93ff1722c9226"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/16. Preliminares de Mandado de segurança/Atalhos.yml",
+    "bytes": 62672,
+    "sha256": "1066e54254de867cead06e6888942d68a466d5b17a12c8793453aed22452f84d"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/17. Preliminares de Reclamação/Atalhos.yml",
+    "bytes": 67230,
+    "sha256": "fad1edf542efd107b1e38b191cedfc4aa2391d52e95c268477317397f6d8131b"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/18. Contra orçamentos e bloqueios ou Prestação de contas/Atalhos.yml",
+    "bytes": 54340,
+    "sha256": "b943891aefb443d99e1fffad0623c4839aed132ec79c7cc16fe2855e743172b4"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/19. Tópicos de MEDICAMENTOS/Atalhos.yml",
+    "bytes": 1420675,
+    "sha256": "984d6e7b80c3155a628600fb7ab0688052a420391352acc765fd1b8d0ca8b7c9"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/20. Tópicos de TERAPIAS/Atalhos.yml",
+    "bytes": 466385,
+    "sha256": "eb14109babcb6ce2d8ed7dafcb7516260620c2c6742b4ea92a1961ad0ece1f28"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/21. Tópicos de HOME CARE/Atalhos.yml",
+    "bytes": 575944,
+    "sha256": "07213c847f6a999846d4fcc2d94be74690a2c01b222af629b17909a8faacf7f3"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/21.1. Valores Home Care 2025/Atalhos.yml",
+    "bytes": 20568,
+    "sha256": "24012062d21b352b0882ae83ad89171e4a0263b959eb21ad10f28aeac86adb50"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/22. Tópicos de INTERNAÇÃO PSIQUIÁTRICA/Atalhos.yml",
+    "bytes": 350762,
+    "sha256": "2ce89bda315c64d3e30d342727f688fb59a4a5d37ce46a9dd6e8a5f4cd8963da"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/23. Tópicos de TFD/Atalhos.yml",
+    "bytes": 248134,
+    "sha256": "ed909b106bf32b7afc277b6eeb9e709158304fea7470b48a92e3b24b4c22025e"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/24. Tópicos de FORA DO SUS/Atalhos.yml",
+    "bytes": 638991,
+    "sha256": "3c532f1df31b79065f141822e789c8c3cfb2cc94183c334f7fa2573b2b17dedd"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/25. Tópicos de PROCEDIMENTOS/Atalhos.yml",
+    "bytes": 2577987,
+    "sha256": "db2e9058f367181b03eabe4f676170b4b0170498e0be151031f8f814b68767a2"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/25.1. Valores SIGTAP 2026/Atalhos.yml",
+    "bytes": 801875,
+    "sha256": "8544502ebd8da8d360b9c1be698c6b6a9941cce75bd390da3f66ff1ce0ce019e"
+  },
+  {
+    "arquivo": "oficiais-ativos/Tópicos/26. Juizados das Comarcas/Atalhos.yml",
+    "bytes": 249435,
+    "sha256": "8c215dfcfe2e4b5c45da749612869bc8985bb37e01b80c552f613bafe6e70767"
+  }
+]

@@ -1,0 +1,78 @@
+# Pasta do Text Blaze: Maria L.
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "!melhore"
+    label: "redação"
+    replace: |-
+      Sou Procurador do Estado de Mato Grosso, com atuação na área da saúde e legislação do SUS, e estou revisando peças processuais elaboradas pela minha equipe.
+      No trecho a ser revisado, a tese jurídica central está correta, mas a redação apresenta problemas de clareza, coesão, precisão e organização argumentativa.
+      Reescreva o texto para torná-lo mais claro, coeso, técnico e persuasivo, preservando integralmente a tese jurídica e reforçando a defesa dos interesses do Estado de Mato Grosso.
+      Adote linguagem jurídica formal, objetiva e correta, com português claro e boa articulação entre os argumentos.
+      Não acrescente fatos, fundamentos jurídicos, artigos de lei, precedentes, jurisprudência, doutrina ou teses que não estejam no texto original.
+      Não altere o sentido da argumentação nem suprima informações juridicamente relevantes.
+      Não utilize travessões.
+  - trigger: "!resm"
+    label: "resumo minuta"
+    html: "<p>Você é um revisor especializado em peças processuais da área de saúde e legislação do SUS. Sua tarefa é analisar a peça processual fornecida abaixo e extrair informações estruturadas.</p><p>Revise a peça e forneça:</p><ol><li><b>Numeração do processo</b>: Identifique o número exato do processo</li><li><b>Nome da parte autora</b>: Quem está movendo a ação</li><li><b>Tópicos apresentados</b>: Liste os principais tópicos ou seções da peça (ex: &quot;Relatório&quot;, &quot;Fundamentação Legal&quot;, &quot;Pedidos&quot;, etc.)</li><li><b>Principais informações</b>: Resuma os fatos centrais, argumentos jurídicos e pretensão da parte</li><li><b>Procedimento impugnado</b>: Caso exista, identifique qual ato, decisão ou procedimento administrativo está sendo questionado</li><li><b>Vara mencionada</b>: Extraia do tópico de competência qual Vara/Juizado foi indicado como competente</li></ol><p>Apresente as informações de forma clara e objetiva, em um formato que facilite sua revisão rápida. Se alguma informação não estiver presente na peça, indique isso explicitamente.</p><p><b>PEÇA A SER ANALISADA:</b></p><p>[Insira aqui a peça processual para revisão]</p>"
+  - trigger: "!mermu"
+    label: "correção - tópico de multa em mérito"
+    replace: |-
+      Foi arbitrada multa?
+      retirar, pois ele só deve constar quando houver multa arbitrada ou quando não houver outro tópico de mérito
+  - trigger: "!vara"
+    label: "correção - Vara juizado"
+    replace: "o processo está sob jurisdição da Vara de XXX, adequar para a Vara correta pfvr"
+  - trigger: "!naoele"
+    label: "correção - eletividade"
+    replace: "o prazo da eletividade já foi ultrapassado, não cabe o tópico"
+  - trigger: "!crian"
+    label: "correção - criança"
+    replace: "não cabe juizado, a parte é menor de idade"
+  - trigger: "!reme"
+    label: "correção - remessa ao núcleo"
+    replace: "não precisa pedir remessa ao núcleo quando estiver em VG, as Varas do Núcleo e VG são interligadas"
+  - trigger: "!erro"
+    label: "correção - peça em branco"
+    replace: "A peça foi encaminhada com erro, pois a versão enviada estava em branco. A versão correta está salva no Drive. Favor encaminhar a peça correta."
+  - trigger: "!impu"
+    label: "correção - impugnação"
+    replace: "Apesar de a demanda tramitar sob o rito dos Juizados Especiais, o valor atribuído à causa supera o limite legal de competência. Assim, faz-se necessária a impugnação, uma vez que o valor da causa não foi retificado em nenhum momento do processo."
+  - trigger: "!sus"
+    label: "correção - impugnação"
+    replace: "tem informações da admissão/fornecimento/agendamento do paciente (Id. XXX), impugnar no modelo de quando está sendo ofertado pelo SUS "
+  - trigger: "!rec"
+    label: "correção - reclassificação"
+    html: "<p>Houve declínio de competência para o Juizado (ID. XXX). Favor substituir esse tópico pelo de <b>reclassificação</b>, disponível na pasta <b>Tópicos de Procedimento</b>.</p>"
+  - trigger: "!nat"
+    label: "correção - resp. mun."
+    replace: |-
+      No caso, conforme parecer do NAT, o serviço pleiteado é de responsabilidade municipal:
+      (PRINT DO NAT)
+      Não somente o NAT, mas também à decisão proferida pelo presente juízo, a qual atribui a responsabilidade primária ao município pela consulta medica especializada (ID. XXX).
+      (PRINT DA DECISÃO)
+      Ademais, colacionam-se, a seguir, outros pareceres técnicos do NAT que igualmente atestam a competência municipal para o fornecimento de consultas médicas especializadas:
+  - trigger: "!nova"
+    label: "correção - nova tarefa"
+    html: "<p>A parte requereu a extinção do processo no ID XXX. Assim, é necessário elaborar uma manifestação de concordância com a extinção, utilizando como referência o modelo XXX.</p><p>A manifestação deverá ser confeccionada como <b>petição extra</b>. Para gerar a tarefa, siga o procedimento abaixo:</p><ol><li>Acesse <b>Processos Judiciais Associados</b>;</li><li>Clique em <b>Gerar Tarefa</b>;</li><li>Selecione a opção <b>Manifestação Sugerida</b>;</li><li>Insira o nome da nova peça que será elaborada;</li><li>Clique em <b>Gerar Tarefa</b> para finalizar.</li></ol><p>Após a geração, a peça ficará disponível na <b>Caixa de Entrada</b>, na aba <b>Analisados</b>.</p>"
+  - trigger: "!naorec"
+    label: "correção - reconhecimento"
+    replace: "Não cabe reconhecimento, pois o processo já foi declinado ao Juizado. Quanto ao fornecimento, basta registrar a informação no tópico do parecer atual do objeto (preliminar)."
+  - trigger: "!notrec"
+    label: "correção - não cabe reconhecimento"
+    replace: "Procedimento cirúrgico: o tópico “Reconhecimento” somente deve ser utilizado quando houver comprovação de que o procedimento já foi realizado, mediante documento, informação no SISREG ou manifestação da própria parte OU se o SISREG já registrar alta médica, sendo assim não cabe reconhecimento nesse caso, a informação sobre a internação deve ser apresentada no tópico “Parecer Atual”."
+  - trigger: "!topdan"
+    label: "correção - para inserção do tópicos de dano moral"
+    html: "<p>Há pedido de indenização por dano moral na inicial. Portanto, é necessário inserir, no mérito, os DOIS TÓPICOS específicos sobre dano moral, bem como a inserir o pedido de dano na conclusão.</p><p>&nbsp;</p><p><b>1º Tópico – Dano Moral</b></p><p>&nbsp;</p><p><b>DANO MORAL: “DANO” INDIVIDUAL NÃO DEMONSTRADO. GRAVE VIOLAÇÃO DA DIGNIDADE HUMANA: INEXISTÊNCIA. MERO ABORRECIMENTO OU DISSABOR. AUSÊNCIA DE DANO “IN RE IPSA”.</b></p><p>&nbsp;</p><p><b>Prompt para preenchimento:</b></p><p>&nbsp;</p><p>faça um breve parágrafo, como Procurador do Estado, em linguagem formal e jurídica, destacando a inexistência dos pressupostos necessários à configuração do dano moral. “DANO” INDIVIDUAL NÃO DEMONSTRADO. GRAVE VIOLAÇÃO DA DIGNIDADE HUMANA: INEXISTÊNCIA. MERO ABORRECIMENTO OU DISSABOR. AUSÊNCIA DE DANO “IN RE IPSA”</p><p>&nbsp;</p><p>No presente caso, <b>(DESCREVER AS INFORMAÇÕES PERTINENTES E FAVORÁVEIS AO ESTADO, COMO: A OBRIGAÇÃO JÁ ESTÁ SENDO CUMPRIDA; O PROCEDIMENTO FOI REALIZADO DENTRO DO PRAZO; HOUVE SOLICITAÇÃO ADMINISTRATIVA; NÃO HOUVE RECUSA DO ESTADO; O PLEITO É ELETIVO; ENTRE OUTROS ELEMENTOS RELEVANTES).</b></p><p>&nbsp;</p><p><b>2º Tópico – Dano Moral</b></p><p>&nbsp;</p><p><b>OMISSÃO: RESPONSABILIDADE SUBJETIVA. INAPLICABILIDADE DA RESPONSABILIDADE OBJETIVA. ILICITUDE OU “CULPA”: NEGLIGÊNCIA, IMPRUDÊNCIA OU IMPERÍCIA NÃO DEMONSTRADAS.</b></p><p>&nbsp;</p><p><b>Prompt para preenchimento:</b></p><p>&nbsp;</p><p>faça um breve parágrafo<b>, </b>como Procurador do Estado, em linguagem formal e jurídica, demonstrando a ausência de conduta ilícita ou de culpa estatal, especialmente diante das circunstâncias concretas do caso.</p><p>&nbsp;</p><p><b>No presente caso, (DESCREVER AS INFORMAÇÕES PERTINENTES E FAVORÁVEIS AO ESTADO, COMO: A OBRIGAÇÃO JÁ ESTÁ SENDO CUMPRIDA; O PROCEDIMENTO FOI REALIZADO DENTRO DO PRAZO; HOUVE SOLICITAÇÃO ADMINISTRATIVA; O PLEITO É ELETIVO; NÃO HOUVE OMISSÃO ESTATAL; ENTRE OUTROS ELEMENTOS RELEVANTES).</b></p>"
+  - trigger: "!encprot"
+    label: "encerramento - protocolado"
+    html: "<p>Já foi protocolada, em <b>XX/XX/2026</b>, a peça de <b>XXX</b> nos presentes autos, sob o <b>ID nº XXX</b></p>"
+  - trigger: "!encdup"
+    label: "encerramento - duplicidade"
+    replace: "ENCERRO A PRESENTE PENDÊNCIA EM RAZÃO DA DUPLICIDADE IDENTIFICADA NA CORREÇÃO, TENDO A CORRETORA OPTADO POR ENCAMINHAR A OUTRA PEÇA ELABORADA, DISPONÍVEL NO SEGUINTE LINK: XXX."
+  - trigger: "!encsent"
+    label: "encerramento - sentença"
+    replace: "Encerro a presente pendência, tendo em vista que o presente autos já foi sentenciado (Id. XXX) extinguindo o processo, sem resolução do mérito, não havendo condenação ao pagamento de custas processuais ou honorários advocatícios."
+  - trigger: "!jbloq"
+    label: "juizado - bloqueio"
+    replace: "No caso, a petição inicial apresenta o “valor da causa” de R$XXX. Verifica-se ainda que ocorreu determinação de bloqueio judicial no presente autos no valor de R$ R$ XXX (ID. XXX) com base em orçamento apresentado (ID. XXX). Desse modo, ainda que se considere a necessidade de adequação do valor da causa ao efetivo proveito econômico decorrente do referido bloqueio, constata-se que o montante permanece dentro do limite de competência do Juizado Especial."

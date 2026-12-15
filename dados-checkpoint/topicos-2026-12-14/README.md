@@ -1,5 +1,7 @@
 # Dados para retomar a importação de tópicos
 
+**Mais recente — 0.9.9:** a pasta `resultado-formatacao-original-2026-12-15/` contém os oficiais com fundo e bordas originais corrigidos, os relatórios e as novas evidências de verificação visual. A pasta de reorganização 0.9.8 abaixo foi preservada como backup.
+
 **Atualização de 15/12/2026:** a reorganização foi concluída. A biblioteca mais recente e os relatórios finais estão em `resultado-reorganizacao-2026-12-15/`. Os 120 YAML em `oficiais-ativos/` na raiz desta pasta são o backup histórico; o resultado final contém 55 YAML e 1.566 snippets.
 
 Cópia versionada por pedido e confirmação expressa do usuário em 14/12/2026.

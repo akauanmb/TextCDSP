@@ -28,10 +28,13 @@ function gruposRepetidos(itens, chave) {
   return [...grupos.values()].filter((g) => g.length > 1);
 }
 
-function preparar(guias, existentes) {
+function preparar(guias, existentes, indiceAnterior = []) {
   if (!Array.isArray(guias) || !guias.length) throw Error('Nenhuma guia extraída.');
   const grupos = new Map(), indice = [], documentos = new Map(), semTopico = [];
   const anterioresPorTexto = new Map();
+  const identidade = (documento, origem, inicio, titulo) => JSON.stringify([documento, origem, inicio, titulo]);
+  const anterioresPorOrigem = new Map(indiceAnterior.map((i) => [identidade(i.documento, i.origem, i.inicio, i.titulo), i.trigger]));
+  const atalhosAtuais = new Set(existentes.flatMap((a) => (YAML.parse(a.conteudo).matches || []).map((s) => s.trigger)));
   for (const a of existentes.filter(emTopicos)) for (const s of YAML.parse(a.conteudo).matches || []) {
     if (s.vars?.length) continue;
     const chave = normalizar(s.html ? F.htmlParaTexto(s.html) : s.replace || '');
@@ -60,8 +63,10 @@ function preparar(guias, existentes) {
       const textoNo = (n) => n.tipo === 'texto' ? n.valor : (n.filhos || []).map(textoNo).join('');
       if (titulos.length !== 1 || normalizar(textoNo(titulos[0])) !== normalizar(item.titulo)) throw Error('Título 2 não foi preservado: ' + item.titulo);
       const anteriores = anterioresPorTexto.get(texto) || [];
-      const preservado = anteriores.length === 1 && !triggers.has(anteriores[0]);
-      const trigger = preservado ? anteriores[0] : ';top' + hash(JSON.stringify([guia.documento, guia.origem, item.inicio, item.titulo])).slice(0, 12);
+      const porOrigem = anterioresPorOrigem.get(identidade(guia.documento, guia.origem, item.inicio, item.titulo));
+      const anterior = porOrigem && atalhosAtuais.has(porOrigem) ? porOrigem : anteriores.length === 1 ? anteriores[0] : null;
+      const preservado = Boolean(anterior && !triggers.has(anterior));
+      const trigger = preservado ? anterior : ';top' + hash(JSON.stringify([guia.documento, guia.origem, item.inicio, item.titulo])).slice(0, 12);
       if (triggers.has(trigger)) throw Error('Colisão de atalhos.');
       triggers.add(trigger);
       grupos.get(arquivo).push({ trigger, label: item.titulo, html: limpo.html });
@@ -100,7 +105,10 @@ async function principal() {
   const oficiais = path.join(raiz, 'snippets-oficiais');
   const existentes = await lerFonte(oficiais);
   const guias = JSON.parse(await fs.readFile(fonte, 'utf8'));
-  const plano = preparar(guias, existentes);
+  const anterior = await fs.readFile(path.join(raiz, 'output/reorganizacao-topicos/relatorio.json'), 'utf8').then(JSON.parse, (e) => { if (e.code === 'ENOENT') return null; throw e; });
+  const hashAtual = calcularHash(existentes);
+  const mesmoConjunto = anterior?.hashPreparado === hashAtual || (anterior?.aplicado === false && anterior.hashAnterior === hashAtual);
+  const plano = preparar(guias, existentes, mesmoConjunto ? anterior.indice : []);
   const { relatorio } = plano;
   const saida = path.join(raiz, 'output/reorganizacao-topicos');
   await fs.mkdir(saida, { recursive: true });

@@ -2,6 +2,33 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Correção da formatação original concluída — 0.9.9
+
+**Esta é a atualização mais recente.** A reorganização 0.9.8 abaixo conservava texto, links e nível de título, mas a afirmação de preservação visual era incompleta: o importador descartava o fundo da célula e reduzia suas bordas a uma caixa; o editor descartava estilos dos parágrafos dentro da célula.
+
+O usuário pediu refazer seguindo a formatação original. Na **0.9.9**:
+
+- Foram reimportados os **1.266 tópicos dos 28 documentos**, conservando **todos os 1.266 atalhos da versão 0.9.8** e os **300 oficiais externos**. A biblioteca continua com 1.566 snippets em 55 YAML.
+- O importador conserva o fundo da célula e cada lado da borda, respeitando linhas existentes e ausentes, sem transformar duas linhas em uma caixa. Títulos sem destaque na fonte não recebem um destaque inventado.
+- O HTML permitido de `td`/`th` foi ampliado, por solicitação expressa de preservar a formatação original, para fundo e bordas por lado. As linhas continuam normalizadas como borda fina, conforme a regra do app; células mescladas, dimensões exatas e imagens continuam sujeitos às limitações já documentadas.
+- O modelo e o editor conservam fundo, bordas, alinhamento e recuo de cada parágrafo dentro da célula. O CSS deixou de impor negrito/tamanho extra a títulos e de desenhar linhas tracejadas em células sem borda original.
+- A conferência dos 1.266 tópicos compara texto visível, links e **aparência do título**: estilo do parágrafo, estilo da célula e formatação de cada trecho, antes/depois do editor e da montagem de cópia.
+- Uma auditoria independente lê os XML dos DOCX originais e conferiu **2.414 propriedades** sem divergências na extração: 486 fundos de parágrafo, 302 fundos de célula e as bordas existentes. Há testes negativos que detectam o defeito anterior mesmo com texto e `<h2>` intactos.
+- Passaram **998 testes JavaScript**, **18 testes Python** e **19 verificações do editor Electron**, incluindo estilos computados no DOM, editar, desfazer, preservação dos destaques e ausência de linhas laterais inventadas. Esta etapa não repetiu a colagem no Google Docs: usa a evidência anterior de transporte semântico de `<h2>` registrada em P25 e as novas conferências locais de estilos.
+- O build gerou **`dist/TextCDSP-Setup-0.9.9.exe`**, conferindo que os 55 YAML do pacote são iguais aos ativos. Não foi instalado nem publicado como Release.
+
+**Pasta mais recente para retomar/restaurar:** `dados-checkpoint/topicos-2026-12-14/resultado-formatacao-original-2026-12-15/`.
+
+Ela contém os oficiais corrigidos, a extração final, os relatórios, `auditoria-formato-xml.json`, as evidências dos testes, `build.json` e um manifesto SHA-256. As pastas de resultado 0.9.8 e a cópia histórica inicial foram preservadas como backups; não usá-las como a biblioteca mais recente.
+
+O relatório corrente em `output/reorganizacao-topicos/relatorio.json` informa o caminho do backup local anterior à correção; `backupVersionado` aponta para a biblioteca 0.9.8 preservada. Para conferir a cópia mais recente:
+
+```powershell
+node scripts/conferir-reorganizacao-topicos.js dados-checkpoint/topicos-2026-12-14/resultado-formatacao-original-2026-12-15/oficiais-ativos dados-checkpoint/topicos-2026-12-14/resultado-formatacao-original-2026-12-15/relatorio.json
+```
+
+As pendências de imagens, texto sem título e revisão de duplicidades permanecem registradas, sem remoção automática.
+
 ## Reorganização concluída em 15/12/2026
 
 **Esta seção atualiza o estado da tarefa. As seções abaixo que dizem “pendente”, “ainda não aplicada” ou “próximos passos” descrevem o checkpoint histórico de 14/12.**

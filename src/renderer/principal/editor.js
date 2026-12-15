@@ -74,7 +74,9 @@
       } else if (filho.nodeType === 1 && (filho.tagName === 'TD' || filho.tagName === 'TH')) {
         // Marco 25: a borda da célula vem de data-borda (o navegador desmembra "border" em várias propriedades).
         const borda = filho.getAttribute('data-borda');
-        nos.push({ tipo: 'elemento', tag: filho.tagName.toLowerCase(), atributos: {}, estilo: borda ? { border: `1px solid ${borda}` } : {}, filhos: arvoreDoDom(filho) });
+        let extras = {};
+        try { extras = JSON.parse(filho.getAttribute('data-estilo-celula') || '{}'); } catch { /* a limpeza abaixo valida o conteúdo */ }
+        nos.push({ tipo: 'elemento', tag: filho.tagName.toLowerCase(), atributos: {}, estilo: { ...(borda ? { border: `1px solid ${borda}` } : {}), ...extras }, filhos: arvoreDoDom(filho) });
       } else if (filho.nodeType === 1) {
         const estilo = {};
         // P23: as bordas do parágrafo vêm de data-bordas ("cima:#000000 baixo:#000000"), como a da célula.

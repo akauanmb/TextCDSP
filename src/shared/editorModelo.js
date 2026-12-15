@@ -40,9 +40,10 @@
     for (const k of CHAVES_DE_VALOR) if (f && f[k]) r[k] = f[k];
     // P25: metadados dos parágrafos de uma célula; nunca viram atributos HTML.
     for (const k of ['titulo2', 'quebraParagrafo']) if (f && f[k]) r[k] = true;
+    if (f && f.paragrafo) r.paragrafo = { ...f.paragrafo };
     return r;
   }
-  const chaveDoFormato = (f) => JSON.stringify([!!f.b, !!f.i, !!f.u, !!f.s, f.cor || '', f.fundo || '', f.fonte || '', f.tamanho || 0, f.link || '', !!f.sup, !!f.titulo2, !!f.quebraParagrafo]);
+  const chaveDoFormato = (f) => JSON.stringify([!!f.b, !!f.i, !!f.u, !!f.s, f.cor || '', f.fundo || '', f.fonte || '', f.tamanho || 0, f.link || '', !!f.sup, !!f.titulo2, !!f.quebraParagrafo, f.paragrafo || null]);
   const semFormato = (f) => chaveDoFormato(f) === chaveDoFormato({});
 
   const novoBloco = (extra = {}) => ({ tipo: 'p', runs: [], ...extra });
@@ -62,7 +63,7 @@
     const saida = modelo.map((b) => {
       const runs = [];
       for (const r of b.runs) {
-        if (r.t === '' && !r.f.titulo2) continue;
+        if (r.t === '' && !r.f.titulo2 && !r.f.paragrafo) continue;
         const ultimo = runs[runs.length - 1];
         if (ultimo && chaveDoFormato(ultimo.f) === chaveDoFormato(r.f)) ultimo.t += r.t;
         else runs.push({ t: r.t, f: formatoLimpo(r.f) });
@@ -232,7 +233,7 @@
     const paragrafos = [{ runs: [], ini: 0 }];
     let pos = 0;
     for (const run of bloco.runs) {
-      if (run.t === '' && run.f.titulo2) paragrafos[paragrafos.length - 1].runs.push({ t: '', f: { ...run.f } });
+      if (run.t === '' && (run.f.titulo2 || run.f.paragrafo)) paragrafos[paragrafos.length - 1].runs.push({ t: '', f: { ...run.f } });
       for (const parte of run.t.split(/(\n)/)) {
         if (!parte) continue;
         if (parte === '\n' && (run.f.quebraParagrafo || !bloco.paragrafos)) {
@@ -905,8 +906,9 @@
             for (const cel of tr.filhos || []) {
               if (cel.tipo !== 'elemento' || (cel.tag !== 'td' && cel.tag !== 'th')) continue;
               const borda = ((/#[0-9a-fA-F]{6}/.exec((cel.estilo && cel.estilo.border) || '') || [])[0] || '').toLowerCase();
-              const temTitulo = (nos) => nos.some((n) => n.tipo === 'elemento' && (n.tag === 'h2' || temTitulo(n.filhos || [])));
-              abrir({ tipo: 'celula', tabela: id, linha, coluna, alinhamento: '', ...(temTitulo(cel.filhos || []) ? { paragrafos: true } : {}), ...(cel.tag === 'th' ? { cabecalho: true } : {}), ...(borda ? { borda } : {}) });
+              const temParagrafos = (nos) => nos.some((n) => n.tipo === 'elemento' && (n.tag === 'h2' || (n.tag === 'p' && Object.keys(n.estilo || {}).some((k) => k === 'background-color' || k.startsWith('border-') || k === 'margin-left')) || temParagrafos(n.filhos || [])));
+              const celulaEstilo = { ...(cel.estilo || {}) }; delete celulaEstilo.border;
+              abrir({ tipo: 'celula', tabela: id, linha, coluna, alinhamento: '', ...(temParagrafos(cel.filhos || []) ? { paragrafos: true } : {}), ...(cel.tag === 'th' ? { cabecalho: true } : {}), ...(borda ? { borda } : {}), ...(Object.keys(celulaEstilo).length ? { estiloCelula: celulaEstilo } : {}) });
               celulaAtual = atual;
               visitar(cel.filhos, f, null);
               celulaAtual = null;
@@ -920,7 +922,11 @@
           // Dentro da célula: um parágrafo ou item novo é uma linha nova dela; o primeiro alinhamento vale para a célula.
           if (celulaAtual.runs.length > 0) texto('\n', celulaAtual.paragrafos ? { quebraParagrafo: true } : f);
           if ((tag === 'p' || tag === 'h2') && no.estilo && no.estilo['text-align'] && !celulaAtual.alinhamento) celulaAtual.alinhamento = no.estilo['text-align'];
-          visitar(no.filhos, tag === 'h2' ? { ...f, titulo2: true } : f, contextoDeLista);
+          const paragrafo = celulaAtual.paragrafos ? { alinhamento: (no.estilo && no.estilo['text-align']) || '', recuo: F.nivelDoRecuo(no.estilo && no.estilo['margin-left']), ...fundoEBordasDoEstilo(no.estilo) } : null;
+          const formato = { ...f, ...(tag === 'h2' ? { titulo2: true } : {}), ...(paragrafo ? { paragrafo } : {}) };
+          const antes = celulaAtual.runs.length;
+          visitar(no.filhos, formato, contextoDeLista);
+          if (celulaAtual.runs.length === antes && celulaAtual.paragrafos) celulaAtual.runs.push({ t: '', f: formato });
         } else if (celulaAtual && (tag === 'ul' || tag === 'ol' || tag === 'table')) {
           visitar(no.filhos, f, contextoDeLista);
         } else if (tag === 'p' || tag === 'h2') {
@@ -983,7 +989,7 @@
       // Só espaços em branco é parágrafo vazio, menos se forem tabulações na mesma linha: é o recuo que a pessoa está
       // digitando (sem isso, cada Tab num parágrafo ainda sem texto apagava o anterior).
       const conteudo = runs.map((r) => r.t).join('');
-      if (conteudo.trim() === '' && !/^[ \t]*\t[ \t]*$/.test(conteudo)) runs = b.paragrafos && runs.some((r) => r.f.titulo2) ? [{ t: '', f: { titulo2: true } }] : [];
+      if (conteudo.trim() === '' && !/^[ \t]*\t[ \t]*$/.test(conteudo) && !b.paragrafos) runs = [];
       return { ...b, runs };
     }));
   }
@@ -1103,14 +1109,21 @@
         if (c.paragrafos || c.runs.some((r) => r.f.titulo2)) {
           conteudo = paragrafosDaCelula(c).map((p) => {
             const tag = p.runs.some((r) => r.f.titulo2) ? 'h2' : 'p';
-            return noElemento(tag, p.runs.some((r) => r.t !== '') ? nosDoBloco({ tipo: 'p', runs: p.runs }, editor) : editor ? [] : [noTexto(NBSP)], c.alinhamento && c.alinhamento !== 'left' ? { 'text-align': c.alinhamento } : {});
+            const formato = p.runs.find((r) => r.f.paragrafo)?.f.paragrafo;
+            const alinhamento = formato ? formato.alinhamento : c.alinhamento;
+            const estilo = { ...(alinhamento && alinhamento !== 'left' ? { 'text-align': alinhamento } : {}), ...estiloDeFundoEBordas(formato || {}) };
+            if (formato?.recuo > 0) estilo['margin-left'] = `${formato.recuo * F.RECUO_PT}pt`;
+            const no = noElemento(tag, p.runs.some((r) => r.t !== '') ? nosDoBloco({ tipo: 'p', runs: p.runs }, editor) : editor ? [] : [noTexto(NBSP)], estilo);
+            if (editor && formato?.bordas) no.atributos['data-bordas'] = LADOS.filter(([lado]) => formato.bordas[lado]).map(([lado]) => `${lado}:${formato.bordas[lado]}`).join(' ');
+            return no;
           });
         } else if (c.alinhamento && c.alinhamento !== 'left') conteudo = [noElemento('p', conteudo, { 'text-align': c.alinhamento })];
-        const estilo = c.borda ? { border: `1px solid ${c.borda}` } : {};
+        const estilo = { ...(c.borda ? { border: `1px solid ${c.borda}` } : {}), ...(c.estiloCelula || {}) };
         const td = noElemento(c.cabecalho ? 'th' : 'td', conteudo, estilo);
         if (editor) {
           td.atributos['data-b'] = String(c.indice);
           if (c.borda) td.atributos['data-borda'] = c.borda;
+          if (c.estiloCelula) td.atributos['data-estilo-celula'] = JSON.stringify(c.estiloCelula);
         }
         return td;
       });

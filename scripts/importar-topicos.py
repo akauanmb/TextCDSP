@@ -185,14 +185,28 @@ def extract(data, name, body_override=None, promote_styles=None, recortar=True):
                     if in_table or len(rows)>30 or any(len(r.findall(W+'tc'))>10 for r in rows):
                         warnings['tabela grande ou aninhada convertida em parágrafos']+=1
                         output.append(blocks(list(e.iter(W+'p')),True));continue
-                    bs=e.find(W+'tblPr/'+W+'tblBorders');bd=next((border(v) for v in list(bs) if border(v)),None) if bs is not None else None
+                    table_sid=val(e.find(W+'tblPr/'+W+'tblStyle'))
+                    tp={**style_props(table_sid,'tblPr'),**props(e.find(W+'tblPr'))}
+                    bs=tp.get('tblBorders')
                     rr=[]
-                    for row in rows:
+                    for row_index,row in enumerate(rows):
                         cells=[]
-                        for cell in row.findall(W+'tc'):
-                            cb=cell.find(W+'tcPr/'+W+'tcBorders');cbd=next((border(v) for v in list(cb) if border(v)),bd) if cb is not None else bd
+                        source_cells=row.findall(W+'tc')
+                        for cell_index,cell in enumerate(source_cells):
+                            cp={**style_props(table_sid,'tcPr'),**props(cell.find(W+'tcPr'))}
+                            cb=cp.get('tcBorders');cs={}
+                            shade=cp.get('shd') if cp.get('shd') is not None else tp.get('shd')
+                            if shade is not None and re.fullmatch('[a-fA-F0-9]{6}',shade.get(W+'fill','')):cs['background-color']='#'+shade.get(W+'fill')
+                            sides={}
+                            for side,table_side in [('top','top' if row_index==0 else 'insideH'),('bottom','bottom' if row_index==len(rows)-1 else 'insideH'),('left','left' if cell_index==0 else 'insideV'),('right','right' if cell_index==len(source_cells)-1 else 'insideV')]:
+                                edge=cb.find(W+side) if cb is not None else None
+                                if edge is None and bs is not None:edge=bs.find(W+table_side)
+                                value=border(edge)
+                                if value:sides['border-'+side]=value
+                            if len(sides)==4 and len(set(sides.values()))==1:cs['border']=next(iter(sides.values()))
+                            else:cs.update(sides)
                             if cell.find(W+'tcPr/'+W+'gridSpan') is not None or cell.find(W+'tcPr/'+W+'vMerge') is not None:warnings['célula mesclada convertida em célula simples']+=1
-                            cells.append(wrap('td',blocks(list(cell),True),{'border':cbd} if cbd else None))
+                            cells.append(wrap('td',blocks(list(cell),True),cs))
                         rr.append(wrap('tr',''.join(cells)))
                     output.append(wrap('table',''.join(rr)))
                 elif e.tag==W+'sdt':

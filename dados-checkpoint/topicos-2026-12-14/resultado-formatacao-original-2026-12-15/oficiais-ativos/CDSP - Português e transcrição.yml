@@ -1,0 +1,168 @@
+# Pasta do Text Blaze: CDSP - Português e transcrição
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "/pestilo"
+    label: "PORTUGUÊS - Mudança de estilo"
+    replace: |-
+      <<<
+      {{form1.texto}}
+      >>>
+
+      Desejo sugestões de reescrita de trechos do texto acima transcrito. 
+
+      A missão é obter frases mais precisas, claras, diretas, ativas, afirmativas, vigorosas, específicas e concretas.
+
+      Não sugira use frases longas, indiretas, passivas, negativas, dúbias, imprecisas.
+
+      Não sugira expressões em latim, "juridiquês" ou expressões arrogantes ou arcaicas.
+
+      Use verbos de ação (em vez de substantivos).
+
+      Use figuras de linguagem.
+
+      Retire clichês, se existir no texto.
+
+      Comece pelo argumento mais forte.
+    vars:
+      - name: form1
+        type: form
+        params:
+          layout: |
+            Texto: [[texto]]
+          fields:
+            texto:
+              multiline: true
+  - trigger: "/pgram"
+    label: "PORTUGUÊS - Gramática"
+    replace: |-
+      <<<
+      {{form1.texto}}
+      >>>
+
+      Desejo saber se existem erros gramaticais, erros de ortografia, erros de pontuação, tempos verbais, concordância e outros erros gramaticais. 
+
+      Se existiram, faça uma tabela com a seguinte estrutura:
+      TRECHO COM ERRO | TIPO DE ERRO PRESENTE | REESCRITA SEM O ERRO
+    vars:
+      - name: form1
+        type: form
+        params:
+          layout: |
+            Texto: [[texto]]
+          fields:
+            texto:
+              multiline: true
+  - trigger: "/preescr"
+    label: "PORTUGUÊS - Reescrita"
+    html: "<p>&lt;&lt;&lt;</p><p>{{form1.texto}}</p><p>&gt;&gt;&gt;</p><p>&nbsp;</p><p>Reescreva o texto com frases precisas, claras, diretas, ativas, afirmativas, vigorosas, específicas e concretas.</p><p>&nbsp;</p><p>Não use frases longas, indiretas, passivas, negativas, dúbias, imprecisas.</p><p>&nbsp;</p><p>Não use expressões em latim, &quot;juridiquês&quot; ou expressões arrogantes ou arcaicas.</p><p>&nbsp;</p><p>Use verbos de ação (em vez de substantivos).</p><p>&nbsp;</p><p>Use figuras de linguagem.</p><p>&nbsp;</p><p>Retire clichês, se existir no texto.</p><p>&nbsp;</p><p>Comece pelo argumento mais forte.</p><p>&nbsp;</p><p>&#9;</p>"
+    vars:
+      - name: form1
+        type: form
+        params:
+          layout: |
+            Texto: [[texto]]
+          fields:
+            texto:
+              multiline: true
+  - trigger: "/psugest"
+    label: "PORTUGUÊS - Sugestões"
+    replace: |-
+      <<<
+      {{form1.texto}}
+      >>>
+
+      Apresente-me 3 (três) sugestões de reescrita do texto acima transcrito.
+
+      A missão é conferir individualmente se as sugestões do ChatGPT conseguirão frases mais precisas, claras, diretas, ativas, afirmativas, vigorosas, específicas e concretas.
+
+      Não sugira use frases longas, indiretas, passivas, negativas, dúbias, imprecisas.
+
+      Não sugira expressões em latim, "juridiquês" ou expressões arrogantes ou arcaicas.
+
+      Sugira verbos de ação (em vez de substantivos).
+
+      Sugira figuras de linguagem.
+
+      Sugira a retirada de clichês, se existir no texto.
+
+      Comece pelo argumento mais forte.
+    vars:
+      - name: form1
+        type: form
+        params:
+          layout: |
+            Texto: [[texto]]
+          fields:
+            texto:
+              multiline: true
+  - trigger: "/port"
+    label: "PORTUGUÊS - Vários opções"
+    replace: |-
+      Texto transcrito a ser analisado:
+      <<<
+      {{area_de_transferencia}}
+      >>>
+
+      {{opcao_1}}
+
+      {{opcao_2}}
+
+
+      {{opcao_3}}
+
+
+      {{opcao_4}}
+    vars:
+      - name: area_de_transferencia
+        type: clipboard
+      - name: opcao_1
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Sugestões"
+              id: ""
+            - label: "Incluir: Sugestões"
+              id: |-
+                Apresente-me 3 (três) sugestões de reescrita do texto acima transcrito.
+
+                A missão é obter frases mais precisas, claras, diretas, ativas, afirmativas, vigorosas, específicas e concretas.
+
+                Não sugira use frases longas, indiretas, {=`sugestões`}passivas, negativas, dúbias, imprecisas.
+
+                Não sugira expressões em latim, "juridiquês" ou expressões arrogantes ou arcaicas.
+
+                Sugira verbos de ação (em vez de substantivos).
+
+                Sugira figuras de linguagem.
+
+                Sugira a retirada de clichês, se existir no texto.
+
+                Comece pelo argumento mais forte.
+      - name: opcao_2
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Reescrita"
+              id: ""
+            - label: "Incluir: Reescrita"
+              id: " Reescreva o texto com frases precisas, claras, diretas, ativas, afirmativas, vigorosas, específicas e concretas.\n\nNão use frases longas, indiretas, passivas, negativas, dúbias, imprecisas.\n\nNão use expressões em latim, \"juridiquês\" ou expressões arrogantes ou arcaicas.\n\nUse verbos de ação (em vez de substantivos).\n\nUse figuras de linguagem.\n\nRetire clichês, se existir no texto.\n\nComece pelo argumento mais forte."
+      - name: opcao_3
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Gramática"
+              id: ""
+            - label: "Incluir: Gramática"
+              id: " Desejo saber se existem erros gramaticais, erros de ortografia, erros de pontuação, tempos verbais, concordância e outros erros gramaticais.\n\nSe existiram, faça uma tabela com a seguinte estrutura:\nTRECHO COM ERRO | TIPO DE ERRO PRESENTE | REESCRITA SEM O ERRO"
+      - name: opcao_4
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Mudança de estilo"
+              id: ""
+            - label: "Incluir: Mudança de estilo"
+              id: " Desejo sugestões de reescrita de trechos do texto acima transcrito.\n\nA missão é obter frases mais precisas, claras, diretas, ativas, afirmativas, vigorosas, específicas e concretas.\n\nNão sugira use frases longas, indiretas, passivas, negativas, dúbias, imprecisas.\n\nNão sugira expressões em latim, \"juridiquês\" ou expressões arrogantes ou arcaicas.\n\nUse verbos de ação (em vez de substantivos).\n\nUse figuras de linguagem.\n\nRetire clichês, se existir no texto.\n\nComece pelo argumento mais forte."
+  - trigger: "/transc"
+    label: "TRANSCRIÇÃO - Imagem"
+    html: "<p>Transcreva o texto contido na imagem enviada, utilizando o melhor OCR (<span style=\"color:#001d35\">Optical Character Recognition</span>) possível.</p><p>&nbsp;</p><p><b>**Seja fiel ao texto**</b>. </p><p>&nbsp;</p><p>Não invente, não crie, não suprima nenhuma palavra ou frase.</p><p>&nbsp;</p><p>Se ficar em dúvida sobre alguma palavra ou trecho, coloque a palavra ou trecho em destaque com <b>**negrito**</b>.</p><p>&nbsp;</p><p>Tenha calma, processe devagar.</p>"

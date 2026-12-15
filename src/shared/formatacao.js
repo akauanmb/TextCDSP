@@ -43,7 +43,7 @@
   const RECUO_PT = 36;
   const NIVEIS_DE_RECUO = 8;
   // Marco 25: só a borda fina de uma cor, na célula (sem estilo, o Google Docs não mostra borda: ESPANSO-NOTAS P18).
-  const PROPRIEDADES_CELULA = Object.freeze(['border']);
+  const PROPRIEDADES_CELULA = Object.freeze(['border', 'background-color', ...LADOS_DA_BORDA]);
   const ALINHAMENTOS = Object.freeze(['left', 'center', 'right', 'justify']);
   // Ordem em que os estilos são gravados (sempre a mesma, para limpar o já limpo não mudar nada). background-color está
   // no parágrafo e no span: aparece uma vez só, na posição de sempre do span (depois de color).
@@ -548,10 +548,15 @@
   function limparEstilo(estilo, tag, removidos) {
     const limpo = {};
     if (CELULAS.includes(tag)) {
-      const borda = normalizarBorda(estilo);
-      if (borda) limpo.border = borda;
+      const fundo = fundoDoParagrafo(estilo);
+      if (fundo) limpo['background-color'] = fundo;
+      if (LADOS_DA_BORDA.some((lado) => estilo[lado] !== undefined)) Object.assign(limpo, bordasDoParagrafo(estilo));
+      else {
+        const borda = normalizarBorda(estilo);
+        if (borda) limpo.border = borda;
+      }
       for (const nome of Object.keys(estilo)) {
-        if (!/^border/.test(nome) && nome !== 'vertical-align' && nome !== 'padding' && !/^padding-/.test(nome)) removidos.push(`estilo ${nome}`);
+        if (!/^border/.test(nome) && !['background-color', 'background', 'vertical-align', 'padding'].includes(nome) && !/^padding-/.test(nome)) removidos.push(`estilo ${nome}`);
       }
       return limpo;
     }
@@ -958,8 +963,10 @@
           relatar('atributo', 'tabela:mesclada', 'uma célula mesclada (colspan ou rowspan). O TextCDSP só aceita tabela sem células mescladas');
         }
         for (const [nome, valor] of Object.entries(no.estilo)) {
-          if (nome !== 'border') relatar('estilo', `estilo:${no.tag}:${nome}`, `um estilo de célula que o TextCDSP não usa ("${nome}"). Só vale a borda`);
-          else if (!/^1px solid #[0-9a-fA-F]{6}$/.test(valor)) relatar('estilo', `valor:border:${valor}`, `uma borda que o TextCDSP não usa ("${valor}"). Use borda fina de uma cor (1px solid #rrggbb)`);
+          if (!PROPRIEDADES_CELULA.includes(nome)) relatar('estilo', `estilo:${no.tag}:${nome}`, `um estilo de célula que o TextCDSP não usa ("${nome}"). Só valem fundo e bordas`);
+          else if (nome === 'background-color') {
+            if (!/^#[0-9a-fA-F]{6}$/.test(valor)) relatar('estilo', `valor:background-color:${valor}`, 'um fundo de célula inválido. Use uma cor #rrggbb');
+          } else if (!/^1px solid #[0-9a-fA-F]{6}$/.test(valor)) relatar('estilo', `valor:${nome}:${valor}`, `uma borda que o TextCDSP não usa ("${valor}"). Use borda fina de uma cor (1px solid #rrggbb)`);
         }
       }
     }
