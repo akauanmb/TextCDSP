@@ -144,7 +144,7 @@ code { padding: 1px 4px; background: var(--fundo); border-radius: 3px; font-fami
 #lista li:last-child { border-bottom: 0; }
 #lista li:hover { background: var(--fundo); }
 #lista li[aria-selected="true"] { background: var(--azul-claro); box-shadow: inset 3px 0 0 var(--azul); }
-.item-trigger { display: block; font-family: var(--mono); font-weight: 600; }
+.item-trigger { display: block; font-family: var(--mono); font-size: 11px; color: var(--suave); overflow-wrap: anywhere; }
 #lista li.item-snippet { display: flex; align-items: center; gap: 6px; }
 
 /* Ordem manual (Marco 22): a alça para arrastar e a linha que mostra onde o item vai cair. */
@@ -169,7 +169,7 @@ button.estrela:hover:not(:disabled) { background: transparent; color: var(--estr
 button.estrela.favorito { color: var(--estrela); }
 .titulo-snippet { display: flex; align-items: center; gap: 8px; }
 .titulo-snippet button.estrela { font-size: 24px; }
-.item-nome { display: block; overflow-wrap: anywhere; }
+.item-nome { display: block; overflow-wrap: anywhere; font-weight: 600; }
 .item-categoria { display: block; color: var(--suave); font-size: 12px; }
 
 /* Árvore: pastas e arquivos com seta e total; o recuo cresce a cada nível (no máximo 3 pastas + arquivo + snippet). */

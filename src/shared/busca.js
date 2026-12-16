@@ -28,12 +28,41 @@
 
   /**
    * @param {object[]} snippets
-   * @param {{texto?: string}} filtro  texto vazio devolve todos
+   * @param {{texto?: string, pasta?: string}} filtro  texto/pasta vazios devolvem todos
    */
-  function filtrarSnippets(snippets, { texto = '' } = {}) {
-    const termos = normalizar(texto).split(/\s+/).filter(Boolean);
-    return snippets.filter((s) => combina(s, termos));
+  function caminhoDaPasta(snippet) {
+    if (snippet.origem === 'pessoal') return 'Pessoal';
+    const categoria = String(snippet.categoria || snippet.pasta || '');
+    return categoria.startsWith('Tópicos/') ? categoria.replace(/\/Atalhos?$/i, '') : categoria;
   }
 
-  return { normalizar, filtrarSnippets };
+  function pertenceAPasta(snippet, pasta) {
+    const caminho = caminhoDaPasta(snippet);
+    return !pasta || caminho === pasta || caminho.startsWith(pasta + '/');
+  }
+
+  function listarPastas(snippets) {
+    const pastas = new Set();
+    for (const s of snippets) {
+      const partes = caminhoDaPasta(s).split('/').filter(Boolean);
+      for (let i = 1; i <= partes.length; i++) pastas.add(partes.slice(0, i).join('/'));
+    }
+    return [...pastas].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+  }
+
+  function origemDoSnippet(snippet) {
+    const caminho = caminhoDaPasta(snippet);
+    const partes = caminho.split('/');
+    const nomes = partes.map(normalizar);
+    const tipo = nomes[0] === 'topicos' ? 'topicos' : nomes.some(n => /\bprompts?\b/.test(n)) ? 'prompts' : 'neutro';
+    const rotulo = tipo === 'topicos' ? 'Tópicos' : tipo === 'prompts' ? 'Prompts' : partes[0] || 'Sem pasta';
+    return { tipo, rotulo, caminho: caminho.split('/').join(' › ') };
+  }
+
+  function filtrarSnippets(snippets, { texto = '', pasta = '' } = {}) {
+    const termos = normalizar(texto).split(/\s+/).filter(Boolean);
+    return snippets.filter((s) => pertenceAPasta(s, pasta) && combina(s, termos));
+  }
+
+  return { normalizar, filtrarSnippets, caminhoDaPasta, pertenceAPasta, listarPastas, origemDoSnippet };
 });

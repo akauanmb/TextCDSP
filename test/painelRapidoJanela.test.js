@@ -47,16 +47,16 @@ test('listas: favoritos e resultados mostram três itens por vez', () => {
 
 test('tamanho mínimo: a busca não encolhe atrás do rodapé', () => {
   assert.match(estilo, /\.bloco\.busca\s*\{\s*flex: 0 0 auto;/);
-  assert.match(estilo, /\.bloco\.favoritos \{ flex: 1 0 auto; \}/);
+  assert.match(estilo, /\.bloco\.favoritos \{ flex: 1 1 auto; min-height: 0;/);
   assert.match(principal, /minHeight: 360/);
 });
 
-test('com texto na busca, os favoritos somem e os resultados ocupam o espaço deles', () => {
-  assert.match(script, /\$\('bloco-favoritos'\)\.hidden = texto !== '';/);
-  assert.match(script, /document\.body\.classList\.toggle\('buscando', texto !== ''\)/);
+test('com texto ou filtro de pasta, os favoritos somem e os resultados ocupam o espaço deles', () => {
+  assert.match(script, /\$\('bloco-favoritos'\)\.hidden = ativo;/);
+  assert.match(script, /document\.body\.classList\.toggle\('buscando', ativo\)/);
   assert.match(estilo, /body\.buscando #resultados \{ flex: 1 1 auto; min-height: 0; max-height: none; \}/);
   // os favoritos que combinam vêm primeiro: a busca recebe a lista dos favoritos
-  assert.match(script, /resultadosDaBusca\(itens, \$\('busca'\)\.value, \{ favoritos \}\)/);
+  assert.match(script, /resultadosDaBusca\(itens, \$\('busca'\)\.value, \{ favoritos, pasta:/);
 });
 
 test('clicar fora não fecha: nenhum tratador de "blur" esconde o painel', () => {

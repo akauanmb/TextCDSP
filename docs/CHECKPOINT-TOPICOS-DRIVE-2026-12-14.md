@@ -2,6 +2,12 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Atualização da interface — 0.9.12 candidata, 16/12/2026
+
+Implementada a proposta do áudio: marcadores coloridos por origem e filtro por pasta/subpasta no painel rápido e na Biblioteca. Tópicos em verde, Prompts em amarelo e demais origens neutras; título destacado e caminho visível nos resultados. Filtros incluem descendentes, funcionam com ou sem texto, são aplicados antes do limite de 50 resultados e preservam os favoritos que correspondem à seleção. Permanecem ao recarregar a janela e são limpos se a pasta desaparecer. As escolhas das duas janelas são independentes e duram enquanto cada janela existir; não há configuração nova gravada em userData.
+
+São **1.019 testes Node aprovados**, mais oito cenários nas páginas/preloads reais do Electron com dados fictícios (teclado, ação no resultado filtrado, favoritos, contagem, pasta removida e painel mínimo de 280 × 360). Ensaio: `scripts/testes-busca-pastas/ensaio.js`; capturas e resultado locais em `tmp/busca-pastas/`. Instalador: `dist/TextCDSP-Setup-0.9.12.exe`. O conteúdo da biblioteca e o snapshot da etapa anterior abaixo continuam os mesmos. A pendência de fidelidade das imagens permanece; nenhum Release foi publicado.
+
 ## Estado mais recente — estrutura do Drive, 0.9.11 candidata, 16/12/2026
 
 **A hierarquia foi aplicada e os documentos faltantes foram importados. A fidelidade 1:1 das imagens continua pendente.** Esta seção substitui as contagens e a organização histórica abaixo.

@@ -33,6 +33,8 @@ A 0.9.9 não satisfaz 1:1. A candidata 0.9.10 integra recortes nativos do Docs, 
 
 ## Estrutura de pastas
 
+**Busca por pasta (16/12/2026, candidata 0.9.12):** Biblioteca e painel rápido usam `src/shared/busca.js` para listar pastas, filtrar descendentes por limites de caminho e identificar a origem. Marcadores: Tópicos verde, Prompts amarelo, demais origens neutras, sempre com texto. O filtro vale também sem consulta digitada e precede o limite de 50 resultados do painel. Não mudar os YAML nem a formatação dos snippets para produzir essa identificação. Ensaio de interface isolado: `electron scripts/testes-busca-pastas/ensaio.js`, com dados fictícios e preloads reais, sem motor/clipboard/dados pessoais.
+
 ```
 CLAUDE.md, package.json, espanso.lock.json, .gitignore
 docs/            MARCOS.md, ESPANSO-NOTAS.md, WINDOWS-NOTAS.md, INSTALACAO.md, PILOTO.md, PENDENCIAS.md (o que falta fora dos marcos)

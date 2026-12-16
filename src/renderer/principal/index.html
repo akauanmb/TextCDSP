@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TextCDSP</title>
   <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="../comum/origem.css">
 </head>
 <body>
   <nav class="menu" aria-label="Menu principal">
@@ -34,6 +35,10 @@
         <aside class="lateral" aria-label="Lista de snippets">
           <div class="busca">
             <input id="busca" type="search" spellcheck="false" autocomplete="off" placeholder="Buscar atalho, nome, pasta ou texto (Ctrl+F)" aria-label="Buscar snippets">
+            <label class="filtro-pasta" for="filtro-pasta">Pasta
+              <select id="filtro-pasta"><option value="">Todas as pastas</option></select>
+            </label>
+            <p id="total-resultados" class="total-resultados" role="status" aria-live="polite"></p>
           </div>
           <div class="acoes-lista">
             <button id="expandir-todos" type="button">Expandir todos</button>

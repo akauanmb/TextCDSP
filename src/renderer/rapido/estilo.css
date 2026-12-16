@@ -9,7 +9,7 @@
   --suave: #f3f6f9;
   --texto: #1f2933;
   --fraco: #5b6773;
-  --linha: 52px; /* altura de uma linha da lista: 3 linhas visíveis por vez (ITENS_VISIVEIS) */
+  --linha: 84px; /* título, atalho, origem e começo do texto */
 }
 
 * { box-sizing: border-box; }
@@ -63,7 +63,9 @@ body {
   display: flex;
   flex-direction: column;
 }
-.bloco.favoritos { flex: 1 0 auto; }
+.bloco.favoritos { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.bloco.favoritos[hidden] { display: none; }
+.bloco.favoritos .lista { min-height: 0; }
 body.buscando .bloco.busca { flex: 1 1 auto; min-height: 0; }
 body.buscando #resultados { flex: 1 1 auto; min-height: 0; max-height: none; }
 
@@ -119,9 +121,10 @@ body.buscando #resultados { flex: 1 1 auto; min-height: 0; max-height: none; }
 .lista > li.vazio { color: var(--fraco); cursor: default; justify-content: center; }
 
 .item-texto { flex: 1; min-width: 0; }
-.item-topo { display: flex; gap: 6px; align-items: baseline; }
-.item-trigger { font-family: Consolas, "Courier New", monospace; font-weight: 600; white-space: nowrap; }
-.item-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-topo { display: flex; flex-direction: column; gap: 1px; }
+.item-trigger { font-family: Consolas, "Courier New", monospace; font-size: 11px; color: var(--fraco); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.item-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; font-weight: 600; }
+.filtro-pasta { margin-top: 6px; }
 .item-comeco { color: var(--fraco); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Marco 24: link no começo do texto (aparece como link, mas não navega). */
 .item-comeco .link { color: #1155cc; text-decoration: underline; }

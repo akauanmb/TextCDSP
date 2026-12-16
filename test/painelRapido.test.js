@@ -37,6 +37,14 @@ test('posicaoDoPainel: sem posição do ícone, canto inferior direito do monito
 
 const snippet = (id, trigger, extra = {}) => ({ id, trigger, label: `Nome ${trigger}`, origem: 'oficial', categoria: 'Aline', preview: 'texto', tipo: 'texto', formato: 'replace', campos: [], temVariaveis: false, ...extra });
 
+test('filtro do painel é aplicado antes do limite e dos favoritos, inclusive sem texto', () => {
+  const itens = [...Array.from({ length: 60 }, (_, n) => snippet('fora'+n, '/fora'+n)),
+    snippet('a', '/aa', { categoria: 'Tópicos/Terapias/Atalhos' }), snippet('b', '/bb', { categoria: 'Tópicos/Terapias/ABA/Atalhos' })];
+  const opcoes = { pasta: 'Tópicos/Terapias', favoritos: [itens[0], itens[61]] };
+  assert.deepEqual(P.resultadosDaBusca(itens, 'texto', opcoes).map(s => s.id), ['b', 'a']);
+  assert.deepEqual(P.resultadosDaBusca(itens, '', opcoes).map(s => s.id), ['b', 'a']);
+});
+
 test('montarListaDoPainel: itens enxutos, favoritos na ordem de favoritar, e se pode inserir', () => {
   const dados = {
     snippets: [snippet('a', '/a'), snippet('b', '/b', { favorito: true, tipo: 'formulario', campos: [{ nome: 'x' }] }), snippet('p', '/p', { origem: 'pessoal', favorito: true })],

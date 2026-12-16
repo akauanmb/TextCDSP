@@ -10,6 +10,7 @@
 
 (function () {
   const api = window.textcdspRapido;
+  const { listarPastas, origemDoSnippet, filtrarSnippets } = window.CDSPBusca;
   const { resultadosDaBusca, MARCAS_DO_RESUMO, ESTILOS_DO_RESUMO } = window.CDSPPainelRapido;
   const { MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { normalizarCor, normalizarEndereco } = window.CDSPFormatacao;
@@ -47,9 +48,17 @@
   }
 
   // Os favoritos que combinam com a busca vêm primeiro nos resultados (04/12/2026).
-  const resultados = () => resultadosDaBusca(itens, $('busca').value, { favoritos });
+  const buscando = () => $('busca').value.trim() !== '' || $('filtro-pasta').value !== '';
+  const resultados = () => resultadosDaBusca(itens, $('busca').value, { favoritos, pasta: $('filtro-pasta').value });
   // A lista que as setas percorrem: os resultados, ou, sem busca, os favoritos (se estiverem abertos).
-  const listaAtiva = () => ($('busca').value.trim() !== '' ? resultados() : favoritosExpandidos ? favoritos : []);
+  const listaAtiva = () => (buscando() ? resultados() : favoritosExpandidos ? favoritos : []);
+
+  function atualizarPastas() {
+    const campo = $('filtro-pasta'), anterior = campo.value;
+    campo.replaceChildren(el('option', { value: '', texto: 'Todas as pastas' }), ...listarPastas(itens).map(p => el('option', { value: p, texto: p.split('/').join(' › ') })));
+    campo.value = [...campo.options].some(o => o.value === anterior) ? anterior : '';
+    campo.title = campo.selectedOptions[0].textContent;
+  }
 
   // ---------------------------------------------------------------------
   // Desenho
@@ -94,6 +103,7 @@
   }
 
   function linha(item) {
+    const origem = origemDoSnippet(item);
     const li = el('li', {
       role: 'option',
       'aria-selected': item.id === selecionadoId ? 'true' : 'false',
@@ -106,8 +116,11 @@
     },
     el('div', { classe: 'item-texto' },
       el('div', { classe: 'item-topo' },
-        el('span', { classe: 'item-trigger', texto: item.trigger }),
-        el('span', { classe: 'item-nome', texto: item.label })),
+        el('span', { classe: 'item-nome', texto: item.label }),
+        el('span', { classe: 'item-trigger', texto: item.trigger })),
+      el('div', { classe: 'item-origem', title: origem.caminho },
+        el('span', { classe: `marcador-origem ${origem.tipo}`, texto: origem.rotulo }),
+        el('span', { classe: 'item-caminho', texto: origem.caminho })),
       comecoDoItem(item)),
     el('div', { classe: 'item-acoes' },
       // Favoritar: só a estrela. Vazia (☆) quando não é favorito; amarela (★) quando é.
@@ -155,11 +168,13 @@
     $('total-favoritos').textContent = String(favoritos.length);
     $('favoritos').hidden = !favoritosExpandidos;
     desenharLista($('favoritos'), favoritos, 'Nenhum favorito. Busque um atalho e clique na estrela (☆) dele.');
-    const texto = $('busca').value.trim();
+    const texto = $('busca').value.trim(), ativo = buscando(), encontrados = resultados();
     // Com texto na busca, o bloco dos favoritos some e os resultados ocupam o espaço dele (classe "buscando").
-    $('bloco-favoritos').hidden = texto !== '';
-    document.body.classList.toggle('buscando', texto !== '');
-    desenharLista($('resultados'), resultados(), texto ? 'Nenhum snippet encontrado.' : '');
+    $('bloco-favoritos').hidden = ativo;
+    document.body.classList.toggle('buscando', ativo);
+    desenharLista($('resultados'), encontrados, ativo ? 'Nenhum snippet encontrado.' : '');
+    const total = ativo ? filtrarSnippets(itens, { texto, pasta: $('filtro-pasta').value }).length : 0;
+    $('total-resultados').textContent = ativo ? `${encontrados.length < total ? `${encontrados.length} de ` : ''}${total} ${total === 1 ? 'resultado' : 'resultados'}` : '';
   }
 
   // ---------------------------------------------------------------------
@@ -350,6 +365,7 @@
       itens = dados.itens || [];
       favoritos = dados.favoritos || [];
       favoritosExpandidos = dados.favoritosExpandidos === true;
+      atualizarPastas();
     } catch {
       mensagem('Não foi possível carregar os snippets. Abra o TextCDSP completo.', 'erro');
     }
@@ -369,6 +385,14 @@
     desenhar();
   });
 
+  $('filtro-pasta').addEventListener('change', () => {
+    $('filtro-pasta').title = $('filtro-pasta').selectedOptions[0].textContent;
+    const lista = listaAtiva();
+    selecionadoId = lista.length ? lista[0].id : null;
+    mensagem('');
+    desenhar();
+  });
+
   $('busca').addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
@@ -382,7 +406,7 @@
   $('alternar-favoritos').addEventListener('click', () => {
     favoritosExpandidos = !favoritosExpandidos;
     api.definirFavoritosExpandidos(favoritosExpandidos).catch(() => {});
-    if ($('busca').value.trim() === '') {
+    if (!buscando()) {
       const lista = listaAtiva();
       selecionadoId = lista.length > 0 ? lista[0].id : null;
     }

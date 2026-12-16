@@ -5,7 +5,7 @@
 
 (function () {
   const { api, $, el, irParaSecao, secaoAtiva } = window.CDSPComum;
-  const { filtrarSnippets } = window.CDSPBusca;
+  const { filtrarSnippets, listarPastas, origemDoSnippet, pertenceAPasta } = window.CDSPBusca;
   const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, chaveDeOrdem, caminhoDoSnippet, NOME_FAVORITOS, SEPARADOR, CHAVE_RAIZ } = window.CDSPArvore;
   const { podeInserir, MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { criarEditor } = window.CDSPEditor;
@@ -143,12 +143,15 @@
       : null;
     if (no.tipo === 'snippet') {
       const s = no.snippet;
+      const origem = origemDoSnippet(s);
       return el('li', { ...comum, classe: `item-snippet n${nivel}` },
         alca,
         el('div', { classe: 'item-texto' },
-          el('span', { classe: 'item-trigger', texto: s.trigger }),
           el('span', { classe: 'item-nome', texto: s.label }),
-          modoBusca ? el('span', { classe: 'item-categoria', texto: caminhoDoSnippet(s) }) : null),
+          el('span', { classe: 'item-trigger', texto: s.trigger }),
+          el('div', { classe: 'item-origem', title: origem.caminho },
+            el('span', { classe: `marcador-origem ${origem.tipo}`, texto: origem.rotulo }),
+            modoBusca ? el('span', { classe: 'item-caminho', texto: origem.caminho }) : null)),
         // Fora da ordem do Tab: pelo teclado, o Ctrl+D favorita o snippet marcado.
         botaoEstrela(s, { tabindex: '-1' }));
     }
@@ -225,18 +228,20 @@
   // Monta as linhas visíveis: a árvore (só o que está aberto) ou, com texto na busca, os resultados em lista plana.
   function reconstruirLinhas() {
     const texto = $('busca').value;
-    modoBusca = texto.trim() !== '';
+    const pasta = $('filtro-pasta').value;
+    modoBusca = texto.trim() !== '' || pasta !== '';
     // Na busca, a lista é plana: não há pastas para abrir ou fechar.
     $('expandir-todos').disabled = modoBusca;
     $('recolher-todos').disabled = modoBusca;
     if (modoBusca) {
-      linhas = filtrarSnippets(dados.snippets, { texto }).map((s) => {
+      linhas = filtrarSnippets(dados.snippets, { texto, pasta }).map((s) => {
         const no = { tipo: 'snippet', nome: s.trigger, caminho: s.id, snippet: s };
         return { no, chave: chaveDe(no), nivel: 0, paiChave: null, aberto: null };
       });
     } else {
       linhas = linhasVisiveis(arvore, (chave) => abertos.has(chave));
     }
+    $('total-resultados').textContent = modoBusca ? `${linhas.length} ${linhas.length === 1 ? 'resultado' : 'resultados'}` : '';
   }
 
   // Marca um snippet (ou nenhum). Trocar de snippet apaga a mensagem e a confirmação de exclusão do anterior.
@@ -274,7 +279,7 @@
 
   // A busca mudou. Ao esvaziá-la, a árvore volta com as pastas do snippet marcado abertas, para ele continuar à vista.
   function aoMudarBusca() {
-    if (modoBusca && $('busca').value.trim() === '' && selecionadoId) {
+    if (modoBusca && $('busca').value.trim() === '' && !$('filtro-pasta').value && selecionadoId) {
       for (const chave of chavesDosAncestrais(arvore, selecionadoId)) abertos.add(chave);
     }
     atualizarLista();
@@ -764,6 +769,8 @@
       return;
     }
     $('busca').value = '';
+    $('filtro-pasta').value = '';
+    $('filtro-pasta').title = 'Todas as pastas';
     for (const chave of chavesDosAncestrais(arvore, id)) abertos.add(chave);
     marcarSnippet(id);
     formulario = null;
@@ -1000,10 +1007,18 @@
   async function recarregar({ selecionarTrigger, origem = 'pessoal' } = {}) {
     const anterior = selecionado();
     dados = await api.listar();
+    const filtro = $('filtro-pasta'), pastaAnterior = filtro.value;
+    filtro.replaceChildren(el('option', { value: '', texto: 'Todas as pastas' }), ...listarPastas(dados.snippets).map(p => el('option', { value: p, texto: p.split('/').join(' › ') })));
+    filtro.value = [...filtro.options].some(o => o.value === pastaAnterior) ? pastaAnterior : '';
+    filtro.title = filtro.selectedOptions[0].textContent;
     arvore = montarArvore(dados.snippets, dados.favoritos || [], dados.ordem || {}, dados.pastasOficiais || []);
     if (selecionarTrigger) {
       const novo = dados.snippets.find((s) => s.origem === origem && s.trigger === selecionarTrigger);
       if (novo) {
+        if (!pertenceAPasta(novo, filtro.value)) {
+          filtro.value = '';
+          filtro.title = 'Todas as pastas';
+        }
         selecionadoId = novo.id;
         cursor = chaveDoSnippet(novo.id);
         // O atalho recém-salvo precisa estar à vista: abre a pasta dele (Pessoal, ou a do oficial).
@@ -1097,6 +1112,10 @@
   // ---------------------------------------------------------------------
 
   $('busca').addEventListener('input', aoMudarBusca);
+  $('filtro-pasta').addEventListener('change', () => {
+    $('filtro-pasta').title = $('filtro-pasta').selectedOptions[0].textContent;
+    aoMudarBusca();
+  });
   $('novo').addEventListener('click', abrirNovo);
   $('expandir-todos').addEventListener('click', () => expandirOuRecolherTodos(true));
   $('recolher-todos').addEventListener('click', () => expandirOuRecolherTodos(false));

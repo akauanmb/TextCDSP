@@ -72,3 +72,24 @@ test('no navegador (sem module), o arquivo publica window.CDSPBusca', () => {
   assert.equal(typeof janela.CDSPBusca.filtrarSnippets, 'function');
   assert.equal(janela.CDSPBusca.normalizar('Ação'), 'acao');
 });
+
+test('filtro por pasta inclui descendentes, respeita limites de nomes e combina com texto', () => {
+  const lista = [
+    { categoria: 'Tópicos/Terapias/ABA/Atalhos', label: 'Competência', trigger: ';a' },
+    { categoria: 'Tópicos/Terapias/ABAC/Atalhos', label: 'Competência', trigger: ';b' },
+    { categoria: 'Tópicos/Medicamentos/Atalhos', label: 'Competência', trigger: ';c' },
+  ];
+  assert.deepEqual(triggers(filtrarSnippets(lista, { pasta: 'Tópicos/Terapias' })), [';a', ';b']);
+  assert.deepEqual(triggers(filtrarSnippets(lista, { texto: 'COMPETENCIA', pasta: 'Tópicos/Terapias/ABA' })), [';a']);
+  assert.deepEqual(filtrarSnippets(lista, { texto: 'inexistente', pasta: 'Tópicos' }), []);
+});
+
+test('pastas e marcadores usam a origem, sem Atalhos artificiais nem palavras do conteúdo', () => {
+  const B = require('../src/shared/busca');
+  const topico = { categoria: 'Tópicos/Terapias/Atalhos' }, prompt = { categoria: 'CDSP/Prompts/Modelos' };
+  assert.deepEqual(B.listarPastas([topico, topico, prompt, { origem: 'pessoal' }]), ['CDSP', 'CDSP/Prompts', 'CDSP/Prompts/Modelos', 'Pessoal', 'Tópicos', 'Tópicos/Terapias']);
+  assert.equal(B.origemDoSnippet(topico).tipo, 'topicos');
+  assert.equal(B.origemDoSnippet(prompt).tipo, 'prompts');
+  assert.equal(B.origemDoSnippet({ categoria: 'Aline', label: 'Prompts e Tópicos' }).tipo, 'neutro');
+  assert.deepEqual(B.origemDoSnippet({ origem: 'pessoal' }), { tipo: 'neutro', rotulo: 'Pessoal', caminho: 'Pessoal' });
+});

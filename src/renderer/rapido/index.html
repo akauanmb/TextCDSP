@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TextCDSP</title>
   <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="../comum/origem.css">
 </head>
 <body>
   <header class="topo">
@@ -17,6 +18,10 @@
        e os resultados ocupam o espaço dele (os favoritos que combinam vêm primeiro nos resultados). -->
   <section class="bloco busca">
     <input id="busca" type="search" spellcheck="false" autocomplete="off" placeholder="Buscar atalho, nome ou texto" aria-label="Buscar snippets">
+    <label class="filtro-pasta" for="filtro-pasta">Pasta
+      <select id="filtro-pasta"><option value="">Todas as pastas</option></select>
+    </label>
+    <p id="total-resultados" class="total-resultados" role="status" aria-live="polite"></p>
     <ul id="resultados" class="lista" role="listbox" aria-label="Resultados da busca"></ul>
   </section>
 
