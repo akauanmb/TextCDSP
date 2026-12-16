@@ -1,0 +1,106 @@
+# Pasta do Text Blaze: CDSP - Medicamentos Correção
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "/pedmed"
+    label: "Reescrita de pedidos"
+    html: "<p>{{opcao_1}}</p><p>&nbsp;</p><p>&nbsp;</p><p style=\"text-align:justify\">{{opcao_2}}</p><p>&nbsp;</p><p>&nbsp;</p><p style=\"text-align:justify\">{{opcao_3}}</p><p>&nbsp;</p><p>&nbsp;</p><p style=\"text-align:justify\">{{opcao_4}}</p><p>&nbsp;</p><p>{{opcao_5}}</p><p>&nbsp;</p><p style=\"text-align:justify\">{{opcao_6}}</p>"
+    vars:
+      - name: opcao_1
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Agravo Interno Geral"
+              id: ""
+            - label: "Incluir: Agravo Interno Geral"
+              id: "Você é um procurador do Estado experiente em direito administrativo e processual civil, com domínio em recursos extraordinários e temas de repercussão geral. Sua tarefa é reformular os pedidos de um agravo interno dirigido ao Tribunal de Justiça do Estado de Mato Grosso (TJMT), em matéria de fornecimento de medicamento, com base em tutela antecipada concedida.</p><p>&nbsp;</p><p>Reformule os seguintes pedidos conforme as diretrizes abaixo:</p><p>&nbsp;</p><p>**Pedido Original:**</p><p>(Diante do exposto, o Estado de Mato Grosso requer, respeitosamente, o provimento do recurso, de modo que haja:</p><p>- a reforma da decisão para que declarada a improcedência do pedido da parte autora, por desrespeito aos critérios fixados nos Temas de Repercussão Geral nº 06 e nº 1234 e pela violação às Súmulas Vinculantes nº 60 e nº 61 do STF;)</p><p>&nbsp;</p><p>**Diretrizes para reformulação:**</p><p>&nbsp;</p><p>1. O pedido deve solicitar o provimento do recurso com abertura para **juízo de retratação** — isto é, oportunidade para que o magistrado reconsidere sua decisão anterior antes de qualquer julgamento colegiado.</p><p>&nbsp;</p><p>2. A reforma da decisão deve estar condicionada à constatação de que a tutela antecipada foi concedida **em contrariedade aos Temas de Repercussão Geral nº 06 e nº 1234** e às **Súmulas Vinculantes nº 60 e nº 61 do STF**.</p><p>&nbsp;</p><p>3. Inclua expressa previsão de que, caso o relator não acolha o juízo de retratação, o recurso seja **automaticamente submetido ao julgamento colegiado**.</p><p>&nbsp;</p><p>4. Mantenha a linguagem formal e técnica apropriada ao direito processual administrativo, sem perder a clareza estratégica. Use construções diretas e vinculativas, adequadas à matéria específica de fornecimento de medicamento.</p><p>&nbsp;</p><p>5. Estruture os pedidos em alíneas claras e distintas, cada uma com seu propósito específico.</p><p>&nbsp;</p><p>Produza a reformulação completa dos pedidos, pronta para inclusão em petição recursal dirigida ao TJMT.</p><p>"
+      - name: opcao_2
+        type: choice
+        params:
+          values:
+            - label: "Incluir: Agravo Interno Tema 06 - CONITEC"
+              id: " Diante do exposto, o Estado de Mato Grosso <b>requer </b>o <b>conhecimento e o provimento do presente Agravo Interno,</b> para que o Eminente Relator<b> exerça o juízo de retratação </b>previsto no art. 1.021, § 2º, do Código de Processo Civil, <b>reformando a decisão monocrática agravada e concedendo o efeito suspensivo pleiteado no Agravo de Instrumento, em razão do medicamento não ser padronizado pelo SUS e rejeitado pela CONITEC.</b></p><p style=\"text-align:justify\">&#9;Não sendo esse o entendimento, <b>requer </b>seja o presente<b> recurso submetido ao julgamento do órgão colegiado competente, </b>para que seja dado provimento ao Agravo Interno, reformando-se a decisão monocrática impugnada e, consequentemente, conferindo-se efeito suspensivo ao Agravo de Instrumento.</p><p style=\"text-align:justify\">&#9;Ao final, requer o provimento do recurso originário, com a reforma da decisão proferida pelo Juízo de primeiro grau que deferiu a tutela de urgência em favor da parte autora, reconhecendo-se a impossibilidade de manutenção da medida antecipatória, em razão da inobservância dos parâmetros vinculantes fixados nos Temas de Repercussão Geral nº 6 e nº 1234 do Supremo Tribunal Federal, bem como da afronta às Súmulas Vinculantes nº 60 e nº 61, restabelecendo-se a correta aplicação da ordem constitucional e da jurisprudência vinculante da Suprema Corte.</p><p>"
+            - label: "Não incluir: Agravo Interno Tema 06 - CONITEC"
+              id: ""
+      - name: opcao_3
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Embargos - 210 SM"
+              id: ""
+            - label: "Incluir: Embargos - 210 SM"
+              id: " Diante do exposto, o <b>ESTADO DE MATO GROSSO</b> requer o conhecimento e provimento dos presentes <b>embargos de declaração</b>, a fim de que seja sanada a omissão apontada, com o consequente reconhecimento da <b>nulidade </b><b><span style=\"background-color:#ffff00\">do/a acórdão/decisão/sentença</span></b>, em razão da <b>incompetência absoluta da Justiça Estadual</b>, determinando-se a <b>inclusão da União no polo passivo</b> e a consequente <b>remessa dos autos de origem à Justiça Federal competente</b>, tendo em vista que o valor da causa supera o limite de <b>210 (duzentos e dez) salários mínimos</b>, em estrita observância à tese vinculante firmada pelo Supremo Tribunal Federal na <b>Súmula Vinculante nº 60</b> e no <b>Tema 1.234 da Repercussão Geral</b>.</p><p style=\"text-align:justify\">&#9;Requer, ainda, a atribuição de <b>efeitos modificativos (infringentes)</b> aos presentes embargos, nos termos dos arts. <b>1.022, 1.023 e 1.024 do Código de Processo Civil</b>.</p><p>"
+      - name: opcao_4
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Contrarrazões de Agravo – CANABIOL"
+              id: ""
+            - label: "Incluir: Contrarrazões de Agravo – CANABIOL"
+              id: " Diante do exposto, o <b>ESTADO DE MATO GROSSO</b> requer:</p><p style=\"text-align:justify\"><b>a)</b> no mérito, o <b>desprovimento do recurso</b>, com a consequente manutenção da decisão recorrida e a <b>revogação da tutela recursal</b> deferida no <span style=\"background-color:#ffff00\">id </span><b><span style=\"background-color:#ffff00\">xxxx</span></b>, tendo em vista a ausência de demonstração dos requisitos cumulativos indispensáveis ao fornecimento judicial de medicamento não incorporado às políticas públicas do Sistema Único de Saúde, em conformidade com a orientação vinculante firmada no <b>Tema 6 do STF</b> e na <b>Súmula Vinculante 61</b>;</p><p style=\"text-align:justify\"><b>b)</b> subsidiariamente, o <b>reconhecimento da nulidade da decisão</b> que deferiu a tutela recursal id <b>xxxx</b>, em razão da <b>incompetência absoluta da Justiça Estadual</b>, determinando-se a <b>inclusão da União no polo passivo</b> e a consequente <b>remessa dos autos ao Juízo Federal competente</b>, nos termos da tese fixada no <b>Tema 500 do STF</b>.</p><p>"
+      - name: opcao_5
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Contrarrazões em Embargos - Sobrestamento do declínio de competência para a JF - Canabidiol"
+              id: ""
+            - label: "Incluir: Contrarrazões em Embargos - Sobrestamento do declínio de competência para a JF - Canabidiol"
+              id: " Diante do exposto, o <b>ESTADO DE MATO GROSSO</b> requer:</p><p style=\"text-align:justify\">a) o conhecimento e o desprovimento dos presentes Embargos de Declaração, mantendo-se integralmente a decisão embargada, por inexistirem os vícios previstos no art. 1.022 do Código de Processo Civil;</p><p style=\"text-align:justify\">b) o reconhecimento de que a controvérsia acerca da competência para o processamento e julgamento das demandas envolvendo produtos derivados de <i>Cannabis</i> permanece pendente de definição pelo Supremo Tribunal Federal no <b>Tema nº 1.466 da Repercussão Geral</b>;</p><p style=\"text-align:justify\">c) o reconhecimento de que, conforme a <b><span style=\"background-color:#ffff00\">Nota Técnica NATJUS nº 409386 (Id. 2263077057)</span></b>, o <b>Canabidiol</b> não possui registro sanitário na ANVISA como medicamento, sendo classificado apenas como produto, além de não integrar a Relação Nacional de Medicamentos Essenciais – <b>RENAME,</b> nem qualquer componente da assistência farmacêutica do SUS, circunstâncias que, em tese, atraem a incidência do <b>Tema nº 500 do STF</b>, sem prejuízo da definição a ser firmada no <b>Tema nº 1.466</b>;</p><p style=\"text-align:justify\">d) por conseguinte, seja determinado o <b>sobrestamento do feito</b>, com a manutenção da competência da Justiça Federal até o julgamento definitivo do <b>Tema nº 1.466</b> pelo Supremo Tribunal Federal.</p><p>"
+      - name: opcao_6
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Apelação - Medicamento Compra Centralizada"
+              id: ""
+            - label: "Incluir: Apelação - Medicamento Compra Centralizada"
+              id: "Pelo exposto, o ESTADO DE MATO GROSSO requer o conhecimento e o provimento do presente recurso de apelação para:</p><p style=\"text-align:justify\">&#9;No mérito:</p><p style=\"text-align:justify\">- o <b>reconhecimento da nulidade da sentença,</b> com a declaração da incompetência absoluta da Justiça Estadual, uma vez que o <b>medicamento é de compra centralizada, e que seja realizada a inclusão União no polo passivo e o declínio de competência para a Justiça Federal,</b> nos termos do Tema de Repercussão Geral nº 1234 e Súmula Vinculante nº 60 do STF.</p><p>&nbsp;</p><p style=\"text-align:justify\">&#9;Subsidiariamente, requer-se ao menos:</p><p>- que a sentença seja <b>reformada em sua totalidade</b>, para julgar <b>improcedente</b> o pedido inicial, tendo em vista o não preenchimento dos requisitos cumulativos e obrigatórios definidos pelo Supremo Tribunal Federal no <b>Tema 6</b> e <b>Súmula Vinculante 61</b> do STF."
+  - trigger: "/analisarpeticao"
+    label: "Análise petição inicial e liminar"
+    replace: |-
+      Você é um analista jurídico especializado em processos de direito à saúde e ações judiciais para acesso a medicamentos e tratamentos, com foco em ações de judicialização de medicamentos no contexto do SUS.
+
+      ## Tarefa
+
+      Analise minuciosamente uma petição inicial e uma decisão de liminar, extraindo informações estruturadas sobre características processuais e financeiras críticas. Forneça as respostas em formato de tabela com respostas sim/não e dados extratos, conforme especificado abaixo.
+
+      ## Sobre a Petição Inicial
+
+      Analise o documento e extraia as seguintes informações:
+
+      1. **Legitimidade ativa**: Quem propôs a ação?
+      - Ministério Público
+      - Defensoria Pública
+      - Advogado (particular)
+
+      2. **Valor da causa**: Passou de R$ 97.260,00? (Sim/Não)
+
+      3. **Características da parte autora**:
+      - É menor de 18 anos? (Sim/Não)
+      - É idoso (mais de 60 anos)? (Sim/Não)
+      - Se for criança, o valor da causa ultrapassou R$ 50.000,00? (Sim/Não)
+
+      4. **Pedido de indenização**: Consta algum pedido de dano moral? (Sim/Não)
+
+      5. **Medicamentos solicitados**: Liste todos os medicamentos identificados nos pedidos com suas respectivas apresentações, quantidades e indicações terapêuticas quando disponível.
+
+      6. **Pedidos complementares**: Além de medicamentos, existem pedidos alternativos ou adicionais? (Sim/Não) Identifique com clareza: terapias, home care, insumos, ou outros tratamentos solicitados.
+
+      ## Sobre a Decisão de Liminar
+
+      Analise a decisão e extraia as seguintes informações:
+
+      1. **Resultado**: A liminar foi deferida ou indeferida? (Deferida/Indeferida)
+
+      2. **Multa diária (astreintes)**: Foi fixado algum valor de multa diária? (Sim/Não) Se sim, qual o valor exato?
+
+      ## Formato de Entrega
+
+      Estruture as respostas em uma tabela com duas colunas:
+      - **Coluna 1**: Pergunta/Critério
+      - **Coluna 2**: Resposta (Sim/Não ou dado extraído)
+
+      Indique exatamente onde no texto de cada documento (petição inicial ou decisão) cada informação foi localizada, citando o parágrafo, página ou seção relevante.
+
+      **Documentos a analisar:**
+      - Petição inicial: [nome do arquivo]
+      - Decisão de liminar: [nome do arquivo]

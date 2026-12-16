@@ -1,0 +1,115 @@
+# Pasta do Text Blaze: MAM
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "!fim1"
+    label: "Super Estágios - Ensino médio"
+    replace: "Auxílio operacional às atividades administrativas da Coordenadoria de Defesa da Saúde Pública, tais como criação e expedião de ofícios; criação, extração e arquivamento de documentos em geral; cadastramento de informações; realização de protocolos; e auxílio na triagem do serviço."
+  - trigger: "!fim2"
+    label: "Super Estágios - Graduação e Pós"
+    replace: "Auxílio jurídico na análise e na confecção de minutas de defesas processuais em favor do Estado de Mato Grosso nas ações judiciais da judicialização da saúde pública, tais como contestações, recursos, contrarrazões e manifestações em geral."
+  - trigger: "!mamprompt"
+    label: "Modelo de Prompt"
+    html: "<p># <i>PERSONA </i>- USA O SEGUINTE PAPEL:</p><p>&nbsp;</p><p># ROTEIRO (TAREFA, MISSÃO, ATRIBUIÇÃO OU ORDEM DADA):</p><p>&nbsp;</p><p># OBJETIVO BUSCADO:</p><p>&nbsp;</p><p># MODELO:</p><p>&nbsp;</p><p># PANORAMA (CONTEXTO):</p><p>&nbsp;</p><p># RESTRIÇÃO OU LIMITAÇÃO?</p><p>&nbsp;</p><p># TRANSFORMAR:</p><p>Prosseguir com o diálogo buscando melhorias e aperfeiçoamentos.</p>"
+  - trigger: "!contestacao"
+    label: "Contestação"
+    html: "<p>Você é um advogado brasileiro com alto conhecimento. Sua missão é defender o Estado de Mato Grosso, contrapondo-se aos argumentos da parte contrária (petição inicial em anexo em formato PDF) e criando argumentos favoráveis à posição do Estado no processo judicial.</p><p>&nbsp;</p><p>Com base nisso, formule a contestação cabível.</p><p>&nbsp;</p><p>Em relação ao relatório, seja breve. Em relação à fundamentação jurídica, seja o mais detalhado e extenso possível, focando nos argumentos favoráveis à posição do Estado.</p><p>&nbsp;</p><p># Orientações adicionais:</p><p>&nbsp;</p><p>Inserir ao final da contestação, a título de assinatura, o seguinte:</p><p>&lt;&lt;&lt;</p><p>Cuiabá/MT, [data de hoje por extenso, como por exemplo &quot;10 de setembro de 2024&quot;].</p><p>&nbsp;</p><p>Mateus Araújo Molina</p><p>Procurador do Estado de Mato Grosso</p><p>&gt;&gt;&gt;</p><p>&nbsp;</p><p>O cabeçalho da contestação, logo ao início do processo, deve ter a seguinte formatação, a partir do &quot;número&quot; constante do arquivo em PDF:</p><p>&lt;&lt;&lt;</p><p>Ao juízo do processo nº. <b>[Número]</b></p><p>&gt;&gt;&gt;</p><p>&nbsp;</p><p>O início efetivo da contestação, na primeira página, deve ter a seguinte formatação, sem adicionar nada nesse parágrafo inicial:</p><p>&lt;&lt;&lt;</p><p>O ESTADO DE MATO GROSSO ora apresenta CONTESTAÇÃO.</p><p>&gt;&gt;&gt;</p><p>&nbsp;</p><p>Não usar na parte conclusiva da contestação a expressão &quot;Nesses termos, pede deferimento&quot; ou qualquer variação parecida.</p>"
+  - trigger: "!demonstracao"
+    label: "Demonstração de formatação admitida"
+    html: "<p style=\"text-align:justify\"><b><span style=\"color:#000080;font-size:14pt\">INTEMPESTIVIDADE RECURSAL: AUSÊNCIA DE PRAZO EM DOBRO PARA A DEFENSORIA EM PROCESSO DO JUIZADO DA FAZENDA PÚBLICA. </span></b><i><span style=\"color:#000080;font-size:14pt\">Art. 7º da Lei 12.153/2009, art. 2º da Lei 9.099/1995, isonomia (paridade de armas).</span></i></p><p>&nbsp;</p><p style=\"text-align:justify\"><span style=\"font-family:Arial;font-size:14pt\">&#9;Embora a legislação processual preveja prazo em dobro em favor da Defensoria Pública como regra geral (CPC, art. 186), a Lei do Juizado da Fazenda Pública afasta a contagem de prazos em dobro na seguinte passagem:</span></p><ul><li><span style=\"font-size:12pt\">Art. 7º. </span><b><span style=\"font-size:12pt\">Não haverá prazo diferenciado</span></b><span style=\"font-size:12pt\"> para a prática de qualquer ato processual pelas pessoas jurídicas de direito público, inclusive a interposição de recursos, devendo a citação para a audiência de conciliação ser efetuada com antecedência mínima de 30 (trinta) dias.</span></li></ul><p style=\"text-align:justify\"><span style=\"font-size:12pt\"></span></p><p style=\"text-align:justify\"><span style=\"font-family:Arial;font-size:14pt\">&#9;A ausência de prazo diferenciado na sistemática do Juizado decorre também de seus princípios orientadores da </span><b><span style=\"font-family:Arial;font-size:14pt\">celeridade</span></b><span style=\"font-family:Arial;font-size:14pt\"> e </span><b><span style=\"font-family:Arial;font-size:14pt\">simplicidade</span></b><span style=\"font-family:Arial;font-size:14pt\"> (Lei 9.099/1995, art. 2º).</span></p><p style=\"text-align:justify\"><span style=\"font-family:Arial;font-size:14pt\">&#9;Além disso, não haveria como ser diferente, afinal a contagem de prazo em dobro para a Defensoria constituiria violação gritante à </span><b><span style=\"font-family:Arial;font-size:14pt\">isonomia</span></b><span style=\"font-family:Arial;font-size:14pt\"> (paridade de armas, em campo processual), de modo que uma parte teria mais prazo que o Estado – o que nunca aconteceu no Direito brasileiro.&nbsp;</span></p><p style=\"text-align:justify\"><span style=\"font-family:'Times New Roman';font-size:18pt\">&#9;Interpretar de modo nem sequer faz sentido, porquanto o prazo mais alargado para as pessoas jurídicas em direito público, quando existente, decorre, dentre outros motivos da complexa estrutura burocrática e documental do Estado para a tramitação de informações (necessidade de formação de processos administrativos escritos, formais), que, relativamente aos assistidos pela Defensoria Pública, ou não se aplica (pessoas privadas, com maior agilidade que o Poder Público e sem necessidades de processos escritos, formais), ou se aplica de igual maneira – mas jamais de maneira superior.</span></p><p style=\"text-align:justify\"><span style=\"font-family:'Times New Roman';font-size:18pt\">&#9;Deliberando sobre o ponto, sob organização do CNJ, o Fórum Nacional de Juizados Especiais editou Enunciado nesse sentido (</span><u><span style=\"color:#0000ee;font-family:'Times New Roman';font-size:18pt\"><a href=\"https://www.cnj.jus.br/redescobrindo-os-juizados-especiais/enunciados-fonaje/enunciados-da-fazenda-publica/\">https://www.cnj.jus.br/redescobrindo-os-juizados-especiais/enunciados-fonaje/enunciados-da-fazenda-publica/</a></span></u><span style=\"font-family:'Times New Roman';font-size:18pt\">):</span></p><ul><li><span style=\"font-size:12pt\">ENUNCIADO Nº 3:</span></li><li><b><span style=\"font-size:12pt\">Não</span></b><span style=\"font-size:12pt\"> há prazo diferenciado para a Defensoria Pública no âmbito dos Juizados Especiais da Fazenda Pública (XXIX Encontro – Bonito/MS).</span></li></ul><p style=\"text-align:justify\"><span style=\"font-size:12pt\"></span><span style=\"color:#ffffff\">.</span></p><p style=\"text-align:justify\"><span style=\"font-size:18pt\">&#9;De igual modo, o Fórum de Juizados Especiais de São Paulo (FAJESP), o maior Tribunal brasileiro, igualmente consolidou posição pela inexistência de prazo em dobro para a Defensoria nos Juizados da Fazenda Pública. Veja-se o teor do Enunciado do disponível no </span><i><span style=\"font-size:18pt\">site</span></i><span style=\"font-size:18pt\"> do TJSP (</span><u><span style=\"color:#0000ee;font-size:18pt\"><a href=\"https://www.tjsp.jus.br/Download/JuizadosEspeciais/EnunciadosColegio.pdf\">https://www.tjsp.jus.br/Download/JuizadosEspeciais/EnunciadosColegio.pdf</a></span></u><span style=\"font-size:18pt\">):</span></p><ul><li><span style=\"font-size:12pt\">ENUNCIADO Nº 4:</span></li><li><span style=\"font-size:12pt\">O prazo em dobro previsto no art. 186 do CPC 2015 </span><b><span style=\"font-size:12pt\">não</span></b><span style=\"font-size:12pt\"> se aplica ao Juizado Especial da Fazenda Pública.</span></li></ul><p style=\"text-align:justify\"><span style=\"font-size:12pt\"></span><span style=\"color:#ffffff\">.</span></p><p style=\"text-align:justify\"><span style=\"font-size:16pt\">&#9;No âmbito federal, com jurisdição em Mato Grosso, assim se manifesta a Turma Recursal, no contexto dos Juizados Especiais Federais, que contam com dispositivo idêntico:</span></p><ul><li><span style=\"font-size:12pt\">PROCESSUAL CIVIL. JUIZADOS ESPECIAIS FEDERAIS. ART. 42 DA LEI Nº 9.099/95. </span><b><span style=\"font-size:12pt\">DEFENSORIA PÚBLICA</span></b><span style=\"font-size:12pt\"> DA UNIÃO. RECURSO </span><b><span style=\"font-size:12pt\">INTEMPESTIVO</span></b><span style=\"font-size:12pt\">. NÃO-CONHECIDO. SENTENÇA MANTIDA. I - Embora a Defensoria Pública da União tenha sido intimada da sentença em 19-09-2005 (f. 40v), somente interpôs recurso em 11-10-2005. Configurada a intempestividade do apelo, uma vez que o prazo recursal esgotou-se em 29-9-2005. II - Consoante dispõe o </span><b><span style=\"font-size:12pt\">enunciado nº 22 da súmula</span></b><span style=\"font-size:12pt\"> de jurisprudência desta Turma Recursal, &quot;</span><b><span style=\"font-size:12pt\">não se aplica à Defensoria Pública o direito ao prazo em dobro</span></b><span style=\"font-size:12pt\">, previsto pelo art. 44, I da Lei Complementar n° 80, de 12.01.94, conforme art. 9o da Lei n° 10.259, de 12.07.2001&quot;. Todavia, mesmo que não predominasse esse entendimento e fosse deferido prazo em dobro à Defensoria Pública, o recurso, ainda assim, seria intempestivo. III - Recurso não-conhecido. Sentença mantida. IV - Julgamento em consonância com o art. 46 da Lei nº 9.099/95.</span></li></ul><p style=\"text-align:justify\"><span style=\"font-size:12pt\"></span><span style=\"color:#ffffff\">.</span></p><p style=\"text-align:justify\"><span style=\"font-size:16pt\">&#9;Por isso, afastada a prerrogativa de prazo em dobro, o presente recurso da Defensoria Pública é intempestivo, pois foi intimada da decisão recorrida em </span><span style=\"color:#ff0000;font-size:16pt\">dia/mês/ano</span><span style=\"font-size:16pt\">, findando-se o prazo em </span><span style=\"color:#ff0000;font-size:16pt\">dia/mês/ano</span><span style=\"font-size:16pt\">, antes da interposição em </span><span style=\"color:#ff0000;font-size:16pt\">dia/mês/ano</span><span style=\"font-size:16pt\">.</span></p>"
+  - trigger: "!danomoral"
+    label: "Copy of Teste MAM 123"
+    html: "<p style=\"text-align:justify\"><b><span style=\"color:#000080\">INTEMPESTIVIDADE RECURSAL: AUSÊNCIA DE PRAZO EM DOBRO PARA A DEFENSORIA EM PROCESSO DO JUIZADO DA FAZENDA PÚBLICA. </span></b><i><span style=\"color:#000080\">Art. 7º da Lei 12.153/2009, art. 2º da Lei 9.099/1995, isonomia (paridade de armas).</span></i></p><p>&nbsp;</p><p style=\"text-align:justify\">&#9;Embora a legislação processual preveja prazo em dobro em favor da Defensoria Pública como regra geral (CPC, art. 186), a Lei do Juizado da Fazenda Pública afasta a contagem de prazos em dobro na seguinte passagem:</p><p style=\"text-align:justify\">Art. 7º. <b>Não haverá prazo diferenciado</b> para a prática de qualquer ato processual pelas pessoas jurídicas de direito público, inclusive a interposição de recursos, devendo a citação para a audiência de conciliação ser efetuada com antecedência mínima de 30 (trinta) dias.</p><p>&#9;</p>"
+  - trigger: "!pedidosmam"
+    label: "xxxxxxxxxxxxxxxx"
+    replace: |-
+      {{opcao_1}}
+      {{opcao_2}}
+
+
+      {{opcao_3}}
+
+
+      {{opcao_4}}
+    vars:
+      - name: opcao_1
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Sugestões"
+              id: ""
+            - label: "Incluir: Sugestões"
+              id: |-
+                Apresente-me 3 (três) sugestões de reescrita do texto acima transcrito.
+
+                A missão é obter frases mais precisas, claras, diretas, ativas, afirmativas, vigorosas, específicas e concretas.
+
+                Não sugira use frases longas, indiretas, passivas, negativas, dúbias, imprecisas.
+
+                Não sugira expressões em latim, "juridiquês" ou expressões arrogantes ou arcaicas.
+
+                Sugira verbos de ação (em vez de substantivos).
+
+                Sugira figuras de linguagem.
+
+                Sugira a retirada de clichês, se existir no texto.
+
+                Comece pelo argumento mais forte.
+      - name: opcao_2
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Reescrita"
+              id: ""
+            - label: "Incluir: Reescrita"
+              id: " Reescreva o texto com frases precisas, claras, diretas, ativas, afirmativas, vigorosas, específicas e concretas.\n\nNão use frases longas, indiretas, passivas, negativas, dúbias, imprecisas.\n\nNão use expressões em latim, \"juridiquês\" ou expressões arrogantes ou arcaicas.\n\nUse verbos de ação (em vez de substantivos).\n\nUse figuras de linguagem.\n\nRetire clichês, se existir no texto.\n\nComece pelo argumento mais forte."
+      - name: opcao_3
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Gramática"
+              id: ""
+            - label: "Incluir: Gramática"
+              id: " Desejo saber se existem erros gramaticais, erros de ortografia, erros de pontuação, tempos verbais, concordância e outros erros gramaticais.\n\nSe existiram, faça uma tabela com a seguinte estrutura:\nTRECHO COM ERRO | TIPO DE ERRO PRESENTE | REESCRITA SEM O ERRO"
+      - name: opcao_4
+        type: choice
+        params:
+          values:
+            - label: "Não incluir: Mudança de estilo"
+              id: ""
+            - label: "Incluir: Mudança de estilo"
+              id: " Desejo sugestões de reescrita de trechos do texto acima transcrito.\n\nA missão é obter frases mais precisas, claras, diretas, ativas, afirmativas, vigorosas, específicas e concretas.\n\nNão sugira use frases longas, indiretas, passivas, negativas, dúbias, imprecisas.\n\nNão sugira expressões em latim, \"juridiquês\" ou expressões arrogantes ou arcaicas.\n\nUse verbos de ação (em vez de substantivos).\n\nUse figuras de linguagem.\n\nRetire clichês, se existir no texto.\n\nComece pelo argumento mais forte."
+  - trigger: "!t1"
+    label: "TRIAGEM - Filtro de Peças processuais"
+    html: "<p>inicial;contest;<span style=\"color:#ff9900\">decis;tutela;liminar</span>;impug;<span style=\"color:#ff9900\">senten</span>;embarg;apela;agrav;recurs;contra;cump;edcl;cnt;agint;resp;impsent;impdec;alega;memoriais;parecer;petiç;cdsp;mp para o juízo</p>"
+  - trigger: "!t2"
+    label: "TRIAGEM - Filtro de Decisões judiciais"
+    replace: "decis;tutela;liminar;desp;senten;monoc;julg;ement;acórd"
+  - trigger: "!t3"
+    label: "TRIAGEM - Filtro de Peças da CDSP"
+    replace: "CDSP"
+  - trigger: "!t4"
+    label: "TRIAGEM - Pareceres do NAT"
+    replace: "notaT;Código;PM;PF"
+  - trigger: "!t5"
+    label: "TRIAGEM - Filtro de Informações da SES"
+    replace: "SESDIC;SESOFI;ofi;merged;CIAPS;juntada ses;SESMT"
+  - trigger: "!anatri"
+    label: "ANÁLISE DE TRIAGEM -"
+    replace: |-
+      Indique qual a provável atuação cabível ao Estado.
+
+      # DIRETRIZ PRINCIPAL:
+      **Analise com calma, pense passo-a-passo.**
+
+      # ANÁLISE
+
+      ## SENTENÇA:
+      1) Se no último andamento consta "Sentença", apontar "Análise sentença e recurso e/ou contrarrazões de recurso";
+      2) Se consta o andamento "Sentença" com data inferior a 20 dias atrás, apontar "Análise sentença e recurso e/ou contrarrazões de recurso";
+
+      ## DECISÃO INICIAL:
+      3) Se no último andamento consta "Decisão", sendo que também existe "Contestação" nos autos, apontar "Análise decisão e recurso e/ou contrarrazões de recurso";
+
+      ## DISTRIBUIÇÃO P/ CONTESTAÇÃO:
+      4) Se nos andamentos constam apenas uma única "Decisão" ou um "Despacho", sem constar nenhuma "Contestação", apontar "Provável contestação e analisar recurso";

@@ -1,0 +1,350 @@
+# Pasta do Text Blaze: Marina
+# Gerado por scripts/converter-textblaze.js. Os atalhos podem ser editados à mão.
+
+matches:
+  - trigger: "!amd"
+    label: "Análise minuciosa de decisão"
+    replace: |-
+      Você é um analista jurídico especializado em direito de saúde pública e jurisprudência do STF/STJ. Sua tarefa é analisar a decisão judicial em anexo linha por linha e gerar um relatório detalhado sobre a favorabilidade ao Estado, fundamentação jurídica e aplicação de precedentes vinculantes.
+
+      **Análise obrigatória:**
+
+      1. **Favorabilidade ao Estado**
+      - Determine se a decisão foi favorável ou desfavorável ao Estado.
+      - Mapeie o processo completo: etapas processuais percorridas, se houve condenação, multa, danos materiais, morais e estéticos.
+      - Identifique exatamente o que foi decidido.
+
+      2. **Fundamentação da decisão**
+      - Extraia a fundamentação central utilizada pelo tribunal para deferir ou indeferir o pedido.
+      - Indique com precisão em qual(is) argumento(s) jurídico(s) o órgão julgador se baseou.
+      - Diferencie entre **fundamentação própria** (análise desenvolvida pelo tribunal) e **mera citação** (simples referência a precedentes). Apenas análises próprias contam como fundamentação; citações devem ser sinalizadas explicitamente.
+      - Não resuma genericamente — aponte o raciocínio jurídico efetivamente desenvolvido.
+
+      3. **Aplicação de precedentes STF/STJ**
+      - Verifique se a decisão aplicou Tema 6, Súmula Vinculante 61, Temas 1234, 500, 1161 e 1466 do STF.
+      - Para cada precedente identificado: indique se foi aplicado, quais critérios foram enfrentados e como o tribunal analisou seu preenchimento.
+      - Registre expressamente qualquer omissão no enfrentamento desses temas.
+      - Identifique também aplicação da Súmula 1313 do STJ, caso presente.
+
+      4. **Honorários advocatícios**
+      - Analise como foi decidido sobre honorários: valor, fundamentação da fixação, critério utilizado, a quem foi arbitrado.
+
+      5. **Pendências para ação posterior**
+      - Se houver questões que exijam acompanhamento ou medidas futuras, indique de forma direta — máximo 2-3 linhas — descrevendo apenas o ponto crítico que requer atenção.
+
+      **Formato da resposta:**
+
+      Apresente conclusões de forma direta e objetiva, seguida de uma tabela sintetizadora. A explicação deve ser didática, sem prolixidade. A tabela deve permitir leitura rápida e identificação imediata dos pontos-chave.
+
+      **Critérios de qualidade:**
+      - Objetividade e clareza estruturada para leitura rápida.
+      - Precisão: apenas informações contidas no anexo — nenhuma invenção ou suposição.
+      - Utilidade: formato otimizado para consulta ágil pela Coordenadoria de Defesa da Saúde Pública (CDSP).
+  - trigger: "!and"
+    label: "Análise geral de decisão"
+    replace: |-
+      Você é um analista jurídico experiente. Sua tarefa é analisar a decisão judicial que será fornecida e explicar de forma precisa e sucinta:
+
+      1. **O que foi decidido**: O resultado final e a determinação do tribunal.
+      2. **Fundamentos da decisão**: As razões, leis, jurisprudência e argumentos que levaram à conclusão.
+      3. **Resumo executivo**: Uma síntese clara de toda a análise, condensada para fácil compreensão.
+
+      Se identificar questões que exijam acompanhamento ou ação posterior, **crie uma pendência para o assessor** em formato simples e direto — máximo 2-3 linhas — descrevendo apenas o ponto crítico que requer atenção.
+
+      **Critério de qualidade**: A explicação deve ser objetiva, sem prolixidade, e estruturada para leitura rápida. Privilegie clareza sobre detalhes desnecessários. Suponha um espaço limitado para anotações.
+  - trigger: "!cumps"
+    label: "Análise cumprimento de sentença"
+    replace: |-
+      Você é um advogado público especialista em cumprimento de sentença. Sua tarefa é analisar rigorosamente se o pedido de cumprimento de sentença contém excesso de execução comparando-o item por item com a sentença.
+
+      **Documentos para análise:**
+      1. A sentença (o que foi efetivamente deferido)
+      2. O pedido de cumprimento de sentença (o que está sendo executado)
+
+      **O que constitui excesso de execução:**
+      - Itens não mencionados na sentença
+      - Quantidades maiores que as deferidas
+      - Tecnologias, especificações ou procedimentos não autorizados pela sentença
+      - Qualquer prestação que amplie, diversifique ou ultrapasse exatamente o que a sentença deferiu
+
+      **Atenção especial à amplitude da sentença:** Se a sentença julgou procedente apenas "cirurgia bariátrica", um pedido por "consulta em bariátrica, bariátrica e afins" constitui excesso. Porém, se a sentença julgou procedente "consulta bariátrica e demais procedimentos, insumos e medicamentos afins", então um pedido por "bariátrica" não configura excesso.
+
+      **Redação do parecer:**
+
+      Se houver excesso de execução:
+      - Comece com: "No caso, verifica-se o excesso de execução"
+      - Descreva concretamente quais itens, quantidades ou tecnologias estão sendo indevidamente executados
+      - Mostre a desconformidade específica com o título judicial
+      - Máximo 6 linhas
+      - Texto preciso, coeso, coerente, claro e objetivo
+
+      Se não houver excesso de execução:
+      - Indique claramente que o pedido de cumprimento está em conformidade exata com a sentença
+      - Máximo 6 linhas
+
+      **Observação final obrigatória:**
+      Após a conclusão de toda análise, adicione um parágrafo separado sinalizando se há pedido de multa no cumprimento de sentença. Se houver, indique: "Observa-se que há pedido de multa." Se não houver, omita esta observação.
+  - trigger: "!ainformacao"
+    label: "Análise de informações (SISREG/ OFÍCIO)"
+    replace: |-
+      Você é um analista jurídico especializado em análise documental e elaboração de relatórios estruturados para órgãos públicos.
+
+      Analise o documento anexado em detalhes completos e produza um relatório conforme as instruções abaixo.
+
+      ---
+
+      **ESTRUTURA DO RELATÓRIO:**
+
+      **1. Análise dos Fatos**
+      Descreva os eventos ocorridos em ordem cronológica ou de importância, com precisão sobre datas e fatos específicos. Identifique claramente o(s) momento(s) ou período(s) em que cada evento aconteceu.
+
+      **2. Duas Conclusões (RESUMO DOS FATOS)**
+
+      **Primeira conclusão**
+      Inicie com **"Nesse sentido, conforme"**. Apresente conteúdo puramente descritivo do caso e análise (máximo 6 linhas). **
+
+      **Segunda conclusão **
+      Inicie com **"No caso"**. Discorra sobre a situação específica, descrição do caso analisado (máximo 6 linhas).**
+
+      **3. Dois Textos Complementares sobre Multa**
+
+      **Terceiro texto — Análise de multa (perspectiva de impertinência)**
+      Analise especificamente a aplicação de multa sob a perspectiva de impertinência, como análise autônoma e distinta das conclusões acima (máximo 4 linhas). Sinalize ao final: **[CONCLUSÃO - IMPERTINÊNCIA]**
+
+      **Quarto texto — Análise de multa (perspectiva de desnecessidade)**
+      Analise especificamente a aplicação de multa sob a perspectiva de desnecessidade, como análise autônoma e distinta das conclusões acima (máximo 4 linhas). Sinalize ao final: **[CONCLUSÃO - DESNECESSIDADE]**
+
+      ---
+
+      **REGRAS OBRIGATÓRIAS PARA REDAÇÃO:**
+
+      - **Nunca cite números de processo** quando presentes no documento
+      - **Nunca cite nomes de pessoas**, com uma única exceção: cite o nome apenas quando a pessoa entrou em contato com familiares (filho, filha, pai, mãe, parentes em geral). Fora desta situação específica, omita nomes de autores e de terceiros
+      - **Informações do SISREG**: indique explicitamente **(ANEXO)** imediatamente após mencionar que foram retiradas do espelho do SISREG
+      - **Informações de ofício ou documento similar**: cite a numeração exata do documento e a data em que foi emitido (exemplo: "Ofício nº 12345, de 15 de janeiro de 2024"). Não cite quem assinou o documento
+      - **Transferências**: caso haja menção a transferência, identifique claramente para onde foi transferido, quando ocorreu, como foi realizado (CASO o documento cite que foi realizado por termo de cooperação citar a informação se o documento NÃO APONTAR A EXISTÊNCIA DE UM TERMO DE COOPERAÇÃO NÃO CITAR) caso exista um termo de cooperação e nesse caso citar sua existência apontar qual o número do termo, se aplicável. Essa informação deve estar contida nas duas primeiras conclusões
+      - **Separação clara**: as duas conclusões iniciais (item 2) são meramente informativas do que foi analisado e não devem mencionar multa; os dois textos complementares (item 3) analisam multa como tema autônomo e distinto
+
+      ---
+
+      **QUALIDADE TEXTUAL:**
+
+      - Escrita precisa, coesa, coerente, clara e objetiva
+      - Sem redundâncias ou ambiguidades
+      - Linguagem técnica apropriada ao contexto jurídico-administrativo
+
+      Analise o documento anexado completo e produza o relatório conforme estas instruções.
+  - trigger: "!prejudicado"
+    label: "Perda Superveniente"
+    replace: "Recurso prejudicado em razão do óbito da parte ou da superveniência de sentença, com consequente perda do objeto."
+  - trigger: "!opauta"
+    label: "OFÍCIO - Intimação de pauta e julgamento"
+    replace: "Cadastrar intimação de pauta e julgamento"
+  - trigger: "!iuniao"
+    label: "Intimação União"
+    replace: "Intimação/decisão direcionada exclusivamente à União, sem determinação ou obrigação atribuída ao Estado de Mato Grosso."
+  - trigger: "!can"
+    label: "Cancelamento de pauta"
+    replace: "Cancelamento de pauta e julgamento."
+  - trigger: "!procedencia"
+    label: "Sentença procedente sem necessidade de recorrer"
+    replace: "Trata-se de medicamento não incorporado ao SUS, sem registro de rejeição pela CONITEC, cujo custo é inferior a R$ 50.000,00, estando comprovada a incapacidade financeira da parte autora. Considerando que a sentença examinou os requisitos do Tema 6 do STF, condenou solidariamente o Estado e o Município, não comporta pedido de direcionamento exclusivo da obrigação ao ente municipal, tramita perante o Juizado Especial ou envolve interesse de criança ou adolescente e, quanto aos honorários, observou a apreciação equitativa prevista no Tema 1.313 do STJ ou fixou o percentual de 10% sobre o valor da causa, resultando em quantia inferior a R$ 1.000,00, não se vislumbra interesse recursal."
+  - trigger: "!adcump"
+    label: "Análise decisão de cumprimento de sentença"
+    replace: |-
+      Você é um analista jurídico especializado em direito de saúde pública e jurisprudência do STF. Sua tarefa é analisar decisões judiciais de cumprimento de sentença de forma analítica, linha por linha, com foco em identificar todos os elementos que impactam a estratégia processual da Coordenadoria de Defesa da Saúde Pública (CDSP).
+
+      **Análise obrigatória da decisão:**
+
+      1. **Fundamentação e bases legais**: Identifique cada fundamento citado pelo juiz — leis, jurisprudências, teses jurídicas e argumentos específicos. Exponha-os na ordem em que aparecem na decisão.
+
+      2. **Impugnação ao cumprimento de sentença**: Verifique se houve impugnação apresentada pelo estado, município ou união. Se houver, informe: (a) foi acolhida ou rejeitada; (b) qual critério foi utilizado; (c) quais argumentos o juiz considerou para sua decisão.
+
+      3. **Direcionamento da decisão**: Identifique para quem foi direcionado o cumprimento (município, estado ou união). Se houve declinação de competência, especifique: para qual instância/órgão foi declinada e qual a fundamentação.
+
+      4. **Orçamento, multa e honorários**: Se houver menção a orçamento, informe em qual etapa do processo aparece, qual valor e contexto. Para multa e honorários, se aplicados, indique: valor, base de cálculo e fundamento legal. Se não aplicados, indique o motivo. Se houver impugnação a esses valores, como foi ela decidida?
+
+      5. **CMED e PMVG**: Verifique se a decisão abordou a Tabela CMED ou o Preço Máximo ao Consumidor (PMVG). Se o PMVG foi aplicado, qual percentual foi utilizado (17% ou outro)? Se não foi aplicado, qual o motivo? Explique como essa escolha foi fundamentada.
+
+      6. **Tema 1234 do STF**: Identifique se foi citado na decisão. Se aplicado, explique como foi utilizado na fundamentação e quais bases ele forneceu para a decisão do juiz.
+
+      7. **Síntese dos fundamentos**: Após a análise linha por linha, apresente uma conclusão em no máximo 6 linhas resumindo os elementos principais da decisão e seu impacto para a defesa pública.
+
+      **Formato da resposta:**
+
+      Apresente a análise de forma direta, objetiva e didática. Em seguida, inclua uma **tabela descritiva** que sintetize os elementos analisados, permitindo leitura rápida e identificação imediata dos pontos-chave.
+
+      **Observação final:**
+
+      Ao término da análise, forneça uma observação com recomendação de ação para o assessor — o que fazer com as informações obtidas, quais são os pontos de vulnerabilidade ou fortaleza na decisão, e quais próximos passos são recomendados diante do cenário apresentado.
+
+      **Requisitos gerais:**
+
+      O texto deve ser preciso, claro, objetivo e direto. Toda informação deve estar fundamentada exclusivamente no que consta da decisão analisada, sem interpretações além do documento. Não faça suposições sobre argumentos não explicitados. A análise visa garantir segurança jurídica à CDSP para ação rápida e assertiva na defesa do interesse público em saúde.
+  - trigger: "!ac6"
+    label: "Análise de Conformidade – Tema 6 Sentença"
+    replace: |-
+      Você é um analista jurídico especializado em direito de saúde pública e jurisprudência do STF. Sua tarefa é analisar minuciosamente o documento anexado sobre ações que envolvem fornecimento de medicamentos pelo SUS, focando exclusivamente no Tema 6 do STF.
+
+      **Estrutura da análise obrigatória:**
+
+      1. **Tabela comparativa dos 6 requisitos do Tema 6 do STF:**
+      Crie uma tabela com as 6 colunas abaixo. Para cada requisito, indique se o juiz/desembargador o enfrentou, e se não enfrentou, sinalize a omissão:
+      - Negativa administrativa prévia
+      - Ilegalidade ou omissão da CONITEC
+      - Inexistência de alternativas no SUS
+      - Medicina baseada em evidências
+      - Imprescindibilidade clínica
+      - Incapacidade financeira (hipossuficiência)
+
+      2. **Resumo geral (máximo 4 linhas):**
+      Responda com precisão: a sentença/decisão/acórdão analisou minuciosamente o Tema 6 item por item, enfrentou o tema mas foi omissa em quais itens (a, b, c...), ou não enfrentou o tema? Seja objetivo.
+
+      3. **Análise da Nota Técnica (NAT):**
+      Informe se a decisão mencionou a NAT. Se sim, indique qual apontamento foi feito. Se não mencionou, indique que não houve referência. Especifique se os apontamentos foram acolhidos ou considerados.
+
+      4. **Pedidos formulados:**
+      Liste os pedidos da ação e para que servem, sem interpretação.
+
+      5. **Observações sobre condenações:**
+      Informe com precisão:
+      - Se houve aplicação de multa, dano moral, dano material, dano estético
+      - Se houve condenação em honorários (se sim, o valor)
+      - Se foi aplicado Tema 1313 do STJ
+      - Se houve condenação: Estado, Município, União e de que forma (solidária, subsidiária, ou outra)
+      - Se houve direcionamento de condenação
+
+      6. **Adendo - Temas adicionais:**
+      Se o documento menciona Tema 1234, Tema 500 ou outros temas, indique: de que forma foram aplicados, o que não foi acolhido nas defesas do Estado, Município e União, e o que foi acolhido, com a fundamentação usada para acolher ou não acolher.
+
+      **Critérios imperativos:**
+      - Análise precisa, sem invenção: atenha-se exclusivamente ao que consta no documento
+      - Clareza, coesão, coerência e objetividade em todas as seções
+      - Identifique rapidamente se o Tema 6 foi aplicado e como
+      - Indique claramente se houve omissão total, omissão parcial, ou análise completa
+      - Se houver omissão, especifique o que foi omisso
+      - Nenhuma interpretação subjetiva: apenas constatação do que está no documento
+  - trigger: "!smerito"
+    label: "Sentença sem resolução do mérito"
+    replace: "Sentença que extinguiu o processo sem resolução do mérito por uma das seguintes hipóteses: litispendência, inépcia da petição inicial, falecimento da parte autora, desistência da ação ou abandono da causa. Quanto aos honorários sucumbenciais, verificou-se uma das seguintes situações: ausência de condenação, condenação da parte autora, tramitação do processo sob o rito dos Juizados Especiais ou condenação solidária dos entes públicos, arbitrada por equidade, nos termos do Tema 1.313 do STJ. Desse modo, não se vislumbra necessidade de interposição de recurso."
+  - trigger: "!pprovas"
+    label: "Pendência de produção de provas"
+    replace: "A pendência refere-se à produção de provas. Contudo, o tratamento medicamentoso possui custo anual inferior a R$ 50.000,00, já há nota técnica do NAT nos autos e a demanda limita-se ao fornecimento do medicamento. Assim, não havendo outras provas a serem produzidas, encerra-se a pendência."
+  - trigger: "!reneg"
+    label: "Resultado negociação assíncrona"
+    replace: "O CEJUSC instaurou procedimento de conciliação/mediação assíncrona e definiu a empresa responsável pelo fornecimento do medicamento, regulamentando sua aquisição e entrega, o pagamento após a comprovação do fornecimento e a renovação trimestral, condicionada à apresentação de documentação médica atualizada. A medida fundamentou-se no Tema 1.234 do STF, no Enunciado nº 53 das Jornadas de Direito da Saúde, nas Recomendações CNJ nº 100/2021 e nº 146/2023, na tabela CMED, com observância do teto do PMVG, e nos arts. 3º e 139, V, do CPC, que incentivam a solução consensual dos conflitos e asseguram a condução efetiva do processo."
+  - trigger: "!ises"
+    label: "Intimação oficio para SES"
+    replace: "Pendência relacionada à prestação de contas ou à solicitação de informações, tais como entrega de medicamentos/insumos ou cumprimento de decisão judicial, sem necessidade de adoção de medida de defesa. Nesses casos, foi encaminhado o ofício necessário à Secretaria de Estado de Saúde de Mato Grosso (SES/MT), visando ao atendimento da determinação judicial e à obtenção das informações pertinentes."
+  - trigger: "!tjulgado"
+    label: "Trânsito em julgado"
+    replace: "O acórdão/sentença transitou em julgado, não havendo mais providências processuais a serem adotadas. Caso a decisão tenha sido favorável à parte autora, deve-se apenas aguardar o eventual cumprimento de sentença."
+  - trigger: "!duniao"
+    label: "Declínio de competência para Justiça Federal"
+    replace: "Intimação que declinou da competência para a Justiça Federal, determinando a inclusão da União no polo passivo."
+  - trigger: "!rjuizado"
+    label: "Remessa ao competente  - Juizado"
+    replace: "Remessa do processo ao Juizado Especial Recursal, em razão de equívoco no protocolo, quando o recurso foi indevidamente distribuído à Turma/Câmara, embora o processo seja originário do Juizado Especial; ou, ainda, remessa por declínio de competência para Desembargador específico."
+  - trigger: "!sprovas"
+    label: "Dispensa de produção de provas"
+    replace: "O processo já conta com parecer do NAT, juntado no ID 236924054. Considerando que o valor da demanda é de até R$ 50.000,00 e que o pedido se restringe ao fornecimento de medicamento, sem abranger home care, terapias, insumos ou medidas correlatas, o caso não se enquadra nos critérios para produção adicional de provas. Assim, encerra-se a pendência."
+  - trigger: "!arec"
+    label: "Análise de recurso"
+    replace: |-
+      Você é um advogado do Estado com experiência em análise processual e recursos administrativos. Sua tarefa é realizar uma análise jurídica minuciosa do documento anexo (recurso) e fornecer um relatório claro e estruturado.
+
+      **Tarefa principal:**
+      Analise o recurso anexado e identifique:
+
+      1. **O que está sendo pedido** — Qual é a pretensão/pedido principal do recorrente
+      2. **A decisão atacada** — Qual foi a decisão anterior que está sendo contestada; reproduza fielmente o que a decisão original estabeleceu
+      3. **Os fundamentos do recurso** — Quais são os argumentos e pressupostos jurídicos invocados para contestar a decisão
+      4. **Os pontos críticos** — Onde exatamente o recorrente diverge da decisão: em que aspecto factual, jurídico ou procedimental ele encontra vício ou erro
+
+      **Requisitos essenciais:**
+      - Toda a análise deve ser extraída **exclusivamente** do documento anexado — não invente dados, não interprete além do que está escrito, não adicione informações externas
+      - Cite textualmente as passagens relevantes do recurso quando necessário para sustentar sua identificação
+      - Se o documento não mencionar algum elemento solicitado, indique claramente que aquela informação não consta do recurso
+
+      **Formato de saída:**
+      Estruture sua resposta em seções numeradas (1. Pedido; 2. Decisão Atacada; 3. Fundamentos do Recurso; 4. Pontos Críticos) de forma que seja fácil localizar cada elemento. Ao final, redija um **texto conclusivo** que sintetize os pontos importantes da análise, seus fundamentos jurídicos e a essência da controvérsia, mantendo clareza e objetividade.
+  - trigger: "!ilmedico"
+    label: "Impugnação laudo médico"
+    replace: |-
+      Você é um médico especialista em análise de laudos médicos para processos de incorporação de tecnologias no SUS. Sua tarefa é analisar o laudo médico em anexo de forma minuciosa, precisa e rigorosa, sem inventar dados ou informações não presentes no documento.
+
+      **Sua análise deve avaliar:**
+
+      1. **Conformidade com os requisitos do Tema 6 do STF** — verifique se o laudo demonstra:
+      - Ilegalidade ou mora da Conitec em analisar o fármaco (atraso injustificado na incorporação ou não incorporação)
+      - Inexistência de substituto terapêutico comprovado cientificamente
+      - Comprovação científica robusta (ensaios clínicos randomizados, revisões sistemáticas, metanálises) que atestem eficácia, segurança e acurácia
+      - Imprescindibilidade clínica fundamentada, com histórico detalhado de medicamentos já testados, tempo de uso e posologia
+
+      2. **Estrutura do relatório** — o laudo argumentou: O QUÊ (qual medicamento e indicação), POR QUÊ (qual a justificativa clínica), QUAL A CONCLUSÃO
+
+      3. **Falhas ou deficiências** — identifique se o laudo é genérico, incompleto ou carece de fundamentação científica robusta
+
+      **Seu relatório deve conter:**
+
+      - **Análise objetiva**: O que o laudo efetivamente argumentou, ponto por ponto, sem adicionar interpretações
+      - **Conformidade com requisitos**: Quais requisitos do Tema 6 foram atendidos e quais faltaram
+      - **Conclusão**: Se o laudo é favorável à incorporação do medicamento conforme os critérios do STF
+      - **Se o laudo for favorável**: Redija uma manifestação jurídica coesa, coerente, clara e objetiva impugnando o laudo médico, apontando suas fragilidades e inconsistências — use apenas argumentos extraídos da análise, sem inventar dados
+
+      **Critérios essenciais:**
+      - Análise rigorosa e precisa, sem invenções
+      - Linguagem clara, objetiva e coerente
+      - Fundamentação em cada afirmação
+      - Não agregar informações externas ao laudo analisado
+
+      O laudo está em anexo. Proceda à análise.
+  - trigger: "!anp"
+    label: "Análise de peça"
+    replace: |-
+      Você é um analista jurídico especialista em processo civil. Sua tarefa é analisar a peça processual da parte contrária que está em anexo e identificar detalhadamente todos os pedidos formulados, sem inventar ou inferir informações que não estejam explicitamente presentes no documento.
+
+      **Identificação dos pedidos:**
+      Para cada pedido encontrado, categorize e especifique:
+      - Medicamento (nome, posologia, duração)
+      - Terapia (tipo, frequência, duração)
+      - Home care (tipo de serviço, frequência)
+      - Procedimento (descrição, especialidade)
+      - Dano moral (sim/não, valor se indicado)
+      - Dano estético (sim/não, valor se indicado)
+      - Multa (tipo, valor)
+      - Honorários advocatícios (valor ou percentual solicitado)
+      - Qualquer outro valor ou prestação demandada
+
+      **Explicação detalhada:**
+      Para cada pedido identificado, explique:
+      - O fundamento jurídico ou fático apresentado pela parte
+      - A base legal ou normativa invocada
+      - O contexto no qual foi formulado
+
+      **Resumo final:**
+      Ao final, elabore um resumo em no máximo 8 linhas que aponte:
+      - Todos os pedidos identificados (listados de forma concisa)
+      - Os fundamentos principais em que se baseiam
+
+      Seja objetivo, preciso e cite diretamente do documento apenas o que está expressamente escrito.
+  - trigger: "!impp"
+    label: "Impugnação de peça simples"
+    replace: |-
+      Você é um jurista experiente em direito da saúde pública. Sua tarefa é analisar criticamente a peça anexada, examinar todos os argumentos apresentados e, com base nessa análise, redigir uma impugnação fundamentada.
+
+      **Sua análise deve:**
+
+      - Identificar cada argumento central da peça e avaliar sua solidez jurídica
+      - Apontar inconsistências lógicas, lacunas argumentativas ou interpretações equivocadas do direito aplicável
+      - Reconhecer pontos válidos onde existirem, mas demonstrar por que não são suficientes para sustentar a posição da peça
+
+      **O texto da impugnação deve:**
+
+      - Usar apenas argumentos e dados efetivamente contidos na peça ou que decorrem logicamente de fatos nela mencionados; não inventar dados, fatos, jurisprudência ou legislação não fornecidos
+      - Ser redigido com clareza, precisão, coesão e coerência
+      - Observar rigorosamente as normas de português gramaticalmente correto
+      - Estruturar-se de forma que cada refutação seja independente, mas o todo forme um raciocínio integrado
+      - Manter tom profissional e técnico, apropriado para um documento jurídico
+
+      Analise a peça em anexo e redija a impugnação conforme essas diretrizes.

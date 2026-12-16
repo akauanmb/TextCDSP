@@ -1,0 +1,24 @@
+{
+  "passou": true,
+  "verificacoes": [
+    "rapido: pasta e descendentes antes do limite, contagem e marcador",
+    "rapido: teclado do seletor e ação no resultado filtrado",
+    "rapido: vazio, filtro sem texto, recarga, Prompts e layout",
+    "rapido: pasta removida volta a Todas as pastas",
+    "principal: pasta e descendentes antes do limite, contagem e marcador",
+    "principal: teclado do seletor e ação no resultado filtrado",
+    "principal: vazio, filtro sem texto, recarga, Prompts e layout",
+    "principal: pasta removida volta a Todas as pastas"
+  ],
+  "acoes": [
+    {
+      "canal": "rapido:inserir",
+      "id": "aba"
+    },
+    {
+      "canal": "biblioteca:copiar",
+      "id": "aba",
+      "modo": "texto"
+    }
+  ]
+}
