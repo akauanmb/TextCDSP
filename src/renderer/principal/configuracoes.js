@@ -265,14 +265,16 @@
     aviso.hidden = !r.invalido;
     aviso.textContent = r.invalido ? `${r.mensagem} O arquivo não foi apagado, e nenhuma edição nova é guardada enquanto ele estiver assim. Avise o responsável pelo TextCDSP.` : '';
     $('ajustes-lista').replaceChildren(...lista.map(itemDeAjuste));
-    const pastas = await carregarPastasRemovidas();
-    $('restaurar-todos').hidden = lista.length === 0 && !pastas;
-    if (lista.length === 0 && !pastas) $('ajustes-confirmar').hidden = true;
+    await carregarPastasRemovidas();
+    $('restaurar-todos').hidden = lista.length === 0;
+    if (lista.length === 0) $('ajustes-confirmar').hidden = true;
   }
 
   async function carregarPastasRemovidas() {
     try {
       const r = await api.listarPastasRemovidas(), lista = r.pastas || [];
+      $('restaurar-todas-pastas').hidden = lista.length === 0 || r.invalido;
+      if (lista.length === 0 || r.invalido) $('pastas-confirmar').hidden = true;
       $('pastas-removidas-resumo').textContent = r.invalido ? r.mensagem : lista.length ? `${lista.length} ${lista.length === 1 ? 'pasta removida' : 'pastas removidas'} por você.` : 'Nenhuma pasta removida.';
       $('pastas-removidas-lista').replaceChildren(...lista.map(p => {
         const li = document.createElement('li');
@@ -308,7 +310,24 @@
     comOcupado($('restaurar-todos-confirmar'), 'Restaurando...', async () => {
       const r = await api.restaurarOficial({ todos: true });
       $('ajustes-confirmar').hidden = true;
-      mensagemDeAjustes(r.ok ? 'Pastas removidas e ajustes restaurados.' : [r.mensagem || 'Não foi possível restaurar.', ...(r.conflitos || [])].join(' '), r.ok ? '' : 'erro');
+      mensagemDeAjustes(r.ok ? 'Todos os snippets oficiais voltaram ao original.' : [r.mensagem || 'Não foi possível restaurar.', ...(r.conflitos || [])].join(' '), r.ok ? '' : 'erro');
+      await carregarAjustes();
+    }),
+  );
+
+  $('restaurar-todas-pastas').addEventListener('click', () => {
+    $('pastas-confirmar').hidden = false;
+    $('pastas-cancelar-restauracao').focus();
+  });
+  $('pastas-cancelar-restauracao').addEventListener('click', () => {
+    $('pastas-confirmar').hidden = true;
+    $('restaurar-todas-pastas').focus();
+  });
+  $('pastas-confirmar-restauracao').addEventListener('click', () =>
+    comOcupado($('pastas-confirmar-restauracao'), 'Restaurando...', async () => {
+      const r = await api.restaurarTodasPastas();
+      $('pastas-confirmar').hidden = true;
+      $('pastas-removidas-mensagem').textContent = r.ok ? 'Todas as pastas foram restauradas.' : [r.mensagem || 'Não foi possível restaurar as pastas.', ...(r.conflitos || [])].join(' ');
       await carregarAjustes();
     }),
   );

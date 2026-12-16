@@ -114,7 +114,7 @@ test('janelaPrincipal.js: só os canais da Biblioteca, das Configurações e da 
     'atualizacao:analisar', 'atualizacao:instalar',
     'biblioteca:campos', 'biblioteca:copiar', 'biblioteca:corrigir-simbolos', 'biblioteca:inserir', 'biblioteca:listar', 'config:ler', 'config:salvar', 'favoritos:alternar', 'favoritos:limpar', 'fonte:escolher', 'fonte:testar',
     'janela:minimizar-para-icone', 'janela:minimizar-para-painel', 'oficial:ajustes', 'oficial:ler', 'oficial:remover', 'oficial:restaurar', 'oficial:salvar', 'ordem:mover', 'ordem:restaurar',
-    'pastas:listar-removidas', 'pastas:preparar-remocao', 'pastas:remover', 'pastas:restaurar',
+    'pastas:listar-removidas', 'pastas:preparar-remocao', 'pastas:remover', 'pastas:restaurar', 'pastas:restaurar-todas',
     'pessoal:abrir-arquivo', 'pessoal:excluir', 'pessoal:salvar',
   ]);
   assert.equal(canaisDe(codigo, /ipcMain\.on\('([^']+)'/g).length, 0);

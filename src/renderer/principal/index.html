@@ -90,7 +90,7 @@
             <button id="restaurar-todos" type="button" class="perigo" hidden>Restaurar todos ao original</button>
           </div>
           <div id="ajustes-confirmar" class="confirmacao" role="alertdialog" aria-label="Confirmar a restauração" hidden>
-            <p>Restaurar todos os snippets oficiais ao original e recuperar as pastas removidas, inclusive as cópias pessoais? As edições e remoções locais dos oficiais serão desfeitas. Conflitos com atalhos pessoais serão apresentados antes de gravar.</p>
+            <p>Restaurar todos os snippets oficiais ao original? As edições e remoções individuais dos oficiais serão desfeitas.</p>
             <div class="acoes">
               <button id="restaurar-todos-confirmar" type="button" class="perigo-forte">Restaurar todos</button>
               <button id="restaurar-todos-cancelar" type="button">Cancelar</button>
@@ -104,6 +104,16 @@
           <p class="ajuda">Recupere pastas e subpastas removidas deste computador.</p>
           <p id="pastas-removidas-resumo" class="status" role="status"></p>
           <ul id="pastas-removidas-lista" class="ajustes" aria-label="Pastas removidas"></ul>
+          <div class="linha">
+            <button id="restaurar-todas-pastas" type="button" class="perigo" hidden>Restaurar todas as pastas</button>
+          </div>
+          <div id="pastas-confirmar" class="confirmacao" role="alertdialog" aria-label="Confirmar restauração de todas as pastas" hidden>
+            <p>Recuperar todas as pastas e subpastas removidas deste computador, inclusive as cópias pessoais?</p>
+            <div class="acoes">
+              <button id="pastas-confirmar-restauracao" type="button" class="perigo-forte">Restaurar todas as pastas</button>
+              <button id="pastas-cancelar-restauracao" type="button">Cancelar</button>
+            </div>
+          </div>
           <p id="pastas-removidas-mensagem" class="ajuda" role="status" aria-live="polite"></p>
         </section>
 

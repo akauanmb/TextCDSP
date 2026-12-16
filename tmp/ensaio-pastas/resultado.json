@@ -4,7 +4,9 @@
     "Cancelar preserva a pasta e os snippets",
     "Confirmar remove pasta, subpastas, snippets e atalhos",
     "Configurações restaura a estrutura e seus snippets",
-    "Restaurar todos recupera a pasta Pessoal",
+    "Cancelar a recuperação em lote mantém as pastas removidas",
+    "Restaurar todas as pastas recupera Pessoal sem desfazer ajustes individuais",
+    "Restaurar snippets conserva as pastas removidas",
     "Conflito de restauração é mostrado sem sobrescrever conteúdo",
     "Limpar Favoritos desmarca referências e conserva os snippets"
   ]

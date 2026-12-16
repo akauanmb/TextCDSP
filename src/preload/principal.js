@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('textcdsp', {
   removerPasta: pedido => ipcRenderer.invoke('pastas:remover', pedido),
   listarPastasRemovidas: () => ipcRenderer.invoke('pastas:listar-removidas'),
   restaurarPasta: pedido => ipcRenderer.invoke('pastas:restaurar', pedido),
+  restaurarTodasPastas: () => ipcRenderer.invoke('pastas:restaurar-todas'),
   // A lista mudou (uma versão nova dos oficiais foi aplicada, ou um atalho foi gravado).
   aoMudar: (chamar) => {
     ipcRenderer.on('biblioteca:mudou', () => chamar());

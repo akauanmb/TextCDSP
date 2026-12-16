@@ -144,6 +144,11 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
     if (r.ok) notificarMudanca();
     return r;
   }));
+  ipcMain.handle('pastas:restaurar-todas', somenteDaJanela(async () => {
+    const r = await pastas.restaurarTodasPastas(caminhos, depsPastas);
+    if (r.ok) notificarMudanca();
+    return r;
+  }));
 
   ipcMain.handle('oficial:ler', somenteDaJanela((pedido) => lerOficial(caminhos, pedido)));
 

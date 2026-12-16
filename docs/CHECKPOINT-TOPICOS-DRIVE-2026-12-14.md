@@ -2,6 +2,14 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Restauração em lote independente — 0.9.16 candidata, 16/12/2026
+
+Adicionado Restaurar todas as pastas na seção Pastas removidas, com confirmação e canal próprios (`pastas:restaurar-todas`). O botão restaura pastas, subpastas e cópias pessoais em uma transação, conservando edições e remoções individuais dos snippets. Conflito pessoal ou pasta indisponível na fonte atual impede o lote completo, preservando os registros e arquivos atuais. O botão fica oculto quando não há pastas removidas.
+
+Restaurar todos ao original, na seção de snippets, passa a remover somente os ajustes individuais dos snippets e mantém todas as regras de pastas removidas. Sua confirmação e visibilidade também ficam restritas aos snippets. Esse comportamento substitui a restauração conjunta das versões 0.9.14/0.9.15 descrita abaixo. Ensaio atualizado em `scripts/testes-pastas/ensaio.js` cobre as duas direções, cancelamento e recuperação pessoal; resultado e captura em `tmp/ensaio-pastas/`. Instalador candidato: `dist/TextCDSP-Setup-0.9.16.exe`. Sem alteração da biblioteca embutida, sem instalar automaticamente e sem publicar Release.
+
+Validação da 0.9.16: **1.055 testes Node e oito cenários de interface aprovados**, com dados fictícios e sem alterar o perfil instalado.
+
 ## Ajuste visual — 0.9.15 candidata, 16/12/2026
 
 Pastas removidas usa os mesmos estilos de cartões e resumo de Ajustes nos snippets oficiais, com o caminho em destaque e Restaurar à direita. Remove os marcadores de lista, a contagem de snippets e a referência a snippets no aviso; o texto é “Recupere pastas e subpastas removidas deste computador.” Conserva estados especiais e toda a lógica de recuperação. Ensaio visual e seis cenários de restauração aprovados; captura atualizada em `tmp/ensaio-pastas/configuracoes.png`. Instalador: `dist/TextCDSP-Setup-0.9.15.exe`. Nenhum Release publicado.

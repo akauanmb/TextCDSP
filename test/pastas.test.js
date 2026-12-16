@@ -57,7 +57,7 @@ test('todas as pastas oficiais podem ficar removidas e continuam assim após rea
  const a=await ambiente(t);await a.remover('pasta:Tópicos');await a.remover('arquivo:Equipe');
  assert.deepEqual(await triggers(a.c.oficial),[]);assert.equal((await a.aplicador.aplicar()).status,'atualizado');
  assert.deepEqual(await triggers(a.c.oficial),[]);assert.deepEqual((await a.lista()).pastasOficiais,undefined);
- assert((await P.restaurarTudo(a.c,a.deps)).ok);assert.equal((await triggers(a.c.oficial)).length,4);
+ assert((await P.restaurarTodasPastas(a.c,a.deps)).ok);assert.equal((await triggers(a.c.oficial)).length,4);
 });
 
 test('subpasta removida separadamente continua removida após restaurar o pai',async t=>{
@@ -103,11 +103,14 @@ test('restaurar Pessoal mescla novos atalhos e recusa duplicações sem perder a
  assert.equal(r.ok,false);assert(r.conflitos.length);assert.equal(await fs.readFile(a.c.pessoalYml,'utf8'),antes);assert.equal((await P.listarPastasRemovidas(a.c)).pastas.length,1);
 });
 
-test('Restaurar todos recupera pastas, pessoais e ajustes individuais',async t=>{
+test('Restaurar todas as pastas recupera pessoais e conserva os ajustes individuais',async t=>{
  const a=await ambiente(t),aba=(await a.lista()).snippets.find(s=>s.trigger===';aba');await O.removerOficial(a.c,{id:aba.id},a.deps);
+ const geral=(await a.lista()).snippets.find(s=>s.trigger===';geral');assert((await O.salvarOficial(a.c,{id:geral.id,trigger:';geral',label:'Editado',texto:'Texto editado'},a.deps)).ok);
  await a.remover('pasta:Tópicos/Terapias');await a.remover('pasta::pessoal');
- const r=await O.restaurarOficial(a.c,{todos:true},a.deps);assert(r.ok,r.mensagem);
- assert.equal((await P.listarPastasRemovidas(a.c)).pastas.length,0);assert((await a.lista()).snippets.some(s=>s.trigger===';aba'));assert((await a.lista()).snippets.some(s=>s.trigger===';meu'));
+ const ajustes=await fs.readFile(a.c.ajustesOficiais,'utf8');
+ const r=await P.restaurarTodasPastas(a.c,a.deps);assert(r.ok,r.mensagem);
+ assert.equal((await P.listarPastasRemovidas(a.c)).pastas.length,0);assert(!(await a.lista()).snippets.some(s=>s.trigger===';aba'));assert((await a.lista()).snippets.some(s=>s.trigger===';meu'));
+ assert.equal((await a.lista()).snippets.find(s=>s.trigger===';geral').previewCompleto,'Texto editado');assert.equal(await fs.readFile(a.c.ajustesOficiais,'utf8'),ajustes);
 });
 
 test('falha após aplicar ao motor recupera estado, arquivos e pessoal anteriores',async t=>{
@@ -152,6 +155,7 @@ test('reinicializar mantém a remoção; fonte sem a pasta não permite restaura
  await fs.unlink(path.join(a.c.snippetsEmbutidos,'Equipe.yml'));assert.equal((await novo.aplicar()).status,'atualizado');
  assert.equal((await P.listarPastasRemovidas(a.c)).pastas[0].disponivel,false);
  assert.equal((await P.restaurarPasta(a.c,{id:p.id},{reaplicar:()=>novo.reaplicarAjustes()})).ok,false);assert.equal(E.lerRemocoes(a.c).regras.length,1);
+ assert.equal((await P.restaurarTodasPastas(a.c,{reaplicar:()=>novo.reaplicarAjustes()})).ok,false);assert.equal(E.lerRemocoes(a.c).regras.length,1);
 });
 
 test('recuperar um motor vazio pelo cache respeita pastas removidas e ajustes individuais',async t=>{
@@ -169,10 +173,25 @@ test('diário inválido é preservado e recusado antes de gravar arquivos de rec
  await assert.rejects(()=>P.recuperarTransacao(a.c),/Cópia do motor inválida/);assert.equal(await E.lerTexto(a.c.pessoalYml),antes);assert.notEqual(await E.lerTexto(a.c.transacaoPastas),null);
 });
 
-test('Restaurar todos solicitado durante uma remoção espera a fila e inclui a pasta recém-removida',async t=>{
+test('Restaurar todas as pastas solicitado durante uma remoção espera a fila e inclui a pasta recém-removida',async t=>{
  const a=await ambiente(t),pre=await P.prepararRemocao(a.c,{chave:'pasta:Tópicos/Terapias'});
- const [remover,restaurar]=await Promise.all([P.removerPasta(a.c,pre,a.deps),O.restaurarOficial(a.c,{todos:true},a.deps)]);
+ const [remover,restaurar]=await Promise.all([P.removerPasta(a.c,pre,a.deps),P.restaurarTodasPastas(a.c,a.deps)]);
  assert(remover.ok,remover.mensagem);assert(restaurar.ok,restaurar.mensagem);assert.equal(E.lerRemocoes(a.c).regras.length,0);assert((await a.lista()).snippets.some(s=>s.trigger===';aba'));
+});
+
+test('restaurar todos os ajustes de snippets conserva as pastas removidas',async t=>{
+ const a=await ambiente(t),aba=(await a.lista()).snippets.find(s=>s.trigger===';aba');assert((await O.removerOficial(a.c,{id:aba.id},a.deps)).ok);
+ await a.remover('pasta:Tópicos/Terapias');await a.remover('pasta::pessoal');const regras=await fs.readFile(a.c.remocoesPastas,'utf8');
+ assert((await O.restaurarOficial(a.c,{todos:true},a.deps)).ok);assert.equal(O.listarAjustes(a.c).ajustes.length,0);assert.equal(await fs.readFile(a.c.remocoesPastas,'utf8'),regras);
+ assert(!(await a.lista()).snippets.some(s=>s.trigger===';aba'||s.trigger===';meu'));
+});
+
+test('conflito pessoal cancela a restauração de todas as pastas sem recuperar apenas parte delas',async t=>{
+ const a=await ambiente(t);await a.remover('pasta:Tópicos/Terapias');await a.remover('pasta::pessoal');
+ assert((await B.salvarPessoal(a.c,{operacao:'criar',trigger:';meu',label:'Novo',texto:'Novo texto'})).ok);
+ const regras=await fs.readFile(a.c.remocoesPastas,'utf8'),pessoal=await fs.readFile(a.c.pessoalYml,'utf8'),r=await P.restaurarTodasPastas(a.c,a.deps);
+ assert.equal(r.ok,false);assert(r.conflitos.length);assert.equal(await fs.readFile(a.c.remocoesPastas,'utf8'),regras);assert.equal(await fs.readFile(a.c.pessoalYml,'utf8'),pessoal);
+ assert(!(await a.lista()).snippets.some(s=>s.trigger===';aba'));
 });
 
 test('recuperação pessoal mantém também snippets com variáveis escritos manualmente',async t=>{

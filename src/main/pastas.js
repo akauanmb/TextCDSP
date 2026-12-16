@@ -94,8 +94,9 @@ function mesclarPessoais(atual,copias){
 function restaurar(c,pedido,deps,todos){return emFila(async()=>{
  try{return await comAplicador(deps,async reaplicar=>{
   const regras=E.lerOuFalhar(c),alvos=todos?regras:regras.filter(r=>r.id===pedido?.id);
-  if(!alvos.length&&!todos)return {ok:false,mensagem:'Esta remoção não existe mais.'};
+  if(!alvos.length)return {ok:false,mensagem:todos?'Não há pastas para restaurar.':'Esta remoção não existe mais.'};
   const restantes=todos?[]:regras.filter(r=>r.id!==pedido?.id);
+  if(todos&&(await listarPastasRemovidas(c)).pastas.some(p=>!p.disponivel))return {ok:false,mensagem:'Há pastas indisponíveis na biblioteca oficial atual. Nada foi restaurado. Você pode restaurar individualmente as pastas disponíveis.'};
   if(!todos&&!(await listarPastasRemovidas(c)).pastas.find(p=>p.id===pedido.id)?.disponivel)return {ok:false,mensagem:'Esta pasta não está disponível na biblioteca oficial atual. A remoção continua guardada.'};
   const bloqueio=alvos.find(r=>r.tipo!=='pessoal'&&restantes.some(p=>p.tipo==='pasta'&&R.dentro(r.caminho,p.caminho)));
   if(bloqueio)return {ok:false,mensagem:'Restaure primeiro a pasta superior que ainda contém esta pasta.'};
@@ -103,19 +104,17 @@ function restaurar(c,pedido,deps,todos){return emFila(async()=>{
   const copias=alvos.filter(r=>r.tipo==='pessoal');if(copias.length)pessoal=mesclarPessoais(await E.lerTexto(c.pessoalYml),copias);
   const {lerAjustes}=require('./ajustes'),lido=lerAjustes(c.ajustesOficiais);
   if(lido.invalido)throw Error(lido.mensagem);
-  if(todos&&!alvos.length&&!lido.ajustes.length)return {ok:false,mensagem:'Não há ajustes ou pastas para restaurar.'};
-  const ajustes=todos?JSON.stringify({versao:1,ajustes:[]},null,2)+'\n':undefined;
   const {aplicarAjustes}=require('../shared/oficiais'),puros=await fontePura(c);
-  const aplicados=aplicarAjustes(puros,todos?[]:lido.ajustes,a=>validarBiblioteca(a));
+  const aplicados=aplicarAjustes(puros,lido.ajustes,a=>validarBiblioteca(a));
   const oficiais=E.aplicarRemocoes(c,aplicados.arquivos,restantes,aplicados.situacao);
   const conteudo=pessoal??await E.lerTexto(c.pessoalYml);
   const validacao=validarBiblioteca([...oficiais,...(conteudo?[{nome:'pessoal.yml',conteudo}]:[])]);
   const problemas=[...validacao.erros,...(copias.length?validacao.avisos.filter(p=>p.regra==='conflito-pessoal'):[])];
   if(problemas.length)return {ok:false,mensagem:'Há conflitos ou erros nos atalhos. Nada foi restaurado; as cópias continuam guardadas.',conflitos:problemas.map(p=>p.mensagem)};
-  await transacionar(c,restantes,{pessoal,ajustes},reaplicar);
-  return {ok:true,restaurados:alvos.length+(todos?lido.ajustes.length:0)};
+  await transacionar(c,restantes,{pessoal},reaplicar);
+  return {ok:true,restaurados:alvos.length};
  });}catch(e){return {ok:false,mensagem:e.message};}
 });}
 const restaurarPasta=(c,pedido,deps={})=>restaurar(c,pedido,deps,false);
-const restaurarTudo=(c,deps={})=>restaurar(c,null,deps,true);
-module.exports={prepararRemocao,removerPasta,listarPastasRemovidas,restaurarPasta,restaurarTudo,recuperarTransacao};
+const restaurarTodasPastas=(c,deps={})=>restaurar(c,null,deps,true);
+module.exports={prepararRemocao,removerPasta,listarPastasRemovidas,restaurarPasta,restaurarTodasPastas,recuperarTransacao};

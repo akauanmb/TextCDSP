@@ -220,7 +220,6 @@ function removerOficial(caminhos, pedido, { reaplicar, agora = new Date() } = {}
  */
 function restaurarOficial(caminhos, pedido, deps = {}) {
   const { reaplicar } = deps;
-  if (pedido?.todos && caminhos.remocoesPastas) return require('./pastas').restaurarTudo(caminhos, deps);
   return emFila(async () => {
     const todos = Boolean(pedido && pedido.todos === true);
     if (!todos && (!pedido || typeof pedido.arquivo !== 'string' || typeof pedido.trigger !== 'string')) return { ok: false, mensagem: 'Algo deu errado. Feche e abra a janela e tente de novo.' };
