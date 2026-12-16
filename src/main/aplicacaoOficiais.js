@@ -25,6 +25,7 @@ const { aplicarAjustes } = require('../shared/oficiais');
 const { aplicarGancho, nomeDoPipe, VERSAO_GANCHO } = require('../shared/ganchoPreenchimento');
 const { lerAjustes, hashDosAjustes } = require('./ajustes');
 const docsNativos = require('./docsNativos');
+const remocoesPastas = require('./remocoesPastas');
 
 const TEMPO_MAXIMO_LEITURA_MS = 20000;
 const NIVEIS_MAXIMOS_DE_LEITURA = 10;
@@ -196,7 +197,7 @@ async function substituirPasta({ destino, staging, antigo, arquivos, renomear = 
 
 // Se match\oficial\ estiver sem arquivos e houver uma última versão válida em cache\, restaura dela.
 // Marco 26: com `emUso` e `prepararParaMotor`, o oficial vai para emUso como está e, com o gancho, para match\oficial\.
-async function restaurarDoCache({ oficial, ultimaValida, staging, antigo, emUso = null, prepararParaMotor = null }) {
+async function restaurarDoCache({ oficial, ultimaValida, staging, antigo, emUso = null, prepararParaMotor = null, prepararArquivos = null }) {
   if (await temArquivosYml(oficial)) return false;
   let arquivos;
   try {
@@ -205,6 +206,7 @@ async function restaurarDoCache({ oficial, ultimaValida, staging, antigo, emUso 
     return false;
   }
   if (arquivos.length === 0) return false;
+  if (prepararArquivos) arquivos = prepararArquivos(arquivos);
   if (emUso) await substituirPasta({ destino: emUso.destino, staging: emUso.staging, antigo: emUso.antigo, arquivos });
   await substituirPasta({ destino: oficial, staging, antigo, arquivos: prepararParaMotor ? prepararParaMotor(arquivos) : arquivos });
   return true;
@@ -365,9 +367,10 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
     const ajustes = lerAjustesDaPessoa();
     const hashAjustes = hashDosAjustes(ajustes);
     const hashNativos = docsNativos.hashIndice(caminhos);
+    const hashPastas = remocoesPastas.hashRemocoes(caminhos);
     // Igual ao que já está aplicado (o oficial e os ajustes): nada a fazer (a menos que alguém tenha esvaziado match\oficial\).
     // Marco 26: também refaz se o gancho mudou de versão ou se ainda não há a cópia sem gancho (versão anterior do app).
-    if (estado && estado.hash === hash && (estado.hashAjustes || '') === hashAjustes && (estado.hashNativos || '') === hashNativos && estado.gancho === VERSAO_GANCHO
+    if (estado && estado.hash === hash && (estado.hashAjustes || '') === hashAjustes && (estado.hashNativos || '') === hashNativos && (estado.hashPastas || '') === hashPastas && estado.gancho === VERSAO_GANCHO
       && (await temArquivosYml(caminhos.oficial)) && (await temArquivosYml(caminhos.oficialEmUso))) {
       hashComErroAvisado = null;
       return definir({ status: 'atualizado', ...aplicado, erros: [], avisos: avisosAplicados, mensagem: '' });
@@ -384,8 +387,11 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
   async function aplicarResultado(puros, hash, ajustes, { gravarCache = true } = {}) {
     const pessoais = lerPessoais();
     const validar = (lista) => validarBiblioteca(lista, { pessoais });
-    const { arquivos, situacao } = aplicarAjustes(puros, ajustes, validar);
-    const validacao = ajustes.length === 0 ? validarBiblioteca(puros, { pessoais }) : validar(arquivos);
+    const ajustados = aplicarAjustes(puros, ajustes, validar), situacao = ajustados.situacao;
+    const regras = remocoesPastas.lerOuFalhar(caminhos);
+    const arquivos = remocoesPastas.aplicarRemocoes(caminhos, ajustados.arquivos, regras, situacao);
+    const validacao = validar(arquivos);
+    if (validacao.erros.length) return erroNaFonte(validacao.erros, hash);
 
     // Marco 26: os atalhos com campos vão para o Espanso com o gancho; a Biblioteca lê a cópia sem ele.
     const paraOMotor = comGancho(arquivos, validacao.snippets);
@@ -407,7 +413,7 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
     const resumo = situacao.map(({ arquivo, trigger, acao, triggerNovo, labelNovo, estado, desatualizado, motivo }) => ({ arquivo, trigger, acao, triggerNovo, labelNovo, estado, desatualizado, motivo }));
     try {
       const hashNativos = docsNativos.hashIndice(caminhos);
-      await gravarEstado(caminhos.estado, { hash, hashAjustes: hashDosAjustes(ajustes), ...(hashNativos ? { hashNativos } : {}), gancho: VERSAO_GANCHO, aplicadoEm, totalSnippets: validacao.snippets.length, avisos: validacao.avisos, ajustes: resumo });
+      await gravarEstado(caminhos.estado, { hash, hashAjustes: hashDosAjustes(ajustes), ...(hashNativos ? { hashNativos } : {}), ...(regras.length ? { hashPastas: remocoesPastas.hashRemocoes(caminhos) } : {}), gancho: VERSAO_GANCHO, aplicadoEm, totalSnippets: validacao.snippets.length, avisos: validacao.avisos, ajustes: resumo });
     } catch (erro) {
       log.aviso('Não foi possível gravar o estado da aplicação dos oficiais', erro);
     }
@@ -465,7 +471,18 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
     return execucao;
   }
 
+  // Reserva a aplicação enquanto uma transação de pastas captura e troca seus
+  // arquivos. O callback recebe a reaplicação interna, sem enfileirar a si mesmo.
+  function alterarBiblioteca(tarefa) {
+    const anterior = emExecucao || Promise.resolve();
+    const execucao = anterior.catch(() => {}).then(() => tarefa(reaplicar));
+    const reserva = execucao.then(() => atual, () => atual).finally(() => { if (emExecucao === reserva) emExecucao = null; });
+    emExecucao = reserva;
+    return execucao;
+  }
+
   return {
+    alterarBiblioteca,
     aplicar,
     reaplicarAjustes,
     estadoAtual: () => ({ ...atual, aplicando: emExecucao !== null }),
@@ -476,6 +493,10 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
         staging: caminhos.stagingOficial,
         antigo: caminhos.antigoOficial,
         emUso,
+        prepararArquivos: arquivos => {
+          const ajustados = aplicarAjustes(arquivos, lerAjustesDaPessoa(), validarBiblioteca);
+          return remocoesPastas.aplicarRemocoes(caminhos, ajustados.arquivos, remocoesPastas.lerOuFalhar(caminhos), ajustados.situacao);
+        },
         prepararParaMotor: (arquivos) => comGancho(arquivos, validarBiblioteca(arquivos).snippets).arquivos,
       }),
     testar: (pasta) => testarFonte(pasta, lerPessoais()),

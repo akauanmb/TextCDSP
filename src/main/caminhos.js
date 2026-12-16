@@ -43,6 +43,8 @@ function criarCaminhos({ empacotado, resourcesPath, appPath, userData }) {
     // GitHub nem para a pasta compartilhada, e a aplicação dos oficiais e as atualizações nunca o apagam.
     ajustesOficiais: path.join(userData, 'ajustes-oficiais.json'),
     ajustesOficiaisBak: path.join(userData, 'ajustes-oficiais.json.bak'),
+    remocoesPastas: path.join(userData, 'pastas-removidas.json'),
+    transacaoPastas: path.join(userData, 'pastas-transacao.json'),
     // Favoritos (Marco 19): só neste computador; nunca vão para o Espanso nem para outras pessoas.
     favoritos: path.join(userData, 'favoritos.json'),
     favoritosBak: path.join(userData, 'favoritos.json.bak'),

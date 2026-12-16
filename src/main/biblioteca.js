@@ -31,6 +31,9 @@ const { montarArvore, chaveDe, chaveDeOrdem, CHAVE_RAIZ } = require('../shared/a
 const { mesmosFilhos, definirOrdemDaPasta, renomearNaOrdem } = require('../shared/ordem');
 const { lerOrdemDoArquivo, alterarOrdem } = require('./ordem');
 const docsNativos = require('./docsNativos');
+const remocoesPastas = require('./remocoesPastas');
+const { pastaVisivel } = require('../shared/remocoesPastas');
+const { emFila } = require('./filaBiblioteca');
 
 const ARQUIVO_PESSOAL = 'pessoal.yml';
 const CATEGORIA_PESSOAL = 'Pessoal';
@@ -186,7 +189,8 @@ async function carregarBiblioteca(caminhos, { aplicadoEm = null, agora = new Dat
   const { itens, pessoal, ajustes, favoritos } = await montar(caminhos, agora);
   const snippets = itens.map((i) => i.visivel);
   const lidaOrdem = lerOrdemDoArquivo(caminhos);
-  const pastasOficiais = docsNativos.pastasDaBiblioteca(caminhos);
+  const remocoes = remocoesPastas.lerRemocoes(caminhos);
+  const pastasOficiais = remocoes.invalido ? [] : docsNativos.pastasDaBiblioteca(caminhos).filter(p => pastaVisivel(p, remocoes.regras));
   return {
     snippets,
     ...(pastasOficiais.length ? { pastasOficiais } : {}),
@@ -304,12 +308,6 @@ async function gravarPessoal(caminhos, novoConteudo, conteudoAnterior) {
 }
 
 // Uma gravação por vez: duas operações seguidas não podem ler o mesmo arquivo e se sobrescrever.
-let fila = Promise.resolve();
-function emFila(tarefa) {
-  const execucao = fila.then(tarefa, tarefa);
-  fila = execucao.catch(() => {});
-  return execucao;
-}
 
 function respostaDeErro(erro) {
   if (!(erro instanceof ErroPessoal)) throw erro;
@@ -407,6 +405,10 @@ async function alternarFavorito(caminhos, pedido, agora = new Date()) {
   return { ok: true, favorito, trigger: item.visivel.trigger };
 }
 
+async function limparFavoritos(caminhos) {
+  return alterarFavoritos(caminhos, () => []);
+}
+
 // Mantém a ordem em dia depois de renomear um atalho pessoal. Um arquivo de ordem danificado não impede a gravação do
 // atalho (que já aconteceu): só a ordem fica como estava.
 async function acompanharOrdem(caminhos, alterar) {
@@ -450,7 +452,8 @@ async function moverNaOrdem(caminhos, pedido, agora = new Date()) {
   const { itens, favoritos } = await montar(caminhos, agora);
   const snippets = itens.map((i) => i.visivel);
   const lidaOrdem = lerOrdemDoArquivo(caminhos);
-  const pasta = acharPasta(montarArvore(snippets, favoritos, lidaOrdem.ordem, docsNativos.pastasDaBiblioteca(caminhos)), pedido.pai);
+  const pastas = docsNativos.pastasDaBiblioteca(caminhos).filter(p => pastaVisivel(p, remocoesPastas.lerOuFalhar(caminhos)));
+  const pasta = acharPasta(montarArvore(snippets, favoritos, lidaOrdem.ordem, pastas), pedido.pai);
   if (!pasta) return { ok: false, mensagem: MENSAGEM_ORDEM_MUDOU };
   const atuais = pasta.filhos.map(chaveDeOrdem);
   if (!mesmosFilhos(atuais, pedido.filhos)) return { ok: false, mensagem: MENSAGEM_ORDEM_MUDOU };
@@ -534,4 +537,5 @@ module.exports = {
   corrigirSimbolosPessoais,
   textoComDefeito,
   alternarFavorito,
+  limparFavoritos,
 };

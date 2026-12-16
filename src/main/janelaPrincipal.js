@@ -22,6 +22,8 @@ const { BrowserWindow, ipcMain, shell, dialog } = require('electron');
 const areaTransferencia = require('./areaTransferencia');
 const { carregarBiblioteca, prepararCopia, prepararInsercao, prepararCampos, moverNaOrdem, restaurarOrdem, salvarPessoal, excluirPessoal, corrigirSimbolosPessoais, alternarFavorito } = require('./biblioteca');
 const { lerOficial, salvarOficial, removerOficial, restaurarOficial, listarAjustes, corrigirSimbolosAjustes } = require('./oficiais');
+const pastas = require('./pastas');
+const { limparFavoritos } = require('./biblioteca');
 
 const LIMITE_PROBLEMAS = 200;
 const SECOES = Object.freeze(['biblioteca', 'configuracoes']);
@@ -129,6 +131,19 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
   // O snippet é achado pelo id, nunca por um caminho vindo da página. Depois de cada alteração, o aplicador refaz
   // match\oficial\ com os ajustes (sem consultar a fonte) e a página relê a lista.
   const reaplicar = () => aplicador.reaplicarAjustes();
+  const depsPastas = { reaplicar, executar: tarefa => aplicador.alterarBiblioteca(tarefa) };
+  ipcMain.handle('pastas:preparar-remocao', somenteDaJanela(pedido => pastas.prepararRemocao(caminhos, pedido)));
+  ipcMain.handle('pastas:listar-removidas', somenteDaJanela(() => pastas.listarPastasRemovidas(caminhos)));
+  ipcMain.handle('pastas:remover', somenteDaJanela(async pedido => {
+    const r = await pastas.removerPasta(caminhos, pedido, depsPastas);
+    if (r.ok) notificarMudanca();
+    return r;
+  }));
+  ipcMain.handle('pastas:restaurar', somenteDaJanela(async pedido => {
+    const r = await pastas.restaurarPasta(caminhos, pedido, depsPastas);
+    if (r.ok) notificarMudanca();
+    return r;
+  }));
 
   ipcMain.handle('oficial:ler', somenteDaJanela((pedido) => lerOficial(caminhos, pedido)));
 
@@ -153,7 +168,7 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
   }));
 
   ipcMain.handle('oficial:restaurar', somenteDaJanela(async (pedido) => {
-    const resposta = await restaurarOficial(caminhos, pedido, { reaplicar });
+    const resposta = await restaurarOficial(caminhos, pedido, depsPastas);
     if (resposta.ok) {
       log.info(`Ajustes locais restaurados ao oficial: ${resposta.restaurados}`);
       notificarMudanca();
@@ -171,6 +186,11 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
       notificarMudanca();
     }
     return resposta;
+  }));
+  ipcMain.handle('favoritos:limpar', somenteDaJanela(async () => {
+    const r = await limparFavoritos(caminhos);
+    if (r.ok) notificarMudanca();
+    return r;
   }));
 
   // "Corrigir" da Biblioteca: aspas e símbolos gravados como "&ldquo;" nos atalhos pessoais e nas edições dos oficiais.

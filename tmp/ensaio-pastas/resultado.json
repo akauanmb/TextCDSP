@@ -1,0 +1,11 @@
+{
+  "passou": true,
+  "verificacoes": [
+    "Cancelar preserva a pasta e os snippets",
+    "Confirmar remove pasta, subpastas, snippets e atalhos",
+    "Configurações restaura a estrutura e seus snippets",
+    "Restaurar todos recupera a pasta Pessoal",
+    "Conflito de restauração é mostrado sem sobrescrever conteúdo",
+    "Limpar Favoritos desmarca referências e conserva os snippets"
+  ]
+}

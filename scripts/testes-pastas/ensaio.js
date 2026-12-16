@@ -1,0 +1,68 @@
+'use strict';
+// Interface e backend reais, dados fictícios, sem Espanso nem clipboard.
+const {app,BrowserWindow,ipcMain}=require('electron'),fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict');
+const {criarCaminhos}=require('../../src/main/caminhos'),{criarAplicadorDeOficiais}=require('../../src/main/aplicacaoOficiais');
+const B=require('../../src/main/biblioteca'),P=require('../../src/main/pastas'),O=require('../../src/main/oficiais');
+const raiz=path.resolve(__dirname,'../..'),saida=path.join(raiz,'tmp/ensaio-pastas'),dados=path.join(saida,'dados-'+process.pid);
+app.setPath('userData',dados);app.setPath('sessionData',path.join(dados,'sessao'));app.on('window-all-closed',()=>{});
+const avaliar=(w,f,...args)=>w.webContents.executeJavaScript('('+f.toString()+')(...'+JSON.stringify(args)+')');
+async function esperar(w,f){for(let i=0;i<150;i++){if(await avaliar(w,f))return;await new Promise(r=>setTimeout(r,20));}throw Error('Estado não atingido: '+f);}
+app.whenReady().then(async()=>{
+ let codigo=0;const verificacoes=[];
+ try{
+  const c=criarCaminhos({empacotado:false,appPath:raiz,userData:dados});c.snippetsEmbutidos=path.join(dados,'fonte');c.docsNativos=path.join(dados,'nativos');
+  await fs.mkdir(path.join(c.snippetsEmbutidos,'Tópicos/Terapias'),{recursive:true});await fs.mkdir(c.docsNativos,{recursive:true});await fs.mkdir(path.dirname(c.pessoalYml),{recursive:true});
+  await fs.writeFile(path.join(c.snippetsEmbutidos,'Tópicos/Terapias/Atalhos.yml'),'matches:\n - trigger: ";aba"\n   label: Terapia ABA\n   replace: Texto ABA\n - trigger: ";geral"\n   label: Geral\n   replace: Texto geral\n');
+  await fs.writeFile(c.pessoalYml,'matches:\n - trigger: ";meu"\n   label: Meu\n   replace: Meu texto\n');
+  const itens=[';aba',';geral'].map(trigger=>({arquivo:'Tópicos/Terapias/Atalhos.yml',trigger,pastaBiblioteca:trigger===';aba'?'Tópicos/Terapias/ABA':'Tópicos/Terapias',guia:'a'.repeat(32),htmlSha256:'b'.repeat(64),inicio:0,fim:5,tituloPosicao:null}));
+  await fs.writeFile(path.join(c.docsNativos,'indice.json'),JSON.stringify({versao:1,itens,pastasBiblioteca:['Tópicos/Terapias','Tópicos/Terapias/ABA','Tópicos/Terapias/Vazia']}));
+  const aplicador=criarAplicadorDeOficiais({caminhos:c,obterConfig:()=>({}),log:{info(){},erro(){},aviso(){}}});assert.equal((await aplicador.aplicar()).status,'atualizado');
+  const deps={reaplicar:()=>aplicador.reaplicarAjustes(),executar:t=>aplicador.alterarBiblioteca(t)};
+  const w=new BrowserWindow({show:false,width:1100,height:820,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,preload:path.join(raiz,'src/preload/principal.js')}});
+  const notificar=()=>w.webContents.send('biblioteca:mudou');
+  ipcMain.handle('biblioteca:listar',()=>B.carregarBiblioteca(c));ipcMain.handle('config:ler',()=>({}));ipcMain.handle('oficial:ajustes',()=>O.listarAjustes(c));
+  ipcMain.handle('pastas:preparar-remocao',(_,p)=>P.prepararRemocao(c,p));ipcMain.handle('pastas:listar-removidas',()=>P.listarPastasRemovidas(c));
+  for(const [canal,fn] of [['pastas:remover',P.removerPasta],['pastas:restaurar',P.restaurarPasta],['oficial:restaurar',O.restaurarOficial],['favoritos:limpar',B.limparFavoritos]])ipcMain.handle(canal,async(_,p)=>{const r=await fn(c,p,deps);if(r.ok)notificar();return r;});
+  await w.loadFile(path.join(raiz,'src/renderer/principal/index.html'));
+  await esperar(w,()=>!!document.querySelector('[data-chave="pasta:Tópicos"]'));
+  await avaliar(w,()=>document.querySelector('[data-chave="pasta:Tópicos"]').click());
+  await avaliar(w,()=>document.querySelector('[data-chave="pasta:Tópicos/Terapias"]').click());
+  await avaliar(w,()=>document.querySelector('#remover-pasta').click());
+  await esperar(w,()=>!!document.querySelector('#confirmar-remocao-pasta'));
+  assert(await avaliar(w,()=>document.querySelector('[aria-label="Confirmar remoção da pasta"]').textContent.includes('2 snippet(s)')));
+  await avaliar(w,()=>[...document.querySelectorAll('[role="alertdialog"] button')].find(b=>b.textContent==='Cancelar').click());
+  assert.equal((await B.carregarBiblioteca(c)).snippets.length,3);verificacoes.push('Cancelar preserva a pasta e os snippets');
+  await avaliar(w,()=>document.querySelector('#remover-pasta').click());await esperar(w,()=>!!document.querySelector('#confirmar-remocao-pasta'));
+  await avaliar(w,()=>document.querySelector('#confirmar-remocao-pasta').click());
+  await esperar(w,()=>!document.querySelector('[data-chave="pasta:Tópicos/Terapias"]'));
+  assert.equal((await B.carregarBiblioteca(c)).snippets.length,1);verificacoes.push('Confirmar remove pasta, subpastas, snippets e atalhos');
+  await avaliar(w,()=>document.querySelector('#menu-configuracoes').click());
+  await esperar(w,()=>document.querySelectorAll('#pastas-removidas-lista li').length===1);
+  await avaliar(w,()=>document.querySelector('#titulo-pastas-removidas').scrollIntoView());
+  await avaliar(w,()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await fs.writeFile(path.join(saida,'configuracoes.png'),(await w.webContents.capturePage()).toPNG());
+  await avaliar(w,()=>document.querySelector('#pastas-removidas-lista button').click());
+  await esperar(w,()=>document.querySelectorAll('#pastas-removidas-lista li').length===0);
+  assert.equal((await B.carregarBiblioteca(c)).snippets.length,3);verificacoes.push('Configurações restaura a estrutura e seus snippets');
+  await avaliar(w,()=>document.querySelector('#menu-biblioteca').click());
+  await avaliar(w,()=>document.querySelector('[data-chave="pasta::pessoal"]').click());await avaliar(w,()=>document.querySelector('#remover-pasta').click());await esperar(w,()=>!!document.querySelector('#confirmar-remocao-pasta'));
+  await avaliar(w,()=>document.querySelector('#confirmar-remocao-pasta').click());await esperar(w,()=>!document.querySelector('[data-chave="pasta::pessoal"]'));
+  await avaliar(w,()=>document.querySelector('#menu-configuracoes').click());await esperar(w,()=>document.querySelectorAll('#pastas-removidas-lista li').length===1);
+  await avaliar(w,()=>document.querySelector('#restaurar-todos').click());await avaliar(w,()=>document.querySelector('#restaurar-todos-confirmar').click());
+  await esperar(w,()=>document.querySelectorAll('#pastas-removidas-lista li').length===0);
+  assert((await B.carregarBiblioteca(c)).snippets.some(s=>s.trigger===';meu'));verificacoes.push('Restaurar todos recupera a pasta Pessoal');
+  const pre=await P.prepararRemocao(c,{chave:'pasta::pessoal'});assert((await P.removerPasta(c,pre,deps)).ok);
+  assert((await B.salvarPessoal(c,{operacao:'criar',trigger:';meu',label:'Novo',texto:'Novo texto'})).ok);notificar();
+  await esperar(w,()=>document.querySelectorAll('#pastas-removidas-lista li').length===1);await avaliar(w,()=>document.querySelector('#pastas-removidas-lista button').click());
+  await esperar(w,()=>document.querySelector('#pastas-removidas-mensagem').textContent.includes('conflitos'));
+  assert.equal((await P.listarPastasRemovidas(c)).pastas.length,1);assert.equal((await B.carregarBiblioteca(c)).snippets.find(s=>s.trigger===';meu').previewCompleto,'Novo texto');
+  verificacoes.push('Conflito de restauração é mostrado sem sobrescrever conteúdo');
+  const quantidade=(await B.carregarBiblioteca(c)).snippets.length,um=(await B.carregarBiblioteca(c)).snippets[0];await B.alternarFavorito(c,{id:um.id});notificar();
+  await avaliar(w,()=>document.querySelector('#menu-biblioteca').click());await esperar(w,()=>!!document.querySelector('[data-chave="pasta::favoritos"]'));
+  await avaliar(w,()=>document.querySelector('[data-chave="pasta::favoritos"]').click());assert.equal(await avaliar(w,()=>!!document.querySelector('#remover-pasta')),false);
+  await avaliar(w,()=>[...document.querySelectorAll('#painel button')].find(b=>b.textContent==='Limpar favoritos').click());
+  await avaliar(w,()=>document.querySelector('[aria-label="Limpar favoritos"] button').click());await esperar(w,()=>!document.querySelector('[data-chave="pasta::favoritos"]'));
+  assert.equal((await B.carregarBiblioteca(c)).snippets.length,quantidade);verificacoes.push('Limpar Favoritos desmarca referências e conserva os snippets');
+  w.destroy();await fs.writeFile(path.join(saida,'resultado.json'),JSON.stringify({passou:true,verificacoes},null,2));console.log(verificacoes.join('\n'));
+ }catch(e){codigo=1;console.error(e.stack);await fs.mkdir(saida,{recursive:true});await fs.writeFile(path.join(saida,'resultado.json'),JSON.stringify({passou:false,erro:e.stack,verificacoes},null,2));}
+ app.exit(codigo);
+});

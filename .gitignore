@@ -16,3 +16,6 @@ snippets-oficiais-copia-*/
 # Cache gerado pelos testes e importadores Python.
 __pycache__/
 *.pyc
+
+# Perfis temporários do ensaio de remoção de pastas (capturas e resultado ficam disponíveis).
+/tmp/ensaio-pastas/dados-*/

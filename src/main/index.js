@@ -802,6 +802,12 @@ function iniciarAplicativo() {
   });
 
   app.whenReady().then(async () => {
+    try { await require('./pastas').recuperarTransacao(caminhos); }
+    catch (erro) {
+      log.erro('Falha ao recuperar uma operação de pastas interrompida', erro);
+      dialog.showErrorBox('Recuperação da Biblioteca', 'Não foi possível concluir a recuperação da Biblioteca. A cópia de recuperação continua guardada. O motor não será iniciado. Consulte os logs do TextCDSP.');
+      app.quit(); return;
+    }
     log.info(`TextCDSP ${app.getVersion()} iniciando (${app.isPackaged ? 'instalado' : 'desenvolvimento'}); dados em ${caminhos.dados}`);
     aplicarInicioComWindows();
 

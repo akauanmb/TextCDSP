@@ -98,6 +98,9 @@
   // Marco 21: o formulário de preenchimento do Inserir. valores: { chave: texto } e { chave: posição da opção }.
   let preenchendo = null; // { id, trigger, label, campos, valores }
   let confirmandoExclusao = false;
+  let remocaoPasta = null;
+  let removendoPasta = false;
+  let confirmandoLimparFavoritos = false;
   let mensagem = { texto: '', tipo: '' };
 
   // Troca o conteúdo do painel. Aceita listas e ignora vazios (replaceChildren transformaria null em "null").
@@ -288,6 +291,8 @@
 
   // Leva o cursor a uma linha visível. Snippet: mostra os detalhes. Pasta ou arquivo: mostra o resumo.
   function irParaChave(chave) {
+    remocaoPasta = null;
+    confirmandoLimparFavoritos = false;
     const linha = linhas.find((l) => l.chave === chave);
     if (!linha) return;
     if (linha.no.tipo === 'snippet') {
@@ -579,8 +584,45 @@
       el('h2', { texto: no.nome }),
       el('p', { id: 'caminho-no', classe: 'caminho', texto: `${no.tipo === 'pasta' ? 'Pasta' : 'Arquivo'}: ${onde}` }),
       no.favoritos ? el('p', { classe: 'dica', texto: 'Os seus favoritos, na ordem em que foram marcados. Cada um continua também na pasta de origem. Para tirar um, clique na estrela amarela ao lado dele (ou marque-o e aperte Ctrl+D).' }) : null,
+      no.favoritos ? confirmandoLimparFavoritos
+        ? el('div', { classe: 'confirmacao', role: 'alertdialog', 'aria-label': 'Limpar favoritos' },
+          el('p', { texto: 'Desmarcar todos os favoritos? Os snippets continuarão nas pastas de origem.' }),
+          el('button', { type: 'button', classe: 'perigo-forte', aoClicar: async () => {
+            const r = await api.limparFavoritos();
+            if (r.ok) { confirmandoLimparFavoritos = false; cursor = null; await recarregar(); }
+            else definirMensagem(r.mensagem || 'Não foi possível limpar os favoritos.', 'erro');
+          } }, 'Limpar favoritos'),
+          el('button', { type: 'button', aoClicar: () => { confirmandoLimparFavoritos = false; renderPainel(); } }, 'Cancelar'))
+        : el('button', { type: 'button', aoClicar: () => { confirmandoLimparFavoritos = true; renderPainel(); } }, 'Limpar favoritos') : null,
       el('p', { classe: 'dica', texto: `${no.total} ${no.total === 1 ? 'snippet' : 'snippets'}. Enter, ou as setas para a direita e para a esquerda, abrem e fecham.` }),
+      no.favoritos ? null : remocaoPasta?.chave === chaveDe(no)
+        ? el('div', { classe: 'confirmacao', role: 'alertdialog', 'aria-label': 'Confirmar remoção da pasta' },
+          el('p', { texto: `Remover “${remocaoPasta.caminho}”, incluindo ${remocaoPasta.subpastas} subpasta(s) e ${remocaoPasta.quantidade} snippet(s), só deste computador? Os atalhos deixarão de funcionar. Você poderá restaurar em Configurações.` }),
+          el('button', { id: 'confirmar-remocao-pasta', type: 'button', classe: 'perigo-forte', disabled: removendoPasta, aoClicar: confirmarRemocaoPasta }, removendoPasta ? 'Removendo...' : 'Remover pasta'),
+          el('button', { type: 'button', disabled: removendoPasta, aoClicar: () => { remocaoPasta = null; renderPainel(); } }, 'Cancelar'))
+        : el('button', { id: 'remover-pasta', type: 'button', classe: 'perigo', aoClicar: async () => {
+          const r = await api.prepararRemocaoPasta({ chave: chaveDe(no) });
+          if (!r.ok) { definirMensagem(r.mensagem, 'erro'); return; }
+          if (linhaDoCursor()?.chave !== r.chave) return;
+          remocaoPasta = r; renderPainel(); $('confirmar-remocao-pasta').focus();
+        } }, 'Remover pasta'),
+      el('p', { id: 'mensagem', classe: `mensagem ${mensagem.tipo}`, role: 'status', texto: mensagem.texto }),
     );
+  }
+
+  async function confirmarRemocaoPasta() {
+    if (!remocaoPasta || removendoPasta) return;
+    removendoPasta = true; const pedido = remocaoPasta; renderPainel();
+    try {
+      const r = await api.removerPasta({ chave: pedido.chave, token: pedido.token });
+      remocaoPasta = null;
+      if (r.ok) {
+        selecionadoId = null; cursor = null;
+        definirMensagem(`Pasta “${r.nome}” removida. Você pode restaurá-la em Configurações.`, 'ok');
+        await recarregar();
+      } else { definirMensagem(r.mensagem || 'Não foi possível remover a pasta.', 'erro'); renderPainel(); }
+    } catch { remocaoPasta = null; definirMensagem('Não foi possível remover a pasta. Confira a lista antes de tentar novamente.', 'erro'); renderPainel(); }
+    finally { removendoPasta = false; }
   }
 
   function renderPainel() {

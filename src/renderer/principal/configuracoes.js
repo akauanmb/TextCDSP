@@ -265,8 +265,30 @@
     aviso.hidden = !r.invalido;
     aviso.textContent = r.invalido ? `${r.mensagem} O arquivo não foi apagado, e nenhuma edição nova é guardada enquanto ele estiver assim. Avise o responsável pelo TextCDSP.` : '';
     $('ajustes-lista').replaceChildren(...lista.map(itemDeAjuste));
-    $('restaurar-todos').hidden = lista.length === 0;
-    if (lista.length === 0) $('ajustes-confirmar').hidden = true;
+    const pastas = await carregarPastasRemovidas();
+    $('restaurar-todos').hidden = lista.length === 0 && !pastas;
+    if (lista.length === 0 && !pastas) $('ajustes-confirmar').hidden = true;
+  }
+
+  async function carregarPastasRemovidas() {
+    try {
+      const r = await api.listarPastasRemovidas(), lista = r.pastas || [];
+      $('pastas-removidas-resumo').textContent = r.invalido ? r.mensagem : lista.length ? `${lista.length} pasta(s) removida(s).` : 'Nenhuma pasta removida.';
+      $('pastas-removidas-lista').replaceChildren(...lista.map(p => {
+        const li = document.createElement('li');
+        const nome = document.createElement('p'); nome.textContent = `${p.caminho.split('/').join(' › ')} — ${p.quantidade} snippet(s), ${p.subpastas} subpasta(s)`;
+        const estado = document.createElement('p'); estado.className = 'ajuda';
+        estado.textContent = p.bloqueadaPor ? `Restaure primeiro a pasta superior: ${p.bloqueadaPor}.` : !p.disponivel ? 'Esta pasta não está mais na biblioteca oficial atual. A remoção continua guardada.' : p.pessoal ? 'Cópia pessoal guardada para recuperação.' : 'A restauração usa o conteúdo oficial atual e preserva seus ajustes individuais.';
+        const botao = document.createElement('button'); botao.type = 'button'; botao.textContent = 'Restaurar pasta'; botao.disabled = !!p.bloqueadaPor || !p.disponivel;
+        botao.addEventListener('click', () => comOcupado(botao, 'Restaurando...', async () => {
+          const resultado = await api.restaurarPasta({ id: p.id });
+          $('pastas-removidas-mensagem').textContent = resultado.ok ? 'Pasta restaurada.' : [resultado.mensagem, ...(resultado.conflitos || [])].filter(Boolean).join(' ');
+          await carregarAjustes();
+        }));
+        li.append(nome, estado, botao); return li;
+      }));
+      return lista.length || r.invalido;
+    } catch { $('pastas-removidas-resumo').textContent = 'Não foi possível carregar as pastas removidas.'; return 0; }
   }
 
   $('restaurar-todos').addEventListener('click', () => {
@@ -281,7 +303,7 @@
     comOcupado($('restaurar-todos-confirmar'), 'Restaurando...', async () => {
       const r = await api.restaurarOficial({ todos: true });
       $('ajustes-confirmar').hidden = true;
-      mensagemDeAjustes(r.ok ? 'Todos os snippets oficiais voltaram ao original.' : r.mensagem || 'Não foi possível restaurar.', r.ok ? '' : 'erro');
+      mensagemDeAjustes(r.ok ? 'Pastas removidas e ajustes restaurados.' : [r.mensagem || 'Não foi possível restaurar.', ...(r.conflitos || [])].join(' '), r.ok ? '' : 'erro');
       await carregarAjustes();
     }),
   );

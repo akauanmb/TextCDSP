@@ -15,6 +15,7 @@ let favoritos=['aba','fora0','grafia'];const acoes=[],erros=[],verificacoes=[];
 const dados=()=>({snippets:snippets.map(s=>({...s,favorito:favoritos.includes(s.id)})),favoritos,prefixosTrigger:[';'],ordem:{}});
 for(const canal of ['biblioteca:listar','rapido:listar'])ipcMain.handle(canal,()=>canal==='biblioteca:listar'?dados():{...montarListaDoPainel(dados()),favoritosExpandidos:true});
 ipcMain.handle('config:ler',()=>({}));ipcMain.handle('oficial:ajustes',()=>({ajustes:[]}));
+ipcMain.handle('pastas:listar-removidas',()=>({pastas:[]}));
 for(const canal of ['rapido:copiar','rapido:inserir','biblioteca:copiar','biblioteca:inserir'])ipcMain.handle(canal,(_,pedido)=>{acoes.push({canal,...pedido});return {ok:true};});
 for(const canal of ['rapido:favoritar','favoritos:alternar'])ipcMain.handle(canal,(_,p)=>{favoritos=favoritos.includes(p.id)?favoritos.filter(id=>id!==p.id):[...favoritos,p.id];return {ok:true,favorito:favoritos.includes(p.id)};});
 ipcMain.handle('rapido:favoritos-expandido',()=>({ok:true}));

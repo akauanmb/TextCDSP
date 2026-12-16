@@ -15,18 +15,13 @@ const { lerFonte, lerEstado } = require('./aplicacaoOficiais');
 const { montarItens, textoComDefeito } = require('./biblioteca');
 const fs = require('node:fs');
 const fsp = fs.promises;
+const { emFila } = require('./filaBiblioteca');
 
 const MENSAGEM_NAO_EXISTE = 'Este snippet não existe mais. A lista foi atualizada.';
 const MENSAGEM_NAO_EDITAVEL = 'Este snippet tem campos ou escolhas e não pode ser editado aqui. Você pode removê-lo só deste computador.';
 const REGRAS_DO_ATALHO = ['trigger-formato', 'trigger-duplicado', 'trigger-prefixo', 'trigger-ausente', 'conflito-pessoal'];
 
 // Uma gravação por vez: duas operações seguidas não podem ler o mesmo arquivo de ajustes e se sobrescrever.
-let fila = Promise.resolve();
-function emFila(tarefa) {
-  const execucao = fila.then(tarefa, tarefa);
-  fila = execucao.catch(() => {});
-  return execucao;
-}
 
 // O oficial PURO, sem ajustes: o cache da última versão válida (ou, antes da primeira aplicação dos oficiais, o embutido).
 async function lerPuros(caminhos) {
@@ -223,7 +218,9 @@ function removerOficial(caminhos, pedido, { reaplicar, agora = new Date() } = {}
  * Tira um ajuste (o snippet volta a ser o oficial) ou todos.
  * @param {{arquivo: string, trigger: string} | {todos: true}} pedido  o atalho é o ORIGINAL, o do oficial
  */
-function restaurarOficial(caminhos, pedido, { reaplicar } = {}) {
+function restaurarOficial(caminhos, pedido, deps = {}) {
+  const { reaplicar } = deps;
+  if (pedido?.todos && caminhos.remocoesPastas) return require('./pastas').restaurarTudo(caminhos, deps);
   return emFila(async () => {
     const todos = Boolean(pedido && pedido.todos === true);
     if (!todos && (!pedido || typeof pedido.arquivo !== 'string' || typeof pedido.trigger !== 'string')) return { ok: false, mensagem: 'Algo deu errado. Feche e abra a janela e tente de novo.' };

@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('textcdsp', {
   abrirArquivoPessoal: () => ipcRenderer.invoke('pessoal:abrir-arquivo'),
   corrigirSimbolos: () => ipcRenderer.invoke('biblioteca:corrigir-simbolos'),
   alternarFavorito: (pedido) => ipcRenderer.invoke('favoritos:alternar', pedido),
+  limparFavoritos: () => ipcRenderer.invoke('favoritos:limpar'),
   // Ordem manual da Biblioteca (só neste computador)
   moverOrdem: (pedido) => ipcRenderer.invoke('ordem:mover', pedido),
   restaurarOrdem: () => ipcRenderer.invoke('ordem:restaurar'),
@@ -32,6 +33,10 @@ contextBridge.exposeInMainWorld('textcdsp', {
   removerOficial: (pedido) => ipcRenderer.invoke('oficial:remover', pedido),
   restaurarOficial: (pedido) => ipcRenderer.invoke('oficial:restaurar', pedido),
   listarAjustes: () => ipcRenderer.invoke('oficial:ajustes'),
+  prepararRemocaoPasta: pedido => ipcRenderer.invoke('pastas:preparar-remocao', pedido),
+  removerPasta: pedido => ipcRenderer.invoke('pastas:remover', pedido),
+  listarPastasRemovidas: () => ipcRenderer.invoke('pastas:listar-removidas'),
+  restaurarPasta: pedido => ipcRenderer.invoke('pastas:restaurar', pedido),
   // A lista mudou (uma versão nova dos oficiais foi aplicada, ou um atalho foi gravado).
   aoMudar: (chamar) => {
     ipcRenderer.on('biblioteca:mudou', () => chamar());
