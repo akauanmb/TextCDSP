@@ -360,6 +360,7 @@ dd { margin: 0; }
 .ajuste-topo { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .ajuste-atalho { font-family: var(--mono); }
 .ajuste-pasta { flex: 1; min-width: 0; color: var(--suave); font-size: 13px; overflow-wrap: anywhere; }
+.ajuste-nome-pasta { color: var(--texto); }
 .ajuste p { margin: 4px 0 0; }
 .ajuste-nome { font-weight: 600; }
 .ajuste-estado, .ajuste-motivo { color: var(--suave); font-size: 13px; overflow-wrap: anywhere; }

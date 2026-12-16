@@ -2,6 +2,10 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Ajuste visual — 0.9.15 candidata, 16/12/2026
+
+Pastas removidas usa os mesmos estilos de cartões e resumo de Ajustes nos snippets oficiais, com o caminho em destaque e Restaurar à direita. Remove os marcadores de lista, a contagem de snippets e a referência a snippets no aviso; o texto é “Recupere pastas e subpastas removidas deste computador.” Conserva estados especiais e toda a lógica de recuperação. Ensaio visual e seis cenários de restauração aprovados; captura atualizada em `tmp/ensaio-pastas/configuracoes.png`. Instalador: `dist/TextCDSP-Setup-0.9.15.exe`. Nenhum Release publicado.
+
 ## Remoção e restauração de pastas — 0.9.14 candidata, 16/12/2026
 
 Implementada a remoção local restaurável de pastas, subpastas e grupos de arquivo, incluindo todos os snippets contidos. Na Biblioteca, selecionar a pasta e clicar Remover pasta; a confirmação mostra caminho completo, número de subpastas e de snippets. A pasta sai da árvore e dos filtros, os snippets saem das buscas/painel e seus atalhos deixam de funcionar no motor. Favoritos afetados permanecem guardados e reaparecem ao recuperar a origem. A coleção virtual Favoritos tem a ação distinta Limpar favoritos, que só desmarca referências.

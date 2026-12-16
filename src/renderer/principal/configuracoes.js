@@ -273,19 +273,24 @@
   async function carregarPastasRemovidas() {
     try {
       const r = await api.listarPastasRemovidas(), lista = r.pastas || [];
-      $('pastas-removidas-resumo').textContent = r.invalido ? r.mensagem : lista.length ? `${lista.length} pasta(s) removida(s).` : 'Nenhuma pasta removida.';
+      $('pastas-removidas-resumo').textContent = r.invalido ? r.mensagem : lista.length ? `${lista.length} ${lista.length === 1 ? 'pasta removida' : 'pastas removidas'} por você.` : 'Nenhuma pasta removida.';
       $('pastas-removidas-lista').replaceChildren(...lista.map(p => {
         const li = document.createElement('li');
-        const nome = document.createElement('p'); nome.textContent = `${p.caminho.split('/').join(' › ')} — ${p.quantidade} snippet(s), ${p.subpastas} subpasta(s)`;
-        const estado = document.createElement('p'); estado.className = 'ajuda';
-        estado.textContent = p.bloqueadaPor ? `Restaure primeiro a pasta superior: ${p.bloqueadaPor}.` : !p.disponivel ? 'Esta pasta não está mais na biblioteca oficial atual. A remoção continua guardada.' : p.pessoal ? 'Cópia pessoal guardada para recuperação.' : 'A restauração usa o conteúdo oficial atual e preserva seus ajustes individuais.';
-        const botao = document.createElement('button'); botao.type = 'button'; botao.textContent = 'Restaurar pasta'; botao.disabled = !!p.bloqueadaPor || !p.disponivel;
+        li.className = 'ajuste';
+        const topo = document.createElement('div'); topo.className = 'ajuste-topo';
+        const nome = document.createElement('strong'); nome.className = 'ajuste-pasta ajuste-nome-pasta'; nome.textContent = p.caminho.split('/').join(' › ');
+        const estado = document.createElement('p'); estado.className = 'ajuste-estado';
+        estado.textContent = `Removida por você${p.subpastas ? ` · ${p.subpastas} ${p.subpastas === 1 ? 'subpasta' : 'subpastas'}` : ''}`;
+        const botao = document.createElement('button'); botao.type = 'button'; botao.textContent = 'Restaurar'; botao.disabled = !!p.bloqueadaPor || !p.disponivel;
         botao.addEventListener('click', () => comOcupado(botao, 'Restaurando...', async () => {
           const resultado = await api.restaurarPasta({ id: p.id });
           $('pastas-removidas-mensagem').textContent = resultado.ok ? 'Pasta restaurada.' : [resultado.mensagem, ...(resultado.conflitos || [])].filter(Boolean).join(' ');
           await carregarAjustes();
         }));
-        li.append(nome, estado, botao); return li;
+        topo.append(nome, botao); li.append(topo, estado);
+        const aviso = p.bloqueadaPor ? `Restaure primeiro a pasta superior: ${p.bloqueadaPor}.` : !p.disponivel ? 'Esta pasta não está mais na biblioteca oficial atual. A remoção continua guardada.' : p.pessoal ? 'Cópia pessoal guardada para recuperação.' : '';
+        if (aviso) { const detalhe = document.createElement('p'); detalhe.className = 'ajuste-motivo'; detalhe.textContent = aviso; li.append(detalhe); }
+        return li;
       }));
       return lista.length || r.invalido;
     } catch { $('pastas-removidas-resumo').textContent = 'Não foi possível carregar as pastas removidas.'; return 0; }
