@@ -21,7 +21,10 @@ function limitesDeTabelas(texto,inicio,fim){
 function recortarDados(dados,inicio,fim,tituloPosicao){
  const r=dados.resolved;
  if(typeof r?.dsl_spacers!=='string'||!Array.isArray(r.dsl_styleslices)||!Array.isArray(r.dsl_metastyleslices))throw Error('Conteúdo nativo inválido.');
- if(!Number.isSafeInteger(inicio)||!Number.isSafeInteger(fim)||inicio<0||fim<=inicio||fim>r.dsl_spacers.length||tituloPosicao<inicio||tituloPosicao>=fim)throw Error('Limites nativos inválidos.');
+ if(!Number.isSafeInteger(inicio)||!Number.isSafeInteger(fim)||inicio<0||fim<=inicio||fim>r.dsl_spacers.length||(tituloPosicao!==null&&(!Number.isSafeInteger(tituloPosicao)||tituloPosicao<inicio||tituloPosicao>=fim)))throw Error('Limites nativos inválidos.');
+ // Um arquivo separado já contém o tópico completo. Conservar também os mapas
+ // auxiliares e entidades sem referências posicionais, sem reconstruí-los.
+ if(inicio===0&&fim===r.dsl_spacers.length&&tituloPosicao===null)return structuredClone(dados);
  const novo={...dados,resolved:{...r,dsl_spacers:r.dsl_spacers.slice(inicio,fim)}};
  for(const campo of ['dsl_styleslices','dsl_metastyleslices'])novo.resolved[campo]=r[campo].map(s=>{
   const copia={...s};const origem=s.stsl_styles;if(!Array.isArray(origem))throw Error('Fatia nativa inválida.');
@@ -34,8 +37,10 @@ function recortarDados(dados,inicio,fim,tituloPosicao){
  procurar(novo.resolved.dsl_entitypositionmap);for(const id of usados)procurar(r.dsl_entitymap[id]);
  novo.resolved.dsl_entitymap=Object.fromEntries([...usados].map(id=>[id,r.dsl_entitymap[id]]));
  novo.resolved.dsl_entitytypemap=Object.fromEntries([...usados].filter(id=>Object.hasOwn(r.dsl_entitytypemap||{},id)).map(id=>[id,r.dsl_entitytypemap[id]]));
- const estilo=novo.resolved.dsl_styleslices.find(s=>s.stsl_type==='paragraph')?.stsl_styles[tituloPosicao-inicio];
- if(!estilo)throw Error('Título sem estilo nativo.');estilo.ps_hd=2;
+ if(tituloPosicao!==null){
+  const estilo=novo.resolved.dsl_styleslices.find(s=>s.stsl_type==='paragraph')?.stsl_styles[tituloPosicao-inicio];
+  if(!estilo)throw Error('Título sem estilo nativo.');estilo.ps_hd=2;
+ }
  return novo;
 }
 function envolver(dados,contexto={}){return JSON.stringify({dct:'kix',ds:false,cses:false,sm:'other',si:'',...contexto,data:JSON.stringify(dados)});}

@@ -22,6 +22,7 @@ TextCDSP (Electron, ícone na bandeja)
 
 | Marco | Entrega | Quem faz | Depende de |
 |---|---|---|---|
+| 16/12/2026 | 0.9.11 candidata (não publicada) | Hierarquia do Drive fragmentado e importação complementar | Mostra 101 pastas/subpastas reais e remove o nível artificial Atalhos de Tópicos. Mantém os 1.209 tópicos anteriores e importa 77 documentos ausentes, inteiros, com conteúdo nativo integral: 1.286 tópicos e 1.586 oficiais. Ignora Arquivados, Exclusão e arquivos soltos fora das raízes numeradas. Preserva identificadores, favoritos e os 300 oficiais externos. Inclui pastas vazias e ordenação delas. 1.016 testes JavaScript e 19 Python aprovados; build confere 55 YAML e 169 recursos nativos. Snapshot e limitações no checkpoint. A prova física de imagens continua pendente; não publicado como Release. |
 | 1 | Motor baixado e fatos do Espanso verificados | Sonnet + teste manual seu | — |
 | 2 | Validador de snippets + biblioteca de exemplo | Sonnet | 1 |
 | 3 | App na bandeja controlando o motor | Sonnet | 1, 2 |

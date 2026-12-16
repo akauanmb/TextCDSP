@@ -101,6 +101,7 @@ function ambiente(t, { oficiais = {}, pessoal = 'matches: []\n' } = {}) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'textcdsp-ordem-'));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const caminhos = criarCaminhos({ empacotado: false, appPath: raiz, userData: path.join(base, 'dados') });
+  caminhos.docsNativos = path.join(base, 'docs-nativos');
   fs.mkdirSync(caminhos.oficial, { recursive: true });
   for (const [nome, conteudo] of Object.entries(oficiais)) {
     const destino = path.join(caminhos.oficial, nome);
@@ -114,8 +115,17 @@ function ambiente(t, { oficiais = {}, pessoal = 'matches: []\n' } = {}) {
 const OFICIAIS = { 'A/x.yml': yml(bloco('/a'), bloco('/b'), bloco('/c')), 'B.yml': yml(bloco('/z')) };
 const arvoreDe = async (caminhos) => {
   const r = await carregarBiblioteca(caminhos, { agora: hoje });
-  return montarArvore(r.snippets, r.favoritos, r.ordem);
+  return montarArvore(r.snippets, r.favoritos, r.ordem, r.pastasOficiais || []);
 };
+
+test('mover considera também as pastas vazias trazidas do Drive', async (t) => {
+  const caminhos = ambiente(t);
+  fs.mkdirSync(caminhos.docsNativos);
+  fs.writeFileSync(path.join(caminhos.docsNativos, 'indice.json'), JSON.stringify({ versao: 1, itens: [], pastasBiblioteca: ['Tópicos/01. Primeira', 'Tópicos/02. Segunda'] }));
+  const pedido = { pai: 'pasta:Tópicos', filhos: ['pasta:Tópicos/02. Segunda', 'pasta:Tópicos/01. Primeira'] };
+  assert.deepEqual(await moverNaOrdem(caminhos, pedido, hoje), { ok: true });
+  assert.deepEqual(nomes((await arvoreDe(caminhos))[0].filhos), ['02. Segunda', '01. Primeira']);
+});
 
 test('mover: grava a ordem nova de um arquivo e da raiz; a Biblioteca passa a mostrar assim', async (t) => {
   const caminhos = ambiente(t, { oficiais: OFICIAIS });

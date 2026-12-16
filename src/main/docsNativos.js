@@ -4,16 +4,18 @@ const N=require('../shared/docsNativo');
 const {codigoDoAtalho}=require('../shared/ganchoPreenchimento');
 const hash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
 const indices=new Map(),guias=new Map();
+const pastaValida=p=>typeof p==='string'&&p.startsWith('Tópicos/')&&!p.split('/').some(s=>!s||s==='.'||s==='..'||s.includes('\\'));
 function lerIndice(caminhos){
  const pasta=caminhos.docsNativos;if(!pasta)return new Map();const arquivo=path.join(pasta,'indice.json');
  let stat;try{stat=fs.statSync(arquivo);}catch(e){if(e.code==='ENOENT'){indices.delete(arquivo);return new Map();}throw e;}
  const anterior=indices.get(arquivo);if(anterior?.mtime===stat.mtimeMs&&anterior.tamanho===stat.size)return anterior.itens;
  const conteudo=fs.readFileSync(arquivo,'utf8'),obj=JSON.parse(conteudo);if(obj.versao!==1||!Array.isArray(obj.itens))throw Error('Índice nativo inválido.');
  const itens=new Map();for(const i of obj.itens){
-  if(typeof i.arquivo!=='string'||typeof i.trigger!=='string'||!/^\w{32}$/.test(i.guia)||!/^[a-f0-9]{64}$/.test(i.htmlSha256)||![i.inicio,i.fim,i.tituloPosicao].every(Number.isSafeInteger))throw Error('Entrada nativa inválida.');
+  if(typeof i.arquivo!=='string'||typeof i.trigger!=='string'||!/^\w{32}$/.test(i.guia)||!/^[a-f0-9]{64}$/.test(i.htmlSha256)||![i.inicio,i.fim].every(Number.isSafeInteger)||(i.tituloPosicao!==null&&!Number.isSafeInteger(i.tituloPosicao))||(i.pastaBiblioteca!==undefined&&!pastaValida(i.pastaBiblioteca)))throw Error('Entrada nativa inválida.');
   itens.set(i.arquivo+'\n'+i.trigger,i);
  }
- indices.set(arquivo,{mtime:stat.mtimeMs,tamanho:stat.size,itens,hash:hash(conteudo)});return itens;
+ const pastas=obj.pastasBiblioteca||[];if(!Array.isArray(pastas)||pastas.some(p=>!pastaValida(p)))throw Error('Pastas da biblioteca inválidas.');
+ indices.set(arquivo,{mtime:stat.mtimeMs,tamanho:stat.size,itens,pastas,hash:hash(conteudo)});return itens;
 }
 function localizar(caminhos,snippet){
  const i=lerIndice(caminhos).get(snippet.arquivo+'\n'+snippet.trigger);
@@ -37,4 +39,6 @@ async function preparar(caminhos,snippet){
 }
 function temCodigo(caminhos,codigo){return [...lerIndice(caminhos).values()].some(i=>codigoDoAtalho(i.arquivo,i.trigger)===codigo);}
 function hashIndice(caminhos){lerIndice(caminhos);return caminhos.docsNativos?indices.get(path.join(caminhos.docsNativos,'indice.json'))?.hash||'':'';}
-module.exports={lerIndice,localizar,vincular,preparar,temCodigo,hashIndice};
+function pastaBiblioteca(caminhos,snippet){return lerIndice(caminhos).get(snippet.arquivo+'\n'+(snippet.triggerOriginal||snippet.trigger))?.pastaBiblioteca||null;}
+function pastasDaBiblioteca(caminhos){lerIndice(caminhos);return caminhos.docsNativos?[...(indices.get(path.join(caminhos.docsNativos,'indice.json'))?.pastas||[])]:[];}
+module.exports={lerIndice,localizar,vincular,preparar,temCodigo,hashIndice,pastaBiblioteca,pastasDaBiblioteca};

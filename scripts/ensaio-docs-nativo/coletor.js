@@ -5,7 +5,9 @@ const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const raiz = path.resolve(__dirname, '../../tmp/docs-nativo');
+const projeto = path.resolve(__dirname, '../..');
+const raiz = path.resolve(projeto, process.env.TEXTCDSP_COLETA_PASTA || 'tmp/docs-nativo');
+if (!path.relative(projeto, raiz) || path.relative(projeto, raiz).startsWith('..')) throw Error('Coleta fora do projeto.');
 const tipo = 'application/x-vnd.google-docs-document-slice-clip+wrapped';
 const token = crypto.randomBytes(24).toString('hex');
 const lotes=new Map();let imagensCache=null;
@@ -29,6 +31,11 @@ document.getElementById('captura').addEventListener('paste',async e=>{
 const servidor = http.createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && req.url === '/') {res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(pagina);}
+    if(req.method==='GET'&&['/inventario','/plano'].includes(req.url)){
+      let salvo=await fs.readFile(path.join(raiz,req.url==='/plano'?'plano.json':'inventario.json'),'utf8');
+      if(req.url==='/plano'){const ids=await fs.readFile(path.join(raiz,'concluidos.txt'),'utf8').catch(()=> ''),p=JSON.parse(salvo);salvo=JSON.stringify({faltantes:p.faltantes,capturados:[...new Set(ids.trim().split(/\r?\n/).filter(Boolean))]});}
+      res.setHeader('Content-Type','text/html; charset=utf-8');return res.end('<!doctype html><meta charset="utf-8"><textarea aria-label="Inventário salvo" wrap="off" style="width:600px;height:100px">'+escapar(salvo)+'</textarea>');
+    }
     if(req.method==='GET'&&req.url==='/ensaio-formato'){
       const pacote=await fs.readFile(path.resolve(__dirname,'../../tmp/amostra-formatos-nativos.json'),'utf8');
       res.setHeader('Content-Type','text/html; charset=utf-8');return res.end('<!doctype html><meta charset="utf-8"><h1>Ensaio do transporte nativo</h1><textarea aria-label="Formatos preparados" spellcheck="false" wrap="off" style="width:500px;height:100px">'+escapar(pacote)+'</textarea>');
@@ -49,6 +56,11 @@ const servidor = http.createServer(async (req, res) => {
     for await (const p of req){tamanho+=p.length;if(tamanho>30*1024*1024)throw Error('Captura acima de 30 MiB.');partes.push(p);}
     let entrada=JSON.parse(Buffer.concat(partes));
     if(entrada.parte){const p=entrada.parte;if(!/^[a-f0-9]{32}$/.test(p.id)||!Number.isInteger(p.indice)||!Number.isInteger(p.total)||p.total<1||p.total>100||p.indice<0||p.indice>=p.total||typeof p.conteudo!=='string')throw Error('Parte inválida.');if(!lotes.has(p.id))lotes.set(p.id,Array(p.total).fill(null));const lote=lotes.get(p.id);lote[p.indice]=p.conteudo;if(lote.some(x=>x===null))return res.end('Parte salva: '+(p.indice+1)+'/'+p.total);const tudo=lote.join('');lotes.delete(p.id);if(tudo.length>60*1024*1024)throw Error('Lote excessivo.');entrada=JSON.parse(tudo);}
+    if(entrada.inventario){
+      if(!Array.isArray(entrada.inventario.pastas)||!Array.isArray(entrada.inventario.fila))throw Error('Inventário inválido.');
+      await fs.mkdir(raiz,{recursive:true});await fs.writeFile(path.join(raiz,'inventario.json'),JSON.stringify(entrada.inventario,null,2));
+      return res.end('Inventário salvo: '+entrada.inventario.pastas.length+' pastas.');
+    }
     if(entrada.compacto){
       const {dados,dicionario}=entrada.compacto;
       for(const campo of ['dsl_styleslices','dsl_metastyleslices'])for(const s of dados.resolved[campo]){
@@ -70,6 +82,7 @@ const servidor = http.createServer(async (req, res) => {
       await fs.mkdir(path.join(raiz,'docx'),{recursive:true});await fs.copyFile(fonte,path.join(raiz,'docx',id+'.docx'));entrada.docxLocal='docx/'+id+'.docx';delete entrada.docxExportado;
     }
     await fs.mkdir(raiz,{recursive:true});await fs.writeFile(path.join(raiz,id+'.json'),JSON.stringify(entrada));
+    if(typeof entrada.fonteId==='string'&&/^[\w-]{20,256}$/.test(entrada.fonteId))await fs.appendFile(path.join(raiz,'concluidos.txt'),entrada.fonteId+'\n');
     res.setHeader('Content-Type','text/plain; charset=utf-8');res.end('Captura salva: '+id+'; '+dados.resolved.dsl_spacers.length+' caracteres nativos.');
   } catch(e){res.writeHead(400);res.end(e.message);}
 });

@@ -1000,7 +1000,7 @@
   async function recarregar({ selecionarTrigger, origem = 'pessoal' } = {}) {
     const anterior = selecionado();
     dados = await api.listar();
-    arvore = montarArvore(dados.snippets, dados.favoritos || [], dados.ordem || {});
+    arvore = montarArvore(dados.snippets, dados.favoritos || [], dados.ordem || {}, dados.pastasOficiais || []);
     if (selecionarTrigger) {
       const novo = dados.snippets.find((s) => s.origem === origem && s.trigger === selecionarTrigger);
       if (novo) {

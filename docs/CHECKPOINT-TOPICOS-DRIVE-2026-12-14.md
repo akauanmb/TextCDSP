@@ -2,7 +2,26 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
-## Estado mais recente — 0.9.10 candidata, 15/12/2026
+## Estado mais recente — estrutura do Drive, 0.9.11 candidata, 16/12/2026
+
+**A hierarquia foi aplicada e os documentos faltantes foram importados. A fidelidade 1:1 das imagens continua pendente.** Esta seção substitui as contagens e a organização histórica abaixo.
+
+- Fonte da estrutura: [Tópicos Fragmentados](https://drive.google.com/drive/u/1/folders/1gcfzMTMCAD6I5SYK8sXLAzG2OG9uLj1a), percorrido exclusivamente pelo navegador do ChatGPT. Inventário completo de **101 pastas** sob Tópicos (28 raízes numeradas e 73 subpastas) e **1.277 documentos**. Ignorados Arquivados, Exclusão, a pasta de excluídos de Procedimentos e arquivos soltos fora das raízes numeradas.
+- O usuário autorizou expressamente **reorganizar e também importar os tópicos faltantes**. Os 1.209 tópicos anteriores mantêm texto, nome, atalho, arquivo de armazenamento e conteúdo nativo. Foram acrescentados **77 documentos inteiros**: **1.286 tópicos e 1.586 oficiais em 55 YAML**, com os 300 externos idênticos. Os totais da árvore contam os atalhos efetivos; a contagem de documentos do Drive é uma medida diferente. Quatro SUMÁRIOS já existentes no SIGTAP foram conservados como parte da biblioteca anterior, sem criar novos sumários. Não houve remoção automática de repetições existentes.
+- A árvore mostra os atalhos diretamente nas pastas reais, inclusive subpastas e pastas vazias. O nível visual **Atalhos** foi removido de Tópicos. Os arquivos físicos `Atalhos.yml` continuam como armazenamento interno para preservar IDs, favoritos e vínculos nativos. `docs-nativos/indice.json` contém `pastaBiblioteca` por item e `pastasBiblioteca` para a árvore. Edições locais de conteúdo/atalho mantêm a pasta pela identidade original; o conteúdo alterado continua invalidando a colagem nativa.
+- Os 77 documentos separados foram capturados por inteiro, com `tituloPosicao:null`: o transporte nativo conserva todos os dados, estilos, entidades e níveis originais. Os recortes anteriores mantêm a promoção autorizada de Título 3 para Título 2. A prévia/editoração HTML do app continua com a lista de tags permitidas e não é uma prova visual 1:1.
+- Auditoria aprovada antes da aplicação: igualdade dos 1.509 snippets anteriores, dos 300 externos em bytes, dos recursos nativos anteriores e dos 77 documentos novos inteiros (comparação dos objetos nativos e do HTML original). Backup: consulte `relatorio.json`, campo `backup`. Nenhum dado pessoal do aplicativo foi alterado.
+- **73 DOCX exportados e 77 capturas nativas completas**. Quatro exportações DOCX falharam com `Unable to write exported content to disk`; os quatro conteúdos nativos foram preservados, sem alterar os nomes no Drive. IDs, nomes e falhas em `relatorio.json → auditoria.semDocx`. O snapshot não apresenta um DOCX reconstruído como se fosse original.
+- Testes: **1.016 JavaScript e 19 Python aprovados**. Incluem árvore sem Atalhos, totais/ancestrais, documentos inteiros com níveis originais, edição local sem perder a pasta e ordenação de pastas vazias. O teste de ordenação foi isolado dos dados reais da máquina.
+- Build: **`dist/TextCDSP-Setup-0.9.11.exe`**, 203.239.159 bytes, SHA-256 `066f34a510fb4670757acd065c21852cb5c5cfdf9756f5e1f193c22ae0a39066`. Gancho do build conferiu os 55 YAML e os **169 arquivos nativos (índice + 168 guias/documentos)**. Não instalado automaticamente, não publicado como Release.
+
+Dados versionados da etapa: **`dados-checkpoint/topicos-2026-12-14/estrutura-drive-2026-12-16/`**. São 379 arquivos, cerca de 143 MB, com manifesto SHA-256: inventário, plano de correspondência, relatório aplicado, 77 capturas JSON em gzip, 73 DOCX, oficiais ativos, todos os recursos nativos e logs de testes/build. Essa é a pasta específica para reconstruir a candidata atual. Para um clone novo, copiar `oficiais-ativos/` para `snippets-oficiais/` e `docs-nativos/` para a raiz do projeto; instalar dependências e compilar. O snapshot anterior continua preservado.
+
+Scripts da etapa: `planejar-estrutura-drive.js` gera correspondências por pasta e título (com aliases das extrações antigas); `preparar-estrutura-drive.js` monta a biblioteca de trabalho; `aplicar-estrutura-drive.js` audita e só aplica com `--gravar`, criando backup; `salvar-estrutura-drive.js` gera o snapshot. Plano e relatório originais ficam no snapshot: **não reexecutar o planejamento/preparo sobre a biblioteca já aplicada como se ainda fosse a versão anterior**. Para reproduzir a migração, restaurar primeiro a biblioteca nativa de 15/12 e descompactar as capturas em `tmp/topicos-fragmentados-2026-12-16/`; a aplicação atual pode ser reconstruída diretamente pelo snapshot, sem repetir a coleta.
+
+**Pendência mantida:** executar a prova física das imagens descrita no estado de 15/12 abaixo antes de afirmar fidelidade 1:1 ou publicar Release. A reorganização atual preserva o transporte existente; ela não resolve nem certifica aquela pendência. O documento vazio anteriormente sinalizado continua pendente, sem aproveitar cópia de Arquivados. A exclusão do tópico federal decidida pelo usuário foi respeitada.
+
+## Estado anterior — 0.9.10 candidata, 15/12/2026
 
 **A reorganização foi concluída e aplicada ao projeto; a fidelidade 1:1 ainda depende do ensaio manual das imagens.** Esta seção substitui os estados históricos abaixo. Não anunciar que as imagens passaram nem publicar Release antes dessa conferência.
 

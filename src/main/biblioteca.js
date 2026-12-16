@@ -110,6 +110,7 @@ async function montar(caminhos, agora) {
     const dadosDoArquivo = ehPessoal ? pessoal.matches.find((m) => m.trigger === s.trigger) : null;
     const matchOficial = ehPessoal ? null : (matchesPorArquivo.get(s.arquivo) || []).find((m) => m.trigger === s.trigger);
     const editado = ehPessoal ? null : ajusteVisivel(s.arquivo, s.trigger);
+    const pastaOrganizada = ehPessoal ? null : docsNativos.pastaBiblioteca(caminhos, { arquivo: s.arquivo, trigger: editado ? editado.ajuste.trigger : s.trigger });
     // Pessoal: o atalho foi escrito pela janela (replace ou html). Oficial: a saída é um replace ou html de texto.
     const editavel = ehPessoal ? Boolean(dadosDoArquivo && dadosDoArquivo.editavel) : Boolean(matchOficial && matchOficial.editavel);
     return {
@@ -119,8 +120,8 @@ async function montar(caminhos, agora) {
         arquivo: s.arquivo,
         // Oficiais: "Medicamentos/Recursos" e "Medicamentos/Recursos/agravo" (a árvore da janela usa os dois).
         // Pessoais: ficam na pasta "Pessoal", sem pasta de origem.
-        pasta: ehPessoal ? '' : s.pasta,
-        categoria: ehPessoal ? CATEGORIA_PESSOAL : s.categoria,
+        pasta: ehPessoal ? '' : pastaOrganizada || s.pasta,
+        categoria: ehPessoal ? CATEGORIA_PESSOAL : pastaOrganizada ? `${pastaOrganizada}/Atalhos` : s.categoria,
         origem: ehPessoal ? 'pessoal' : 'oficial',
         trigger: s.trigger,
         label: s.label,
@@ -185,8 +186,10 @@ async function carregarBiblioteca(caminhos, { aplicadoEm = null, agora = new Dat
   const { itens, pessoal, ajustes, favoritos } = await montar(caminhos, agora);
   const snippets = itens.map((i) => i.visivel);
   const lidaOrdem = lerOrdemDoArquivo(caminhos);
+  const pastasOficiais = docsNativos.pastasDaBiblioteca(caminhos);
   return {
     snippets,
+    ...(pastasOficiais.length ? { pastasOficiais } : {}),
     // ids dos favoritos, na ordem em que foram favoritados (a pasta "Favoritos" da árvore).
     favoritos,
     // A ordem manual (Marco 22): chave da pasta → chaves dos filhos. Danificada, vale a alfabética e um aviso.
@@ -447,7 +450,7 @@ async function moverNaOrdem(caminhos, pedido, agora = new Date()) {
   const { itens, favoritos } = await montar(caminhos, agora);
   const snippets = itens.map((i) => i.visivel);
   const lidaOrdem = lerOrdemDoArquivo(caminhos);
-  const pasta = acharPasta(montarArvore(snippets, favoritos, lidaOrdem.ordem), pedido.pai);
+  const pasta = acharPasta(montarArvore(snippets, favoritos, lidaOrdem.ordem, docsNativos.pastasDaBiblioteca(caminhos)), pedido.pai);
   if (!pasta) return { ok: false, mensagem: MENSAGEM_ORDEM_MUDOU };
   const atuais = pasta.filhos.map(chaveDeOrdem);
   if (!mesmosFilhos(atuais, pedido.filhos)) return { ok: false, mensagem: MENSAGEM_ORDEM_MUDOU };

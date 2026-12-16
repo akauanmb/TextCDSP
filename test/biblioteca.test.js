@@ -39,6 +39,21 @@ function ambiente(t, { oficiais = {}, pessoal = PESSOAL_INICIAL } = {}) {
 const exemplos = () => fs.readFileSync(path.join(raiz, 'snippets', 'exemplos.yml'), 'utf8');
 const entrada = (campos) => ({ operacao: 'criar', trigger: '/ola', label: 'Saudação', texto: 'Olá', ...campos });
 
+test('a pasta real do Drive permanece após edição local de conteúdo e atalho', async (t) => {
+  const arquivo = 'Tópicos/19. Medicamentos/Atalhos.yml';
+  const a = ambiente(t, { oficiais: { [arquivo]: yml(bloco(';novo', 'Editado', 'Texto alterado')) }, pessoal: null });
+  a.caminhos.docsNativos = path.join(a.caminhos.dados, 'nativos-teste');
+  fs.mkdirSync(a.caminhos.docsNativos, { recursive: true });
+  const pasta = 'Tópicos/19. Medicamentos/Oncológicos';
+  fs.writeFileSync(path.join(a.caminhos.docsNativos, 'indice.json'), JSON.stringify({ versao: 1, pastasBiblioteca: [pasta, pasta + '/Vazia'], itens: [{ arquivo, trigger: ';antigo', guia: 'a'.repeat(32), htmlSha256: 'b'.repeat(64), inicio: 0, fim: 10, tituloPosicao: null, pastaBiblioteca: pasta }] }));
+  fs.writeFileSync(a.caminhos.ajustesOficiais, JSON.stringify({ versao: 1, ajustes: [{ arquivo, trigger: ';antigo', acao: 'editar', novo: { trigger: ';novo', label: 'Editado', replace: 'Texto alterado' } }] }));
+  const lista = await carregarBiblioteca(a.caminhos);
+  assert.equal(lista.snippets[0].pasta, pasta);
+  assert.equal(lista.snippets[0].triggerOriginal, ';antigo');
+  assert.equal(lista.snippets[0].arquivo, arquivo);
+  assert.deepEqual(lista.pastasOficiais, [pasta, pasta + '/Vazia']);
+});
+
 // ---------------------------------------------------------------------------
 // carregarBiblioteca
 // ---------------------------------------------------------------------------

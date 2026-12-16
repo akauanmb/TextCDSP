@@ -35,7 +35,8 @@
   /** "Medicamentos › contestacao" (oficial) ou "Pessoal". Usado na busca e nos detalhes. */
   function caminhoDoSnippet(snippet) {
     if (snippet.origem === 'pessoal') return NOME_PESSOAL;
-    return String(snippet.categoria || '').split('/').join(SEPARADOR);
+    const categoria = String(snippet.categoria || '');
+    return (categoria.startsWith('Tópicos/') ? categoria.replace(/\/Atalhos?$/i, '') : categoria).split('/').join(SEPARADOR);
   }
 
   /** Identifica um nó entre os outros: pasta e arquivo podem ter o mesmo caminho ("Medicamentos"). */
@@ -89,7 +90,7 @@
    * @returns {object[]} nós do primeiro nível: "Favoritos" (se houver, sempre no topo), pastas, arquivos da raiz e
    *   "Pessoal" (por último, se a ordem manual não disser outra coisa)
    */
-  function montarArvore(snippets, idsFavoritos = [], ordem = {}) {
+  function montarArvore(snippets, idsFavoritos = [], ordem = {}, pastasOficiais = []) {
     const ordemValida = ordem && typeof ordem === 'object' ? ordem : {};
     const topo = { filhos: [] };
     const pastas = new Map(); // caminho da pasta -> nó
@@ -106,9 +107,15 @@
       return no;
     }
 
+    for (const caminho of pastasOficiais || []) if (typeof caminho === 'string' && caminho.startsWith('Tópicos/') && !caminho.split('/').some(p => !p || p === '.' || p === '..')) pastaNo(caminho);
     for (const s of snippets || []) {
       if (s.origem === 'pessoal') {
         pessoais.push(folha(s));
+        continue;
+      }
+      // Atalhos.yml é o armazenamento do grupo, não uma pasta adicional da Biblioteca.
+      if ((s.pasta === 'Tópicos' || String(s.pasta || '').startsWith('Tópicos/')) && /^Atalhos?$/i.test(ultimoNome(s.categoria))) {
+        pastaNo(s.pasta).filhos.push(folha(s));
         continue;
       }
       let arquivo = arquivos.get(s.categoria);
