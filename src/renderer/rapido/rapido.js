@@ -10,7 +10,7 @@
 
 (function () {
   const api = window.textcdspRapido;
-  const { listarPastas, origemDoSnippet, filtrarSnippets } = window.CDSPBusca;
+  const { listarPastas, origemDoSnippet, pesquisarSnippets } = window.CDSPBusca;
   const { resultadosDaBusca, MARCAS_DO_RESUMO, ESTILOS_DO_RESUMO } = window.CDSPPainelRapido;
   const { MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { normalizarCor, normalizarEndereco } = window.CDSPFormatacao;
@@ -47,7 +47,7 @@
     m.className = `mensagem ${tipo || ''}`.trim();
   }
 
-  // Os favoritos que combinam com a busca vêm primeiro nos resultados (04/12/2026).
+  // Os favoritos desempatarão resultados da mesma qualidade de correspondência.
   const buscando = () => $('busca').value.trim() !== '' || $('filtro-pasta').value !== '';
   const resultados = () => resultadosDaBusca(itens, $('busca').value, { favoritos, pasta: $('filtro-pasta').value });
   // A lista que as setas percorrem: os resultados, ou, sem busca, os favoritos (se estiverem abertos).
@@ -121,6 +121,7 @@
       el('div', { classe: 'item-origem', title: origem.caminho },
         el('span', { classe: `marcador-origem ${origem.tipo}`, texto: origem.rotulo }),
         el('span', { classe: 'item-caminho', texto: origem.caminho })),
+      item.correspondencia?.aproximada ? el('span', { classe: 'correspondencia-aproximada', texto: 'Correspondência aproximada' }) : null,
       comecoDoItem(item)),
     el('div', { classe: 'item-acoes' },
       // Favoritar: só a estrela. Vazia (☆) quando não é favorito; amarela (★) quando é.
@@ -173,7 +174,7 @@
     $('bloco-favoritos').hidden = ativo;
     document.body.classList.toggle('buscando', ativo);
     desenharLista($('resultados'), encontrados, ativo ? 'Nenhum snippet encontrado.' : '');
-    const total = ativo ? filtrarSnippets(itens, { texto, pasta: $('filtro-pasta').value }).length : 0;
+    const total = ativo ? pesquisarSnippets(itens, { texto, pasta: $('filtro-pasta').value }).length : 0;
     $('total-resultados').textContent = ativo ? `${encontrados.length < total ? `${encontrados.length} de ` : ''}${total} ${total === 1 ? 'resultado' : 'resultados'}` : '';
   }
 

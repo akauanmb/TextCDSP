@@ -10,8 +10,8 @@ app.setPath('userData',path.join(saida,'dados-'+process.pid));
 app.setPath('sessionData',path.join(saida,'sessao-'+process.pid));
 app.on('window-all-closed',()=>{});
 const criar=(id,categoria,label='Competência da Justiça Federal')=>({id,trigger:';'+id,label,categoria,pasta:categoria.replace(/\/Atalhos$/,''),arquivo:categoria+'.yml',origem:'oficial',tipo:'texto',formato:'replace',preview:'Texto de competência para conferência.',previewCompleto:'Texto de competência para conferência.',campos:[],temVariaveis:false});
-let snippets=[...Array.from({length:60},(_,i)=>criar('fora'+i,'Aline')),criar('terapia','Tópicos/Terapias/Atalhos'),criar('aba','Tópicos/Terapias/ABA/Atalhos'),criar('medicamento','Tópicos/Medicamentos/Atalhos'),criar('prompt','Prompts/Terapias','Prompt de competência')];
-let favoritos=['aba','fora0'];const acoes=[],erros=[],verificacoes=[];
+let snippets=[...Array.from({length:60},(_,i)=>criar('fora'+i,'Aline')),criar('terapia','Tópicos/Terapias/Atalhos'),criar('aba','Tópicos/Terapias/ABA/Atalhos'),criar('medicamento','Tópicos/Medicamentos/Atalhos'),criar('prompt','Prompts/Terapias','Prompt de competência'),criar('ministerio','Tópicos/Processual/Atalhos','Ministério Público'),criar('grafia','Tópicos/Processual/Atalhos','MinistUrio Publica')];
+let favoritos=['aba','fora0','grafia'];const acoes=[],erros=[],verificacoes=[];
 const dados=()=>({snippets:snippets.map(s=>({...s,favorito:favoritos.includes(s.id)})),favoritos,prefixosTrigger:[';'],ordem:{}});
 for(const canal of ['biblioteca:listar','rapido:listar'])ipcMain.handle(canal,()=>canal==='biblioteca:listar'?dados():{...montarListaDoPainel(dados()),favoritosExpandidos:true});
 ipcMain.handle('config:ler',()=>({}));ipcMain.handle('oficial:ajustes',()=>({ajustes:[]}));
@@ -72,6 +72,25 @@ app.whenReady().then(async()=>{
     assert(await avaliar(w,()=>document.querySelector('#filtro-pasta').getBoundingClientRect().right<=innerWidth),'Filtro excede a largura mínima');
    }
    verificacoes.push(tipo+': vazio, filtro sem texto, recarga, Prompts e layout');
+   if(tipo==='rapido')w.setContentSize(360,470);
+   await mudar(w,'filtro-pasta','Tópicos/Processual');await mudar(w,'busca','Ministerio Publico');
+   assert.deepEqual(await ids(),['ministerio','grafia'],'Exato antes de favorito aproximado');
+   assert.equal(await avaliar(w,s=>document.querySelectorAll(s+' .correspondencia-aproximada').length,seletor),1);
+   await mudar(w,'busca','Minsterio Publico');
+   assert((await ids()).includes('ministerio'));
+   await mudar(w,'busca','MinistUrio Publica');assert.deepEqual(await ids(),['grafia','ministerio']);
+   await mudar(w,'busca','minxstxrix publico');assert((await ids()).includes('ministerio'));
+   assert.equal(await avaliar(w,()=>document.querySelector('#busca').value),'minxstxrix publico');
+   assert(await avaliar(w,s=>[...document.querySelectorAll(s)].filter(e=>e.textContent.includes('Ministério Público')).every(e=>e.querySelector('.correspondencia-aproximada')?.textContent==='Correspondência aproximada'),seletor));
+   await avaliar(w,()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   fs.writeFileSync(path.join(saida,tipo+'-aproximada.png'),(await w.webContents.capturePage()).toPNG());
+   const antesAproximada=acoes.length;
+   await avaliar(w,s=>[...document.querySelectorAll(s)].find(e=>e.textContent.includes('Ministério Público')).click(),seletor);
+   await avaliar(w,()=>document.querySelector('#busca').focus());
+   w.webContents.sendInputEvent({type:'keyDown',keyCode:'Enter'});w.webContents.sendInputEvent({type:'keyUp',keyCode:'Enter'});
+   for(let i=0;i<50&&acoes.length===antesAproximada;i++)await new Promise(r=>setTimeout(r,20));
+   assert.equal(acoes.at(-1).id,'ministerio','Ação usa a identidade do original');
+   verificacoes.push(tipo+': exemplos, três alterações, exatos antes de favoritos, aviso e ação no original');
    // Remover a última correspondência de uma pasta não deixa o filtro preso.
    await mudar(w,'filtro-pasta','Prompts');
    const anterior=snippets;snippets=snippets.filter(s=>s.id!=='prompt');

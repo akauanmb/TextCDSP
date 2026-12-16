@@ -205,25 +205,19 @@
 
   /**
    * Sem texto nem pasta, mostra só os favoritos. O filtro inclui descendentes
-   * e é aplicado antes dos favoritos e do limite de resultados.
-   * (04/12/2026) Os favoritos que combinam com a busca vêm primeiro, na ordem em que foram favoritados; depois os
-   * demais, na ordem de sempre. Cada snippet aparece uma vez só. O limite vale depois de ordenar, para nunca cortar
-   * um favorito.
+   * e é aplicado antes da classificação e do limite de resultados.
+   * Resultados exatos precedem aproximados. Dentro da mesma qualidade, os
+   * favoritos vêm primeiro, na ordem de favoritar. Cada snippet aparece uma vez.
    * @param {object[]} itens
    * @param {string} texto
    * @param {{favoritos?: object[], limite?: number, pasta?: string}} [opcoes]  favoritos: a lista de montarListaDoPainel, na ordem
    */
   function resultadosDaBusca(itens, texto, { favoritos = [], limite = LIMITE_RESULTADOS, pasta = '' } = {}) {
     if (String(texto || '').trim() === '' && !pasta) return [];
-    const encontrados = B.filtrarSnippets(itens, { texto, pasta });
-    const posicaoFavorito = new Map(favoritos.map((f, i) => [f.id, i]));
-    const ehFavorito = (i) => posicaoFavorito.has(i.id) || i.favorito;
-    const primeiro = encontrados
-      .filter(ehFavorito)
-      .sort((a, b) => (posicaoFavorito.get(a.id) ?? Infinity) - (posicaoFavorito.get(b.id) ?? Infinity));
-    const resto = encontrados.filter((i) => !ehFavorito(i));
+    const encontrados = B.pesquisarSnippets(itens, { texto, pasta, favoritos: favoritos.map(f => f.id) });
     const vistos = new Set();
-    return [...primeiro, ...resto].filter((i) => !vistos.has(i.id) && vistos.add(i.id)).slice(0, limite);
+    return encontrados.filter(r => !vistos.has(r.snippet.id) && vistos.add(r.snippet.id)).slice(0, limite)
+      .map(({ snippet, ...correspondencia }) => ({ ...snippet, correspondencia }));
   }
 
   return { LARGURA_PAINEL, ALTURA_PAINEL, ITENS_VISIVEIS, LIMITE_RESULTADOS, TAMANHO_COMECO, MARCAS_DO_RESUMO, ESTILOS_DO_RESUMO, posicaoDoPainel, resumoFormatado, itemDoPainel, montarListaDoPainel, resultadosDaBusca };

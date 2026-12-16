@@ -5,7 +5,7 @@
 
 (function () {
   const { api, $, el, irParaSecao, secaoAtiva } = window.CDSPComum;
-  const { filtrarSnippets, listarPastas, origemDoSnippet, pertenceAPasta } = window.CDSPBusca;
+  const { pesquisarSnippets, listarPastas, origemDoSnippet, pertenceAPasta } = window.CDSPBusca;
   const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, chaveDeOrdem, caminhoDoSnippet, NOME_FAVORITOS, SEPARADOR, CHAVE_RAIZ } = window.CDSPArvore;
   const { podeInserir, MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { criarEditor } = window.CDSPEditor;
@@ -151,7 +151,8 @@
           el('span', { classe: 'item-trigger', texto: s.trigger }),
           el('div', { classe: 'item-origem', title: origem.caminho },
             el('span', { classe: `marcador-origem ${origem.tipo}`, texto: origem.rotulo }),
-            modoBusca ? el('span', { classe: 'item-caminho', texto: origem.caminho }) : null)),
+            modoBusca ? el('span', { classe: 'item-caminho', texto: origem.caminho }) : null),
+          linha.correspondencia?.aproximada ? el('span', { classe: 'correspondencia-aproximada', texto: 'Correspondência aproximada' }) : null),
         // Fora da ordem do Tab: pelo teclado, o Ctrl+D favorita o snippet marcado.
         botaoEstrela(s, { tabindex: '-1' }));
     }
@@ -234,9 +235,9 @@
     $('expandir-todos').disabled = modoBusca;
     $('recolher-todos').disabled = modoBusca;
     if (modoBusca) {
-      linhas = filtrarSnippets(dados.snippets, { texto, pasta }).map((s) => {
+      linhas = pesquisarSnippets(dados.snippets, { texto, pasta, favoritos: dados.favoritos || [] }).map(({ snippet: s, ...correspondencia }) => {
         const no = { tipo: 'snippet', nome: s.trigger, caminho: s.id, snippet: s };
-        return { no, chave: chaveDe(no), nivel: 0, paiChave: null, aberto: null };
+        return { no, chave: chaveDe(no), nivel: 0, paiChave: null, aberto: null, correspondencia };
       });
     } else {
       linhas = linhasVisiveis(arvore, (chave) => abertos.has(chave));

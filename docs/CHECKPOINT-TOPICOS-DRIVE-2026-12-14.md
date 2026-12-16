@@ -2,6 +2,14 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Atualização da busca — 0.9.13 candidata, 16/12/2026
+
+Implementada a busca aproximada nas duas interfaces, com a mesma lógica local e sem novas dependências. Reconhece omissões, letras extras, substituições e trocas de posição, ignora acentos/caixa e tolera até três alterações por palavra: 4–6 letras permitem uma, 7–9 duas, 10+ três; palavras até três letras, números e códigos permanecem literais. Todos os termos precisam corresponder. Exatos precedem aproximados; entre aproximações, menos alterações e preferência por título/pasta/texto antecedem os favoritos. A interface indica Correspondência aproximada sem reescrever a consulta e usa o ID do snippet original em Copiar/Inserir. Filtro por pasta precede classificação e limite de 50. As contagens incluem as aproximações.
+
+Testes: **1.029 Node aprovados** e **dez cenários nas interfaces/preloads reais do Electron**, com dados fictícios e sem motor/clipboard/dados pessoais. Foram verificados os exemplos Minsterio Publico e MinistUrio Publica, três alterações por palavra, recusa de quatro, prioridade dos exatos sobre favoritos aproximados, aviso visual, filtros, teclado, seleção e atualização do cache após edições/inserções/exclusões. Desempenho na biblioteca atual de 1.586 itens: sete consultas, primeira execução entre 0,56 e 47,83 ms; maior repetição em cache 4,29 ms. Medições em `tmp/busca-pastas/desempenho.json`, reproduzíveis com `node scripts/testes-busca-pastas/desempenho.js`. Ensaio visual: `electron scripts/testes-busca-pastas/ensaio.js`; resultado e capturas em `tmp/busca-pastas/`.
+
+Instalador candidato: `dist/TextCDSP-Setup-0.9.13.exe`. A biblioteca continua com 1.286 tópicos e 1.586 oficiais; o snapshot de conteúdo abaixo continua válido. Nenhum Release publicado. A pendência anterior de imagens no Docs permanece.
+
 ## Atualização da interface — 0.9.12 candidata, 16/12/2026
 
 Implementada a proposta do áudio: marcadores coloridos por origem e filtro por pasta/subpasta no painel rápido e na Biblioteca. Tópicos em verde, Prompts em amarelo e demais origens neutras; título destacado e caminho visível nos resultados. Filtros incluem descendentes, funcionam com ou sem texto, são aplicados antes do limite de 50 resultados e preservam os favoritos que correspondem à seleção. Permanecem ao recarregar a janela e são limpos se a pasta desaparecer. As escolhas das duas janelas são independentes e duram enquanto cada janela existir; não há configuração nova gravada em userData.

@@ -1,0 +1,54 @@
+{
+  "snippets": 1586,
+  "medidas": [
+    {
+      "texto": "Minsterio Publico",
+      "resultados": 4,
+      "aproximados": 4,
+      "primeiraMs": 47.83,
+      "cacheMaxMs": 0.65
+    },
+    {
+      "texto": "MinistUrio Publica",
+      "resultados": 5,
+      "aproximados": 5,
+      "primeiraMs": 7.56,
+      "cacheMaxMs": 4.29
+    },
+    {
+      "texto": "competnecia",
+      "resultados": 119,
+      "aproximados": 119,
+      "primeiraMs": 6.76,
+      "cacheMaxMs": 0.38
+    },
+    {
+      "texto": "responsabilxdadx",
+      "resultados": 99,
+      "aproximados": 99,
+      "primeiraMs": 2.84,
+      "cacheMaxMs": 0.22
+    },
+    {
+      "texto": "minxstxrix publico",
+      "resultados": 4,
+      "aproximados": 4,
+      "primeiraMs": 4.89,
+      "cacheMaxMs": 0.24
+    },
+    {
+      "texto": "qqqqqqqqqqqq",
+      "resultados": 0,
+      "aproximados": 0,
+      "primeiraMs": 3.37,
+      "cacheMaxMs": 0.19
+    },
+    {
+      "texto": "12345",
+      "resultados": 0,
+      "aproximados": 0,
+      "primeiraMs": 0.56,
+      "cacheMaxMs": 0.19
+    }
+  ]
+}

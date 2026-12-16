@@ -9,3 +9,4 @@
 .filtro-pasta select:focus-visible { outline: 2px solid #232c77; outline-offset: -1px; }
 .total-resultados { margin: 2px 0 0; color: #5b6773; font-size: 11px; }
 .total-resultados:empty { display: none; }
+.correspondencia-aproximada { display: block; color: #5b477e; font-size: 11px; line-height: 16px; }

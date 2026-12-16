@@ -4,10 +4,12 @@
     "rapido: pasta e descendentes antes do limite, contagem e marcador",
     "rapido: teclado do seletor e ação no resultado filtrado",
     "rapido: vazio, filtro sem texto, recarga, Prompts e layout",
+    "rapido: exemplos, três alterações, exatos antes de favoritos, aviso e ação no original",
     "rapido: pasta removida volta a Todas as pastas",
     "principal: pasta e descendentes antes do limite, contagem e marcador",
     "principal: teclado do seletor e ação no resultado filtrado",
     "principal: vazio, filtro sem texto, recarga, Prompts e layout",
+    "principal: exemplos, três alterações, exatos antes de favoritos, aviso e ação no original",
     "principal: pasta removida volta a Todas as pastas"
   ],
   "acoes": [
@@ -16,8 +18,17 @@
       "id": "aba"
     },
     {
+      "canal": "rapido:inserir",
+      "id": "ministerio"
+    },
+    {
       "canal": "biblioteca:copiar",
       "id": "aba",
+      "modo": "texto"
+    },
+    {
+      "canal": "biblioteca:copiar",
+      "id": "ministerio",
       "modo": "texto"
     }
   ]
