@@ -19,6 +19,7 @@
 
   let itens = [];
   let favoritos = [];
+  let pastas = [];
   let favoritosExpandidos = false;
   let selecionadoId = null;
   let ocupado = false;
@@ -49,13 +50,26 @@
 
   // Os favoritos desempatarão resultados da mesma qualidade de correspondência.
   const buscando = () => $('busca').value.trim() !== '' || $('filtro-pasta').value !== '';
-  const resultados = () => resultadosDaBusca(itens, $('busca').value, { favoritos, pasta: $('filtro-pasta').value });
+  const resultados = () => {
+    const pasta = $('filtro-pasta').value;
+    const encontrados = resultadosDaBusca(itens, $('busca').value, { favoritos: favoritos.filter(f => f.tipo !== 'pasta'), pasta,
+      limite: pasta && !$('busca').value.trim() ? Infinity : 50 });
+    if (!pasta || $('busca').value.trim()) return encontrados;
+    // Navegação abre um nível por vez; a busca continua incluindo todos os descendentes.
+    const filhos = pastas.filter(p => p.pai === pasta);
+    return [...filhos, ...encontrados.filter(s => !filhos.some(p => window.CDSPBusca.pertenceAPasta(s, p.pasta)))].slice(0, 50);
+  };
   // A lista que as setas percorrem: os resultados, ou, sem busca, os favoritos (se estiverem abertos).
   const listaAtiva = () => (buscando() ? resultados() : favoritosExpandidos ? favoritos : []);
 
   function atualizarPastas() {
     const campo = $('filtro-pasta'), anterior = campo.value;
-    campo.replaceChildren(el('option', { value: '', texto: 'Todas as pastas' }), ...listarPastas(itens).map(p => el('option', { value: p, texto: p.split('/').join(' › ') })));
+    const favoritas = [...new Set(favoritos.filter(f => f.tipo === 'pasta').map(f => f.pasta))];
+    const caminhos = [...new Set([...listarPastas(itens), ...pastas.map(p => p.pasta)])];
+    const opcao = p => el('option', { value: p, texto: p.split('/').join(' › ') });
+    campo.replaceChildren(el('option', { value: '', texto: 'Todas as pastas' }),
+      ...(favoritas.length ? [el('optgroup', { label: 'Pastas favoritas' }, favoritas.map(opcao))] : []),
+      el('optgroup', { label: 'Pastas' }, caminhos.filter(p => !favoritas.includes(p)).map(opcao)));
     campo.value = [...campo.options].some(o => o.value === anterior) ? anterior : '';
     campo.title = campo.selectedOptions[0].textContent;
   }
@@ -103,6 +117,15 @@
   }
 
   function linha(item) {
+    if (item.tipo === 'pasta') return el('li', { role: 'option', 'aria-selected': String(item.id === selecionadoId),
+      'data-id': item.id, classe: 'item-pasta', title: item.pasta.split('/').join(' › '), aoClicar: () => abrirPasta(item.pasta) },
+      el('div', { classe: 'item-texto' }, el('div', { classe: 'item-nome', texto: `▸ ${item.label}` }),
+        el('div', { classe: 'item-caminho', texto: item.pasta.split('/').join(' › ') }),
+        el('div', { classe: 'item-comeco', texto: `${item.total} snippet(s)` })),
+      el('button', { type: 'button', classe: `estrela${item.favorito ? ' favorito' : ''}`,
+        'aria-label': `${item.favorito ? 'Tirar dos favoritos' : 'Favoritar'}: ${item.label}`, 'aria-pressed': String(item.favorito),
+        aoClicar: e => { e.stopPropagation(); favoritar(item); } }, item.favorito ? '★' : '☆'),
+      el('button', { type: 'button', aoClicar: e => { e.stopPropagation(); abrirPasta(item.pasta); } }, 'Abrir'));
     const origem = origemDoSnippet(item);
     const li = el('li', {
       role: 'option',
@@ -164,6 +187,12 @@
   }
 
   function desenhar() {
+    const pasta = pastas.find(p => p.pasta === $('filtro-pasta').value);
+    $('navegacao-pasta').hidden = !pasta;
+    $('favoritar-pasta').textContent = pasta?.favorito ? '★' : '☆';
+    $('favoritar-pasta').setAttribute('aria-pressed', String(Boolean(pasta?.favorito)));
+    $('favoritar-pasta').setAttribute('aria-label', `${pasta?.favorito ? 'Tirar dos favoritos' : 'Favoritar pasta'}: ${pasta?.label || ''}`);
+    $('favoritar-pasta').classList.toggle('favorito', Boolean(pasta?.favorito));
     $('alternar-favoritos').setAttribute('aria-expanded', favoritosExpandidos ? 'true' : 'false');
     $('seta-favoritos').textContent = favoritosExpandidos ? '▾' : '▸';
     $('total-favoritos').textContent = String(favoritos.length);
@@ -176,6 +205,7 @@
     desenharLista($('resultados'), encontrados, ativo ? 'Nenhum snippet encontrado.' : '');
     const total = ativo ? pesquisarSnippets(itens, { texto, pasta: $('filtro-pasta').value }).length : 0;
     $('total-resultados').textContent = ativo ? `${encontrados.length < total ? `${encontrados.length} de ` : ''}${total} ${total === 1 ? 'resultado' : 'resultados'}` : '';
+    if (pasta && !texto) $('total-resultados').textContent = `${pasta.total} snippet(s) nesta pasta e subpastas`;
   }
 
   // ---------------------------------------------------------------------
@@ -226,8 +256,8 @@
     if (ocupado) return;
     ocupado = true;
     try {
-      const r = await api.favoritar({ id: item.id });
-      if (r && r.ok) mensagem(r.favorito ? `${item.trigger} adicionado aos favoritos.` : `${item.trigger} removido dos favoritos.`, 'ok');
+      const r = await api.favoritar(item.tipo === 'pasta' ? { chave: item.chave } : { id: item.id });
+      if (r && r.ok) mensagem(r.favorito ? `${item.trigger || item.label} adicionado aos favoritos.` : `${item.trigger || item.label} removido dos favoritos.`, 'ok');
       else mensagem((r && r.mensagem) || 'Não foi possível mudar os favoritos. Tente de novo.', 'erro');
     } catch {
       mensagem('Não foi possível mudar os favoritos. Tente de novo.', 'erro');
@@ -344,7 +374,8 @@
   // Enter: insere o marcado (com campos, abre o formulário no painel; sem Inserir possível, copia).
   function agirNoMarcado() {
     const item = listaAtiva().find((i) => i.id === selecionadoId);
-    if (item) inserir(item);
+    if (item?.tipo === 'pasta') abrirPasta(item.pasta);
+    else if (item) inserir(item);
   }
 
   function mover(passo) {
@@ -365,6 +396,7 @@
       const dados = await api.listar();
       itens = dados.itens || [];
       favoritos = dados.favoritos || [];
+      pastas = dados.pastas || [];
       favoritosExpandidos = dados.favoritosExpandidos === true;
       atualizarPastas();
     } catch {
@@ -386,12 +418,19 @@
     desenhar();
   });
 
-  $('filtro-pasta').addEventListener('change', () => {
+  function abrirPasta(pasta) {
+    $('filtro-pasta').value = pasta;
     $('filtro-pasta').title = $('filtro-pasta').selectedOptions[0].textContent;
     const lista = listaAtiva();
     selecionadoId = lista.length ? lista[0].id : null;
     mensagem('');
     desenhar();
+  }
+  $('filtro-pasta').addEventListener('change', () => abrirPasta($('filtro-pasta').value));
+  $('todas-pastas').addEventListener('click', () => abrirPasta(''));
+  $('voltar-pasta').addEventListener('click', () => abrirPasta(pastas.find(p => p.pasta === $('filtro-pasta').value)?.pai || ''));
+  $('favoritar-pasta').addEventListener('click', () => {
+    const pasta = pastas.find(p => p.pasta === $('filtro-pasta').value); if (pasta) favoritar(pasta);
   });
 
   $('busca').addEventListener('keydown', (e) => {

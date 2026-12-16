@@ -192,3 +192,13 @@ body.preenchendo .bloco.busca, body.preenchendo #bloco-favoritos { display: none
   cursor: pointer;
 }
 #abrir-completo:hover { background: #e7edf3; }
+
+.navegacao-pasta { display: flex; align-items: center; gap: 5px; margin-top: 5px; }
+.navegacao-pasta[hidden] { display: none; }
+.navegacao-pasta button { border: 1px solid var(--borda); border-radius: 4px; background: var(--suave); color: var(--texto); padding: 4px 6px; font: inherit; cursor: pointer; }
+.navegacao-pasta .estrela { margin-left: auto; }
+.navegacao-pasta .favorito { color: #946900; }
+.item-pasta { cursor: pointer; }
+.item-pasta > button { border: 1px solid var(--borda); border-radius: 4px; background: var(--suave); font: inherit; padding: 4px; cursor: pointer; }
+.item-pasta > button.estrela { border: 0; background: transparent; color: var(--estrela-vazia); font-size: 18px; }
+.item-pasta > button.estrela.favorito { color: var(--estrela); }

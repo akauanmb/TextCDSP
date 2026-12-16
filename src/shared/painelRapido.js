@@ -6,10 +6,10 @@
 
 (function (raiz, fabrica) {
   const ehNode = typeof module === 'object' && module.exports;
-  const api = fabrica(ehNode ? require('./busca') : raiz.CDSPBusca, ehNode ? require('./inserir') : raiz.CDSPInserir);
+  const api = fabrica(ehNode ? require('./busca') : raiz.CDSPBusca, ehNode ? require('./inserir') : raiz.CDSPInserir, ehNode ? require('./arvore') : raiz.CDSPArvore);
   if (ehNode) module.exports = api;
   else raiz.CDSPPainelRapido = api;
-})(typeof self !== 'undefined' ? self : this, function (B, I) {
+})(typeof self !== 'undefined' ? self : this, function (B, I, A) {
   const LARGURA_PAINEL = 360;
   const ALTURA_PAINEL = 470;
   // Favoritos e resultados mostram no máximo 3 linhas por vez (o resto, com rolagem dentro da área).
@@ -199,8 +199,20 @@
   function montarListaDoPainel(dadosDaBiblioteca) {
     const itens = (dadosDaBiblioteca.snippets || []).map(itemDoPainel);
     const porId = new Map(itens.map((i) => [i.id, i]));
-    const favoritos = (dadosDaBiblioteca.favoritos || []).map((id) => porId.get(id)).filter(Boolean);
-    return { itens, favoritos };
+    const pastas = [];
+    (function percorrer(nos, pai = '') { for (const no of nos) {
+      if (no.tipo === 'snippet') continue;
+      const pasta = no.pessoal ? 'Pessoal' : no.caminho;
+      pastas.push({ tipo: 'pasta', id: `pasta:${A.chaveDe(no)}`, chave: A.chaveDe(no), pasta, pai,
+        label: no.nome, categoria: pasta, total: no.total, favorito: false });
+      percorrer(no.filhos, pasta);
+    } })(A.montarArvore(dadosDaBiblioteca.snippets || [], [], dadosDaBiblioteca.ordem, dadosDaBiblioteca.pastasOficiais));
+    const porChave = new Map(pastas.map(p => [p.chave, p]));
+    const favoritos = (dadosDaBiblioteca.favoritos || []).map(f => {
+      if (f?.tipo !== 'pasta') return porId.get(f);
+      const p = porChave.get(f.chave); if (p) p.favorito = true; return p;
+    }).filter(Boolean);
+    return { itens, favoritos, pastas };
   }
 
   /**

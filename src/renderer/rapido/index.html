@@ -21,6 +21,11 @@
     <label class="filtro-pasta" for="filtro-pasta">Pasta
       <select id="filtro-pasta"><option value="">Todas as pastas</option></select>
     </label>
+    <div id="navegacao-pasta" class="navegacao-pasta" hidden>
+      <button id="voltar-pasta" type="button">↑ Voltar</button>
+      <button id="todas-pastas" type="button">Todas as pastas</button>
+      <button id="favoritar-pasta" type="button" class="estrela" aria-label="Favoritar pasta">☆</button>
+    </div>
     <p id="total-resultados" class="total-resultados" role="status" aria-live="polite"></p>
     <ul id="resultados" class="lista" role="listbox" aria-label="Resultados da busca"></ul>
   </section>
@@ -58,6 +63,7 @@
   <script src="../../shared/busca.js"></script>
   <script src="../../shared/inserir.js"></script>
   <script src="../../shared/formatacao.js"></script>
+  <script src="../../shared/arvore.js"></script>
   <script src="../../shared/painelRapido.js"></script>
   <script src="../comum/formularioCampos.js"></script>
   <script src="rapido.js"></script>

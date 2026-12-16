@@ -2,6 +2,14 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Pastas favoritas — 0.9.17 candidata, 16/12/2026
+
+Implementados acessos diretos a pastas/subpastas no painel rápido e referências expansíveis nos Favoritos da Biblioteca. As estrelas também funcionam nos grupos de arquivo e em Pessoal. O painel navega um nível de cada vez sem consulta; a busca textual continua abrangendo descendentes. O filtro destaca Pastas favoritas, e Voltar/Todas as pastas conservam a consulta. Na Biblioteca, Ctrl+D vale também para pastas; referências têm Abrir pasta de origem e não oferecem remoção da pasta original. A ordem dos favoritos pode misturar pastas e snippets; ordenar conteúdo de uma referência exige abrir a origem.
+
+`favoritos.json` passa à versão 2 na primeira gravação, lendo a versão 1 sem perder a identidade nem a ordem dos snippets anteriores. Pastas são referências `{tipo:"pasta",chave:"pasta:..."}` (ou `arquivo:...` para grupos). Não há cópias de snippets nem marcação automática dos descendentes. Pai, subpasta e snippet têm estrelas independentes. Referências indisponíveis permanecem guardadas e voltam ao restaurar a origem. Renomear/mover uma pasta oficial para outro caminho não transfere o favorito automaticamente.
+
+Validação: **1.061 testes Node**; `scripts/testes-pastas-favoritas/ensaio.js` com oito cenários de páginas/preloads/backend reais em perfil isolado; regressões `scripts/testes-busca-pastas/ensaio.js` (dez) e `scripts/testes-pastas/ensaio.js` (oito). Evidências específicas em `tmp/pastas-favoritas/`: `resultado.json`, `painel.png` e `biblioteca.png`. Os perfis fictícios ficam em `tmp/ensaio-pastas/dados-favoritos-*`, ignorados pelo Git. Instalador candidato: `dist/TextCDSP-Setup-0.9.17.exe`. Não instalado automaticamente, não publicado e sem push nesta tarefa. A pendência de imagens 1:1 do Docs descrita adiante permanece.
+
 ## Restauração em lote independente — 0.9.16 candidata, 16/12/2026
 
 Adicionado Restaurar todas as pastas na seção Pastas removidas, com confirmação e canal próprios (`pastas:restaurar-todas`). O botão restaura pastas, subpastas e cópias pessoais em uma transação, conservando edições e remoções individuais dos snippets. Conflito pessoal ou pasta indisponível na fonte atual impede o lote completo, preservando os registros e arquivos atuais. O botão fica oculto quando não há pastas removidas.

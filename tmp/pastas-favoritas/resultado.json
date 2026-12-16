@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "verificacoes": [
+    "Migração v1 preserva favoritos e ordem; estrela da pasta grava referência v2",
+    "Favoritos expansíveis incluem subpastas e vazias; referência abre origem e não oferece remover original",
+    "Painel abre pastas e subpastas por clique/Enter; inserção usa somente ID do snippet original",
+    "Busca aproximada sem duplicação; pastas favoritas acessíveis no filtro e consulta preservada",
+    "Pasta vazia navegável; desfavoritar pai mantém subpasta e snippets explícitos",
+    "Remover oculta referências; restauração recupera estrutura e favoritos automaticamente",
+    "Navegação cabe no painel mínimo de 280 × 360",
+    "Limpar favoritos preserva originais; nenhuma exceção nas páginas"
+  ]
+}

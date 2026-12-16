@@ -35,7 +35,7 @@ const ESPERA_DEPOIS_DE_MINIMIZAR_MS = 60;
  * @param {() => Promise<object>} p.listar           a lista da Biblioteca (carregarBiblioteca)
  * @param {(pedido: {id: string}) => Promise<object>} p.inserir   monta o texto pelo id e insere (o painel some na colagem)
  * @param {(pedido: {id: string}) => Promise<object>} p.copiar    monta o texto pelo id e copia
- * @param {(pedido: {id: string}) => Promise<object>} p.favoritar favorita ou desfavorita pelo id (a estrela)
+ * @param {(pedido: {id?: string, chave?: string}) => Promise<object>} p.favoritar snippet pelo id, pasta pela chave
  * @param {() => boolean} p.obterFavoritosExpandidos
  * @param {(expandido: boolean) => void} p.definirFavoritosExpandidos
  * @param {() => void} p.aoRecolher        botão "Recolher": o ícone deve aparecer
@@ -80,6 +80,7 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
   }));
 
   ipcMain.handle('rapido:favoritar', somenteDoPainel(async (pedido) => {
+    if (pedido && typeof pedido.chave === 'string') return favoritar({ chave: pedido.chave });
     if (!idValido(pedido)) return { ok: false, mensagem: 'Algo deu errado. Tente de novo.' };
     return favoritar({ id: pedido.id });
   }));

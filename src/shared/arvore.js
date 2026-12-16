@@ -47,6 +47,7 @@
    * ORIGINAL (o do oficial, mesmo que a pessoa o tenha trocado), como nos favoritos; o id muda quando a lista muda.
    */
   function chaveDeOrdem(no) {
+    if (no.chaveOriginal && no.tipo !== 'snippet') return no.chaveOriginal;
     if (no.tipo !== 'snippet') return chaveDe(no);
     const s = no.snippet;
     const trigger = s.origem === 'pessoal' ? s.trigger : s.triggerOriginal || s.trigger;
@@ -137,8 +138,20 @@
     aplicarOrdem(nos, ordemValida[CHAVE_RAIZ]);
     // Favoritos: na ordem em que foram favoritados (sem reordenar), escondida quando vazia.
     const porId = new Map((snippets || []).map((s) => [s.id, s]));
-    const favoritos = (idsFavoritos || []).filter((id) => porId.has(id))
-      .map((id) => ({ ...folha(porId.get(id)), caminho: `${CAMINHO_FAVORITOS}/${id}`, favorito: true }));
+    const porChave = new Map();
+    (function indexar(lista) { for (const no of lista) {
+      if (no.tipo !== 'snippet') { porChave.set(chaveDe(no), no); indexar(no.filhos); }
+    } })(nos);
+    const marcadas = new Set((idsFavoritos || []).filter(f => f?.tipo === 'pasta').map(f => f.chave));
+    for (const [chave, no] of porChave) if (marcadas.has(chave)) no.favorito = true;
+    function referencia(no, prefixo) {
+      return { ...no, referencia: true, chaveOriginal: chaveDe(no), caminhoOriginal: no.caminho,
+        caminho: `${prefixo}/${chaveDe(no)}`, filhos: no.filhos.map(f => referencia(f, `${prefixo}/${chaveDe(no)}`)) };
+    }
+    const favoritos = (idsFavoritos || []).map(f => {
+      if (f?.tipo === 'pasta') return porChave.has(f.chave) ? referencia(porChave.get(f.chave), CAMINHO_FAVORITOS) : null;
+      return porId.has(f) ? { ...folha(porId.get(f)), caminho: `${CAMINHO_FAVORITOS}/${f}`, favorito: true } : null;
+    }).filter(Boolean);
     if (favoritos.length > 0) {
       nos.unshift({ tipo: 'pasta', nome: NOME_FAVORITOS, caminho: CAMINHO_FAVORITOS, favoritos: true, filhos: favoritos, total: favoritos.length });
     }

@@ -198,7 +198,7 @@ test('ordem.json danificado: vale a alfabética, aparece o aviso, e ele não é 
 
 test('janela: alça só fora da busca e fora da pasta Favoritos; Alt+↑/↓; o arraste começa só pela alça', () => {
   const js = fs.readFileSync(path.join(raiz, 'src', 'renderer', 'principal', 'biblioteca.js'), 'utf8');
-  assert.match(js, /return Boolean\(linha\) && !modoBusca && !linha\.no\.favoritos;/);
+  assert.match(js, /return Boolean\(linha\) && !modoBusca && !linha\.no\.favoritos && !\(linha\.no\.referencia/);
   assert.match(js, /evento\.altKey\)/);
   assert.match(js, /moverComTeclado\(evento\.key === 'ArrowDown' \? 1 : -1\)/);
   assert.match(js, /if \(!arrasteDaAlca \|\| !achado \|\| !podeArrastar\(achado\.linha\)\) \{\s*e\.preventDefault\(\);/);

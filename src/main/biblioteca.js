@@ -391,6 +391,17 @@ async function acompanharFavoritos(caminhos, alterar) {
  * @returns {Promise<{ok: true, favorito: boolean, trigger: string} | {ok: false, mensagem: string}>}
  */
 async function alternarFavorito(caminhos, pedido, agora = new Date()) {
+  if (pedido && typeof pedido.chave === 'string') {
+    const dados = await carregarBiblioteca(caminhos, { agora });
+    const no = acharPasta(montarArvore(dados.snippets, [], dados.ordem, dados.pastasOficiais), pedido.chave);
+    if (!no || no.raiz || no.favoritos) return { ok: false, mensagem: 'Esta pasta não existe mais. Atualize a lista.' };
+    let favorito = false;
+    const r = await alterarFavoritos(caminhos, lista => {
+      const alterado = alternarNaLista(lista, { tipo: 'pasta', chave: chaveDe(no) });
+      favorito = alterado.favorito; return alterado.favoritos;
+    });
+    return r.ok ? { ok: true, favorito, trigger: no.nome } : r;
+  }
   if (!pedido || typeof pedido.id !== 'string') return { ok: false, mensagem: 'Algo deu errado. Feche e abra a janela e tente de novo.' };
   const { itens } = await montar(caminhos, agora);
   const item = itens.find((i) => i.visivel.id === pedido.id);
@@ -455,11 +466,12 @@ async function moverNaOrdem(caminhos, pedido, agora = new Date()) {
   const pastas = docsNativos.pastasDaBiblioteca(caminhos).filter(p => pastaVisivel(p, remocoesPastas.lerOuFalhar(caminhos)));
   const pasta = acharPasta(montarArvore(snippets, favoritos, lidaOrdem.ordem, pastas), pedido.pai);
   if (!pasta) return { ok: false, mensagem: MENSAGEM_ORDEM_MUDOU };
+  if (pasta.referencia) return { ok: false, mensagem: 'Organize os itens na pasta de origem.' };
   const atuais = pasta.filhos.map(chaveDeOrdem);
   if (!mesmosFilhos(atuais, pedido.filhos)) return { ok: false, mensagem: MENSAGEM_ORDEM_MUDOU };
 
   if (pasta.favoritos) {
-    const chaveDoFavorito = new Map(pasta.filhos.map((f) => [chaveDeOrdem(f), chaveDoSnippet(f.snippet)]));
+    const chaveDoFavorito = new Map(pasta.filhos.map((f) => [chaveDeOrdem(f), f.tipo === 'snippet' ? chaveDoSnippet(f.snippet) : { tipo: 'pasta', chave: f.chaveOriginal }]));
     const novos = pedido.filhos.map((c) => chaveDoFavorito.get(c));
     const r = await alterarFavoritos(caminhos, (lista) => [...novos, ...lista.filter((f) => !novos.some((n) => mesmaChave(n, f)))]);
     return r.ok ? { ok: true } : { ok: false, mensagem: `${r.mensagem} Avise o responsável pelo TextCDSP.` };

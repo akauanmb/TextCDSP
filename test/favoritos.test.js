@@ -51,7 +51,7 @@ test('lerFavoritos: vazio, válido (repetido fica uma vez) e danificado', () => 
   assert.deepEqual(F.lerFavoritos(null).favoritos, []);
   const texto = F.serializarFavoritos([{ arquivo: 'a.yml', trigger: '/a' }, { arquivo: 'a.yml', trigger: '/a' }]);
   assert.deepEqual(F.lerFavoritos(`﻿${texto}`).favoritos, [{ arquivo: 'a.yml', trigger: '/a' }]);
-  for (const ruim of ['{ quebrado', '[]', '{"versao":2,"favoritos":[]}', '{"versao":1}', '{"versao":1,"favoritos":[{"arquivo":""}]}']) {
+  for (const ruim of ['{ quebrado', '[]', '{"versao":99,"favoritos":[]}', '{"versao":1}', '{"versao":1,"favoritos":[{"arquivo":""}]}']) {
     const r = F.lerFavoritos(ruim);
     assert.equal(r.invalido, true, ruim);
     assert.match(r.mensagem, /danificado.*não foi apagado/, ruim);

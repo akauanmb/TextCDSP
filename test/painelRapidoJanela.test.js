@@ -56,7 +56,7 @@ test('com texto ou filtro de pasta, os favoritos somem e os resultados ocupam o 
   assert.match(script, /document\.body\.classList\.toggle\('buscando', ativo\)/);
   assert.match(estilo, /body\.buscando #resultados \{ flex: 1 1 auto; min-height: 0; max-height: none; \}/);
   // os favoritos que combinam vêm primeiro: a busca recebe a lista dos favoritos
-  assert.match(script, /resultadosDaBusca\(itens, \$\('busca'\)\.value, \{ favoritos, pasta:/);
+  assert.match(script, /resultadosDaBusca\(itens, \$\('busca'\)\.value, \{ favoritos: favoritos\.filter\(f => f\.tipo !== 'pasta'\), pasta/);
 });
 
 test('clicar fora não fecha: nenhum tratador de "blur" esconde o painel', () => {
@@ -88,7 +88,7 @@ test('página: CSP sem conteúdo remoto, nada de innerHTML, e os ids que o scrip
 test('favoritar: só a estrela (☆ vazia, ★ amarela) em cada linha, e a janela completa relê a lista', () => {
   assert.match(script, /classe: `estrela\$\{item\.favorito \? ' favorito' : ''\}`/);
   assert.match(script, /item\.favorito \? '★' : '☆'/);
-  assert.match(script, /api\.favoritar\(\{ id: item\.id \}\)/);
+  assert.match(script, /api\.favoritar\(item\.tipo === 'pasta' \? \{ chave: item\.chave \} : \{ id: item\.id \}\)/);
   assert.match(estilo, /button\.estrela\.favorito \{ color: var\(--estrela\); \}/);
   assert.match(ler('src', 'main', 'index.js'), /favoritar: favoritarDoPainel/);
   assert.match(ler('src', 'main', 'index.js'), /janelaPrincipal\.notificarMudanca\(\)/);

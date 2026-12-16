@@ -163,13 +163,15 @@
       alca,
       el('span', { classe: 'seta', 'aria-hidden': 'true', texto: aberto ? '▾' : '▸' }),
       el('span', { classe: 'no-nome', texto: no.nome }),
-      el('span', { classe: 'no-total', texto: String(no.total) }));
+      el('span', { classe: 'no-total', texto: String(no.total) }),
+      no.favoritos ? null : botaoEstrela(no, { tabindex: '-1' }));
   }
 
   // Favoritar (Marco 19): só a estrela. Vazia (☆) quando não é favorito; amarela (★) quando é.
   // O clique não marca a linha nem abre os detalhes: só favorita ou desfavorita.
   function botaoEstrela(s, extras = {}) {
-    const acao = s.favorito ? `Tirar ${s.trigger} dos favoritos` : `Favoritar ${s.trigger}`;
+    const nome = s.trigger || s.nome;
+    const acao = s.favorito ? `Tirar ${nome} dos favoritos` : `Favoritar ${nome}`;
     return el('button', {
       ...extras,
       type: 'button',
@@ -354,7 +356,7 @@
   // Só entre vizinhos (a mesma pasta ou o mesmo arquivo). A pasta Favoritos fica sempre no topo; os favoritos dentro
   // dela se arrastam. Na busca, a lista é plana e não há ordem para mudar.
   function podeArrastar(linha) {
-    return Boolean(linha) && !modoBusca && !linha.no.favoritos;
+    return Boolean(linha) && !modoBusca && !linha.no.favoritos && !(linha.no.referencia && linha.paiChave !== 'pasta::favoritos');
   }
   const irmaos = (pai) => linhas.filter((l) => l.paiChave === pai && !l.no.favoritos);
 
@@ -578,15 +580,31 @@
   }
 
   // Resumo de uma pasta ou arquivo da árvore.
+  function abrirOriginal(no) {
+    function encontrar(lista, pais = []) {
+      for (const n of lista) {
+        if (n.favoritos) continue;
+        if (chaveDe(n) === no.chaveOriginal) return { no: n, pais };
+        const r = encontrar(n.filhos, [...pais, chaveDe(n)]); if (r) return r;
+      }
+    }
+    const r = encontrar(arvore); if (!r) return;
+    $('busca').value = ''; $('filtro-pasta').value = '';
+    for (const chave of r.pais) abertos.add(chave);
+    abertos.add(chaveDe(r.no));
+    cursor = chaveDe(r.no); selecionadoId = null;
+    reconstruirLinhas(); renderLista(); renderPainel(); $('lista').focus();
+  }
+
   function renderResumoDoNo(no) {
-    const onde = no.pessoal ? 'Pessoal' : no.favoritos ? NOME_FAVORITOS : no.caminho.split('/').join(SEPARADOR);
+    const onde = no.pessoal ? 'Pessoal' : no.favoritos ? NOME_FAVORITOS : (no.caminhoOriginal || no.caminho).split('/').join(SEPARADOR);
     mostrarNoPainel(
       el('h2', { texto: no.nome }),
       el('p', { id: 'caminho-no', classe: 'caminho', texto: `${no.tipo === 'pasta' ? 'Pasta' : 'Arquivo'}: ${onde}` }),
-      no.favoritos ? el('p', { classe: 'dica', texto: 'Os seus favoritos, na ordem em que foram marcados. Cada um continua também na pasta de origem. Para tirar um, clique na estrela amarela ao lado dele (ou marque-o e aperte Ctrl+D).' }) : null,
+      no.favoritos ? el('p', { classe: 'dica', texto: 'Pastas e snippets na ordem em que foram favoritados. As pastas acompanham o conteúdo da origem. Para tirar um favorito, clique na estrela amarela (ou marque-o e aperte Ctrl+D).' }) : null,
       no.favoritos ? confirmandoLimparFavoritos
         ? el('div', { classe: 'confirmacao', role: 'alertdialog', 'aria-label': 'Limpar favoritos' },
-          el('p', { texto: 'Desmarcar todos os favoritos? Os snippets continuarão nas pastas de origem.' }),
+          el('p', { texto: 'Desmarcar todas as pastas e snippets favoritos? O conteúdo continuará nas pastas de origem.' }),
           el('button', { type: 'button', classe: 'perigo-forte', aoClicar: async () => {
             const r = await api.limparFavoritos();
             if (r.ok) { confirmandoLimparFavoritos = false; cursor = null; await recarregar(); }
@@ -594,8 +612,10 @@
           } }, 'Limpar favoritos'),
           el('button', { type: 'button', aoClicar: () => { confirmandoLimparFavoritos = false; renderPainel(); } }, 'Cancelar'))
         : el('button', { type: 'button', aoClicar: () => { confirmandoLimparFavoritos = true; renderPainel(); } }, 'Limpar favoritos') : null,
-      el('p', { classe: 'dica', texto: `${no.total} ${no.total === 1 ? 'snippet' : 'snippets'}. Enter, ou as setas para a direita e para a esquerda, abrem e fecham.` }),
-      no.favoritos ? null : remocaoPasta?.chave === chaveDe(no)
+      el('p', { classe: 'dica', texto: `${no.total} ${no.favoritos ? 'favorito(s)' : no.total === 1 ? 'snippet' : 'snippets'}. Enter, ou as setas para a direita e para a esquerda, abrem e fecham.` }),
+      no.referencia ? el('div', { classe: 'acoes' },
+        el('button', { type: 'button', aoClicar: () => abrirOriginal(no) }, 'Abrir pasta de origem'),
+        botaoEstrela(no)) : no.favoritos ? null : remocaoPasta?.chave === chaveDe(no)
         ? el('div', { classe: 'confirmacao', role: 'alertdialog', 'aria-label': 'Confirmar remoção da pasta' },
           el('p', { texto: `Remover “${remocaoPasta.caminho}”, incluindo ${remocaoPasta.subpastas} subpasta(s) e ${remocaoPasta.quantidade} snippet(s), só deste computador? Os atalhos deixarão de funcionar. Você poderá restaurar em Configurações.` }),
           el('button', { id: 'confirmar-remocao-pasta', type: 'button', classe: 'perigo-forte', disabled: removendoPasta, aoClicar: confirmarRemocaoPasta }, removendoPasta ? 'Removendo...' : 'Remover pasta'),
@@ -676,12 +696,12 @@
   async function alternarFavorito(s) {
     if (!s) return;
     try {
-      const r = await api.alternarFavorito({ id: s.id });
+      const r = await api.alternarFavorito(s.tipo === 'pasta' || s.tipo === 'arquivo' ? { chave: s.chaveOriginal || chaveDe(s) } : { id: s.id });
       if (!r.ok) {
         definirMensagem(r.mensagem || 'Não foi possível mudar os favoritos.', 'erro');
         return;
       }
-      definirMensagem(r.favorito ? `${s.trigger} adicionado aos favoritos.` : `${s.trigger} removido dos favoritos.`, '');
+      definirMensagem(r.favorito ? `${s.trigger || s.nome} adicionado aos favoritos.` : `${s.trigger || s.nome} removido dos favoritos.`, '');
       await recarregar();
     } catch {
       definirMensagem('Não foi possível mudar os favoritos. Tente de novo.', 'erro');
@@ -1139,7 +1159,7 @@
     } else if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'd') {
       // Ctrl+D favorita ou desfavorita o snippet marcado (Marco 19).
       evento.preventDefault();
-      if (selecionado()) alternarFavorito(selecionado());
+      if (linhaDoCursor()?.no && !linhaDoCursor().no.favoritos) alternarFavorito(linhaDoCursor().no.tipo === 'snippet' ? linhaDoCursor().no.snippet : linhaDoCursor().no);
     } else if (evento.key === 'Enter' && (evento.ctrlKey || evento.metaKey)) {
       // Ctrl+Enter insere o snippet marcado; o Enter sozinho continua copiando o texto.
       evento.preventDefault();
