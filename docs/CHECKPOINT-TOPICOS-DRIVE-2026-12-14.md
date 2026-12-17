@@ -4,6 +4,8 @@ Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
 ## Meu uso — 0.9.21 candidata, 17/12/2026
 
+**Ajuste posterior na mesma versão, solicitado pelo usuário:** removida a seção Ordem da Biblioteca das Configurações, incluindo instruções, botão Voltar à ordem alfabética e sua confirmação. Removidos os tratadores desses elementos da página, preservando o restante das Configurações. O instalador 0.9.21 foi recompilado com esse ajuste.
+
 Implementada a seção Meu uso no menu lateral, entre Biblioteca e Configurações, sem novos controles permanentes na Biblioteca. Recentes lista até 50 snippets distintos, na ordem das últimas ações; Mais utilizados soma cópias e inserções e desempata pelo último uso. Cada linha mostra título/atalho/origem, data ou quantidade, e ações Inserir, Copiar e Abrir na Biblioteca. Há busca local tolerante a erros; ao filtrar, conserva a ordem da lista. Campos são preenchidos pelo formulário existente. Abrir na Biblioteca guarda consulta/facetas/seleção/expansão e oferece Voltar à busca anterior; ao sair da Biblioteca sem edição aberta, restaura esse contexto. Uma edição ou formulário em andamento impede substituição por outro tópico, preservando o rascunho.
 
 Persistência: `meu-uso.json` e `.bak` no userData, separados de oficiais, ajustes, favoritos e remoções de pastas. O arquivo contém só `{arquivo,trigger,copias,insercoes,ultimoUso}` e a ordem de recentes; nenhuma cópia do conteúdo, resposta ou dado do clipboard. Arquivo ausente começa vazio, leitura inválida é preservada e bloqueia gravações/limpeza do histórico. Gravação em fila com temporário e rename, backup anterior e tratamento de falhas sem invalidar uma cópia/inserção concluída. IPC de leitura/resumo/limpeza verifica a origem da janela.

@@ -204,5 +204,5 @@ test('janela: alça só fora da busca e fora da pasta Favoritos; Alt+↑/↓; o 
   assert.match(js, /if \(!arrasteDaAlca \|\| !achado \|\| !podeArrastar\(achado\.linha\)\) \{\s*e\.preventDefault\(\);/);
   assert.match(js, /api\.moverOrdem\(\{ pai: pai \|\| CHAVE_RAIZ, filhos: nos\.map\(chaveDeOrdem\) \}\)/);
   const html = fs.readFileSync(path.join(raiz, 'src', 'renderer', 'principal', 'index.html'), 'utf8');
-  for (const id of ['ordem-restaurar', 'ordem-confirmar', 'ordem-restaurar-confirmar', 'ordem-restaurar-cancelar', 'ordem-mensagem']) assert.match(html, new RegExp(`id="${id}"`));
+  for (const id of ['titulo-ordem', 'ordem-restaurar', 'ordem-confirmar', 'ordem-restaurar-confirmar', 'ordem-restaurar-cancelar', 'ordem-mensagem']) assert.doesNotMatch(html, new RegExp(`id="${id}"`));
 });
