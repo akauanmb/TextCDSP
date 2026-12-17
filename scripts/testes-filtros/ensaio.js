@@ -40,6 +40,47 @@ app.whenReady().then(async () => {
         webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, preload: path.join(raiz, 'src/preload', tipo + '.js') } });
       janelas.push(w); w.webContents.on('console-message', (_, ...args) => { const t = args.join(' '); if (t.includes('Uncaught')) erros.push(t); });
       await w.loadFile(path.join(raiz, 'src/renderer', tipo, 'index.html'));
+      if (tipo === 'rapido') {
+        await esperar(w, () => document.querySelector('#total-favoritos').textContent === '2');
+        const contar = () => avaliar(w, () => document.querySelectorAll('#resultados [role="option"]').length);
+        assert.equal(await contar(), 0);
+        assert.equal(await avaliar(w, () => document.querySelector('#total-resultados').textContent), '');
+        assert.equal(await avaliar(w, () => !!document.querySelector('#filtros-combinados, #filtro-peca, #filtro-guia, .card-filtro')), false);
+        assert.equal(await avaliar(w, () => document.querySelector('#favoritos').hidden), false);
+        verificacoes.push('rapido: inicial vazio, favoritos no bloco próprio e ausência de cards/filtros avançados');
+        await clicar(w, '#alternar-favoritos');
+        assert.equal(await avaliar(w, () => document.querySelector('#favoritos').hidden), true);
+        assert.equal(await contar(), 0);
+        await mudar(w, 'busca', 'Ministerio Publico'); assert.equal(await contar(), 50);
+        assert(await avaliar(w, () => document.querySelector('#total-resultados').textContent.startsWith('50 de ')));
+        await mudar(w, 'busca', '   '); assert.equal(await contar(), 0);
+        assert.equal(await avaliar(w, () => document.querySelector('#total-resultados').textContent), '');
+        verificacoes.push('rapido: recolher favoritos não cria resultados; limpar consulta remove lista e contagem');
+        await mudar(w, 'busca', ''); await mudar(w, 'filtro-pasta', 'Tópicos/Medicamentos/Canabidiol');
+        assert.equal(await contar(), 3);
+        await clicar(w, '#todas-pastas'); assert.equal(await contar(), 0);
+        w.webContents.send('rapido:mostrado', { focar: false });
+        await esperar(w, () => !document.querySelector('#favoritos').hidden);
+        assert.equal(await contar(), 0);
+        verificacoes.push('rapido: pasta explícita mostra conteúdo; Todas as pastas e recarga voltam ao estado vazio');
+        for (const [largura, altura] of [[360, 470], [280, 360]]) {
+          w.setContentSize(largura, altura);
+          await mudar(w, 'busca', 'Minsterio Publico');
+          assert(await avaliar(w, () => document.querySelector('footer').getBoundingClientRect().bottom <= innerHeight + 1));
+          assert(await avaliar(w, () => document.querySelector('#resultados').getBoundingClientRect().height >= 60));
+          assert(await avaliar(w, () => document.querySelector('#filtro-pasta').getBoundingClientRect().right <= innerWidth));
+          await avaliar(w, () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+          await fs.writeFile(path.join(saida, 'rapido-' + largura + '.png'), (await w.webContents.capturePage()).toPNG());
+        }
+        verificacoes.push('rapido: resultados e rodapé acessíveis em 360 × 470 e 280 × 360, sem controles cortados');
+        w.setContentSize(360, 470); await mudar(w, 'busca', '');
+        if (!await avaliar(w, () => document.querySelector('#favoritos').hidden)) await clicar(w, '#alternar-favoritos');
+        await avaliar(w, () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        await fs.writeFile(path.join(saida, 'rapido.png'), (await w.webContents.capturePage()).toPNG());
+        assert.equal(await contar(), 0);
+        verificacoes.push('rapido: retorno ao repouso não duplica favoritos nos resultados');
+        w.destroy(); continue;
+      }
       await esperar(w, () => document.querySelector('[data-tipo-filtro="topicos"]'));
       const seletor = tipo === 'rapido' ? '#resultados [role="option"]' : '#lista .item-snippet';
       const ids = () => avaliar(w, s => [...document.querySelectorAll(s)].map(e => e.dataset.id || e.dataset.chave.replace(/^snippet:/, '')), seletor);
@@ -56,7 +97,6 @@ app.whenReady().then(async () => {
       assert.equal(await avaliar(w, () => document.querySelectorAll('#filtros-combinados img, #filtros-combinados script').length), 0);
       verificacoes.push(tipo + ': cinco filtros combinados, contagens por identidade, sugestões identificadas e texto seguro');
 
-      if (tipo === 'rapido') await clicar(w, '.filtros-avancados summary');
       await avaliar(w, () => document.querySelector('#filtros-combinados').scrollTop = 0);
       await avaliar(w, () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
       await fs.writeFile(path.join(saida, tipo + '.png'), (await w.webContents.capturePage()).toPNG());
@@ -95,14 +135,6 @@ app.whenReady().then(async () => {
       snippets = originais; w.webContents.send(tipo === 'rapido' ? 'rapido:mostrado' : 'biblioteca:mudou', { focar: false });
       await esperar(w, () => document.querySelector('#filtro-guia option[value="A"]'));
       verificacoes.push(tipo + ': sem classificação disponível; recarga remove origem indisponível e preserva consulta e demais filtros');
-      if (tipo === 'rapido') {
-        w.setContentSize(280, 360);
-        await mudar(w, 'filtro-peca', 'Contestação'); await mudar(w, 'filtro-pasta', 'Tópicos/Medicamentos/Canabidiol'); await mudar(w, 'filtro-guia', 'A');
-        assert(await avaliar(w, () => document.querySelector('footer').getBoundingClientRect().bottom <= innerHeight + 1));
-        assert(await avaliar(w, () => document.querySelector('#resultados').getBoundingClientRect().height >= 30));
-        assert(await avaliar(w, () => document.querySelector('#filtros-combinados').getBoundingClientRect().right <= innerWidth));
-        verificacoes.push('rapido: filtros abertos e condições ativas cabem em 280 × 360, com lista e rodapé acessíveis');
-      }
       w.destroy();
     }
     assert.deepEqual(erros, []); assert.deepEqual(favoritos, ['fora0', 'a']);

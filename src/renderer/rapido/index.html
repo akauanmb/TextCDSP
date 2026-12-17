@@ -7,7 +7,6 @@
   <title>TextCDSP</title>
   <link rel="stylesheet" href="estilo.css">
   <link rel="stylesheet" href="../comum/origem.css">
-  <link rel="stylesheet" href="../comum/filtrosBiblioteca.css">
 </head>
 <body>
   <header class="topo">
@@ -19,10 +18,9 @@
        e os resultados ocupam o espaço dele (os favoritos que combinam vêm primeiro nos resultados). -->
   <section class="bloco busca">
     <input id="busca" type="search" spellcheck="false" autocomplete="off" placeholder="Buscar atalho, nome ou texto" aria-label="Buscar snippets">
-    <label class="filtro-pasta" for="filtro-pasta">Subpasta
+    <label class="filtro-pasta" for="filtro-pasta">Pasta
       <select id="filtro-pasta"><option value="">Todas as pastas</option></select>
     </label>
-    <div id="filtros-combinados"></div>
     <div id="navegacao-pasta" class="navegacao-pasta" hidden>
       <button id="voltar-pasta" type="button">↑ Voltar</button>
       <button id="todas-pastas" type="button">Todas as pastas</button>
@@ -63,14 +61,11 @@
   </footer>
 
   <script src="../../shared/busca.js"></script>
-  <script src="../../shared/classificacaoConteudo.js"></script>
-  <script src="../../shared/filtrosBiblioteca.js"></script>
   <script src="../../shared/inserir.js"></script>
   <script src="../../shared/formatacao.js"></script>
   <script src="../../shared/arvore.js"></script>
   <script src="../../shared/painelRapido.js"></script>
   <script src="../comum/formularioCampos.js"></script>
-  <script src="../comum/filtrosBiblioteca.js"></script>
   <script src="rapido.js"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 {
   "ok": true,
   "verificacoes": [
-    "rapido: cinco filtros combinados, contagens por identidade, sugestões identificadas e texto seguro",
-    "rapido: teclado dos seletores preservado e ação usa ID original depois de filtrar",
-    "rapido: remoção individual preserva outras condições, zero resultados não apaga escolhas e limpar restaura navegação",
-    "rapido: sem classificação disponível; recarga remove origem indisponível e preserva consulta e demais filtros",
-    "rapido: filtros abertos e condições ativas cabem em 280 × 360, com lista e rodapé acessíveis",
+    "rapido: inicial vazio, favoritos no bloco próprio e ausência de cards/filtros avançados",
+    "rapido: recolher favoritos não cria resultados; limpar consulta remove lista e contagem",
+    "rapido: pasta explícita mostra conteúdo; Todas as pastas e recarga voltam ao estado vazio",
+    "rapido: resultados e rodapé acessíveis em 360 × 470 e 280 × 360, sem controles cortados",
+    "rapido: retorno ao repouso não duplica favoritos nos resultados",
     "principal: cinco filtros combinados, contagens por identidade, sugestões identificadas e texto seguro",
     "principal: teclado dos seletores preservado e ação usa ID original depois de filtrar",
     "principal: remoção individual preserva outras condições, zero resultados não apaga escolhas e limpar restaura navegação",

@@ -2,6 +2,14 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Painel compacto simplificado — 0.9.19 candidata, 17/12/2026
+
+Após as imagens enviadas pelo usuário, removidos cards de tipo, filtros por peça/guia e chips do painel rápido. Esses recursos permanecem na Biblioteca; o painel não carrega seus scripts/estilos nem herda condições avançadas. Mantidos busca aproximada, seletor de pasta, navegação por pastas favoritas, favoritos e formulários. Corrigida a regressão da 0.9.18: `resultados()` não pesquisa nem retorna itens quando a consulta está vazia (inclusive só espaços) e Todas as pastas está selecionado. Não há contagem no repouso; favoritos aparecem somente no bloco próprio e podem ser recolhidos. Selecionar explicitamente uma pasta continua exibindo seu conteúdo sem exigir texto.
+
+Validação: **1.076 testes Node** e **27 cenários Electron** — nove de painel simplificado/Biblioteca em `scripts/testes-filtros/ensaio.js`, dez de busca/pastas e oito de pastas favoritas. Conferidos tamanhos 360×470 e 280×360, repouso, limpar busca, recolher favoritos, voltar a Todas as pastas, recarga, limite e teclado. Capturas: `tmp/filtros-combinados/rapido.png` (repouso), `rapido-360.png` e `rapido-280.png` (busca); relatório `resultado.json`. Conteúdo e fluxo de copiar/inserir não foram alterados. A pendência histórica de imagens no Docs permanece.
+
+Instalador candidato: `dist/TextCDSP-Setup-0.9.19.exe`. Não instalado automaticamente, não publicado, sem push. Alternativas discutidas para uma etapa futura: botão Filtros abrindo uma tela temporária com Aplicar/Limpar e indicador visível de condições; manter filtros avançados apenas na Biblioteca; atalhos para buscas salvas. Nenhuma dessas novas alternativas foi implementada nesta correção.
+
 ## Cards e filtros combinados — 0.9.18 candidata, 17/12/2026
 
 Primeira etapa da proposta `TextCDSP_0.7.html`: Biblioteca e painel rápido recebem cards de tipo com cores/texto/contagens; filtros por peça, subpasta e guia de origem; chips para remover cada condição e Limpar filtros. A consulta também tem chip próprio. As condições combinam-se por interseção, sem alterar a ordenação de qualidade da busca aproximada nem os favoritos. Contagens usam IDs únicos, respeitam consulta e demais condições e desconsideram apenas a seleção da própria faceta, permitindo escolher alternativas. O limite de 50 vale depois dos filtros. Combinações vazias mantêm as escolhas. Recarga limpa somente opções indisponíveis no acervo completo, conservando consulta e outras condições.

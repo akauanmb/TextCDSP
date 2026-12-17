@@ -202,9 +202,3 @@ body.preenchendo .bloco.busca, body.preenchendo #bloco-favoritos { display: none
 .item-pasta > button { border: 1px solid var(--borda); border-radius: 4px; background: var(--suave); font: inherit; padding: 4px; cursor: pointer; }
 .item-pasta > button.estrela { border: 0; background: transparent; color: var(--estrela-vazia); font-size: 18px; }
 .item-pasta > button.estrela.favorito { color: var(--estrela); }
-
-.bloco.busca > #filtros-combinados { flex: 0 1 auto; min-height: 0; max-height: 170px; overflow-y: auto; }
-.bloco.busca > input, .bloco.busca > .filtro-pasta, .navegacao-pasta { flex-shrink: 0; }
-.bloco.busca { flex: 0 1 auto; min-height: 0; max-height: calc(100% - 150px); }
-body.buscando .bloco.busca { max-height: none; }
-body.buscando #resultados { min-height: 60px; }

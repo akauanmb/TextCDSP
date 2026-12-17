@@ -56,7 +56,13 @@ test('com texto ou filtro de pasta, os favoritos somem e os resultados ocupam o 
   assert.match(script, /document\.body\.classList\.toggle\('buscando', ativo\)/);
   assert.match(estilo, /body\.buscando #resultados \{ flex: 1 1 auto; min-height: 0; max-height: none; \}/);
   // os favoritos que combinam vêm primeiro: a busca recebe a lista dos favoritos
-  assert.match(script, /CDSPFiltrosBiblioteca\.pesquisar\(itens, filtrosUI\.valores\(\), favoritos\.filter\(f => f\.tipo !== 'pasta'\)/);
+  assert.match(script, /resultadosDaBusca\(itens, \$\('busca'\)\.value, \{ favoritos: favoritos\.filter\(f => f\.tipo !== 'pasta'\), pasta/);
+});
+
+test('painel compacto não monta filtros avançados e não lista resultados sem consulta nem pasta', () => {
+  assert.doesNotMatch(pagina, /filtros-combinados|classificacaoConteudo\.js|filtrosBiblioteca\.(?:js|css)/);
+  assert.doesNotMatch(script, /CDSPControlesFiltros|filtrosUI/);
+  assert.match(script, /if \(!buscando\(\)\) return \[\];/);
 });
 
 test('clicar fora não fecha: nenhum tratador de "blur" esconde o painel', () => {
