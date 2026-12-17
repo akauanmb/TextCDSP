@@ -1,6 +1,6 @@
 'use strict';
 
-// Janela principal do TextCDSP (Marco 11): menu lateral com "Biblioteca" e "Configurações". Substitui as duas
+// Janela principal do TextCDSP: Biblioteca, Meu uso e Configurações. Substitui as duas
 // janelas separadas. Uma única janela: se já existir, só vem para a frente, na seção pedida.
 //
 // Canais IPC (só da própria janela; nada além disso existe):
@@ -16,6 +16,7 @@
 //   janela:secao                  (do processo principal para a página: abre numa seção)
 //   janela:preencher              (do processo principal para a página: abre o formulário de um atalho, Marco 21)
 //   biblioteca:mudou              (do processo principal para a página: a lista precisa ser relida)
+//   uso:listar, uso:resumo, uso:limpar; uso:mudou (aviso para a página)
 // Não carrega conteúdo remoto, não navega, não abre outras janelas e nega qualquer permissão.
 
 const { BrowserWindow, ipcMain, shell, dialog } = require('electron');
@@ -23,10 +24,13 @@ const areaTransferencia = require('./areaTransferencia');
 const { carregarBiblioteca, prepararCopia, prepararInsercao, prepararCampos, moverNaOrdem, restaurarOrdem, salvarPessoal, excluirPessoal, corrigirSimbolosPessoais, alternarFavorito } = require('./biblioteca');
 const { lerOficial, salvarOficial, removerOficial, restaurarOficial, listarAjustes, corrigirSimbolosAjustes } = require('./oficiais');
 const pastas = require('./pastas');
+const uso = require('./meuUso');
+const { montarListas } = require('../shared/meuUso');
+const { podeInserir } = require('../shared/inserir');
 const { limparFavoritos } = require('./biblioteca');
 
 const LIMITE_PROBLEMAS = 200;
-const SECOES = Object.freeze(['biblioteca', 'configuracoes']);
+const SECOES = Object.freeze(['biblioteca', 'meu-uso', 'configuracoes']);
 
 /**
  * @param {object} p
@@ -64,6 +68,19 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
   function notificarMudanca() {
     if (existe()) janela.webContents.send('biblioteca:mudou');
   }
+  function notificarUso() { if (existe()) janela.webContents.send('uso:mudou'); }
+
+  ipcMain.handle('uso:resumo', somenteDaJanela(() => uso.resumo(caminhos)));
+  ipcMain.handle('uso:limpar', somenteDaJanela(async pedido => {
+    const r = await uso.limpar(caminhos, pedido); if (r.ok) notificarUso(); return r;
+  }));
+  ipcMain.handle('uso:listar', somenteDaJanela(async () => {
+    const lido = uso.ler(caminhos), biblioteca = await carregarBiblioteca(caminhos);
+    const listas = montarListas(lido.dados, biblioteca.snippets);
+    const enxugar = ({ snippet: s, ...registro }) => ({ ...registro, id: s.id, trigger: s.trigger, label: s.label,
+      categoria: s.categoria, origem: s.origem, podeInserir: podeInserir(s), precisaPreencher: s.precisaPreencher });
+    return { recentes: listas.recentes.map(enxugar), maisUtilizados: listas.maisUtilizados.map(enxugar), erro: lido.erro };
+  }));
 
   // ---- Biblioteca ----
 
@@ -73,21 +90,21 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
   const lerAreaDeTransferencia = () => areaTransferencia.lerTexto();
 
   ipcMain.handle('biblioteca:copiar', somenteDaJanela(async (pedido) => {
-    const preparo = await prepararCopia(caminhos, pedido, undefined, { lerAreaDeTransferencia });
-    if (!preparo.ok) return preparo;
-    // Para html, vai o html e o texto puro: o Google Docs usa o html e mantém negrito, listas etc.
-    if (preparo.html) await areaTransferencia.escreverFormatado({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}) });
-    else await areaTransferencia.escreverTexto(preparo.texto);
-    return { ok: true, comFormatacao: Boolean(preparo.html) };
+    return uso.executarRegistrando({ caminhos, pedido, acao: 'copiar', aoMudar: notificarUso, log,
+      preparar: aoPreparar => prepararCopia(caminhos, pedido, undefined, { lerAreaDeTransferencia, aoPreparar }),
+      executar: async preparo => {
+        // Mantém exatamente os mesmos formatos de clipboard do preparo original.
+        if (preparo.html) await areaTransferencia.escreverFormatado({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}) });
+        else await areaTransferencia.escreverTexto(preparo.texto);
+        return { ok: true, comFormatacao: Boolean(preparo.html) };
+      } });
   }));
 
-  // Inserir: o texto é montado AQUI, a partir do id, e podeInserir é conferida de novo. A inserção roda sem a página
-  // esperar, porque ela própria minimiza a janela; falhas chegam à pessoa por notificação.
+  // Aguarda a inserção real: Meu uso só registra depois de ela terminar com sucesso.
   ipcMain.handle('biblioteca:inserir', somenteDaJanela(async (pedido) => {
-    const preparo = await prepararInsercao(caminhos, pedido, undefined, { lerAreaDeTransferencia });
-    if (!preparo.ok) return preparo;
-    inserirTexto({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}), trigger: preparo.trigger }).catch((erro) => log.erro('Falha ao inserir o texto', erro));
-    return { ok: true };
+    return uso.executarRegistrando({ caminhos, pedido, acao: 'inserir', aoMudar: notificarUso, log,
+      preparar: aoPreparar => prepararInsercao(caminhos, pedido, undefined, { lerAreaDeTransferencia, aoPreparar }),
+      executar: preparo => inserirTexto({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}), trigger: preparo.trigger }) });
   }));
 
   // Os campos do formulário de preenchimento (Marco 21). As respostas voltam em biblioteca:inserir e biblioteca:copiar.
@@ -442,7 +459,7 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
     return propria;
   }
 
-  return { abrir, abrirParaPreencher, minimizar, minimizarEAguardar, voltarDepoisDeInserir, notificarMudanca, obterJanela: () => (existe() ? janela : null), SECOES };
+  return { abrir, abrirParaPreencher, minimizar, minimizarEAguardar, voltarDepoisDeInserir, notificarMudanca, notificarUso, obterJanela: () => (existe() ? janela : null), SECOES };
 }
 
 module.exports = { criarJanelaPrincipal, SECOES };

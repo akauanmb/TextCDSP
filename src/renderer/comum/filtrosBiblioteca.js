@@ -19,7 +19,10 @@
     avancados.open = !compacto;
     const peca = el('select', { id: 'filtro-peca', 'aria-describedby': 'aviso-peca' });
     const guia = el('select', { id: 'filtro-guia' });
-    const aviso = el('p', { id: 'aviso-peca', classe: 'aviso-filtros', texto: 'Peças com * incluem sugestões pelo título e origem. Confira a aplicação.' });
+    const explicacao = el('span', { texto: ' Confira se este tópico se aplica à peça escolhida.' }); explicacao.hidden = true;
+    const informacao = el('button', { type: 'button', texto: 'ⓘ', title: 'Sobre a classificação sugerida', 'aria-label': 'Sobre a classificação sugerida', 'aria-expanded': 'false' });
+    informacao.addEventListener('click', () => { explicacao.hidden = !explicacao.hidden; informacao.setAttribute('aria-expanded', String(!explicacao.hidden)); });
+    const aviso = el('p', { id: 'aviso-peca', classe: 'aviso-filtros', texto: 'Classificação sugerida ' }, informacao, explicacao);
     avancados.append(el('summary', { texto: 'Peça processual e guia de origem' }),
       el('label', { classe: 'filtro-pasta', for: 'filtro-peca', texto: 'Peça processual' }, peca),
       el('label', { classe: 'filtro-pasta', for: 'filtro-guia', texto: 'Guia de origem' }, guia), aviso);
@@ -35,7 +38,7 @@
     guia.addEventListener('change', () => alterar('guia', guia.value));
     function preencher(campo, opcoes, titulo, selecionado) {
       campo.replaceChildren(el('option', { value: '', texto: titulo }), ...opcoes.map(o => el('option', {
-        value: o.id, texto: `${o.nome}${o.sugerida ? ' *' : ''} (${o.total})`, title: o.nome,
+        value: o.id, texto: `${o.nome}${o.sugerida ? ' — sugerida' : ''} (${o.total})`, title: o.nome,
       })));
       campo.value = selecionado;
       campo.title = campo.selectedOptions[0]?.textContent || titulo;
@@ -87,9 +90,14 @@
         const b = el('button', { type: 'button', classe: 'limpar-filtros', texto: 'Limpar filtros', 'data-limpar-filtros': '' });
         b.addEventListener('click', () => { limpar(); aoMudar(); campoBusca.focus(); }); ativos.append(b);
       }
-      aviso.hidden = !facetas.pecas.some(p => p.sugerida);
+      aviso.hidden = !facetas.pecas.some(p => p.id === estado.peca && p.sugerida);
     }
-    return { valores, temExtras, limpar, atualizar };
+    function definir(valores) {
+      for (const chave of ['tipo', 'peca', 'guia']) estado[chave] = valores[chave] || '';
+      campoPasta.value = valores.pasta || ''; campoBusca.value = valores.texto || '';
+      atualizar({ reconciliar: true });
+    }
+    return { valores, temExtras, limpar, atualizar, definir };
   }
   window.CDSPControlesFiltros = { criar };
 })();

@@ -13,6 +13,7 @@
 .filtros-avancados .filtro-pasta { flex-direction: column; align-items: stretch; gap: 3px; margin: 5px 0; }
 .aviso-filtros { margin: 5px 0; color: #5b6773; font-size: 11px; line-height: 1.35; }
 .aviso-filtros[hidden] { display: none; }
+.aviso-filtros button { padding: 0 3px; border: 0; background: transparent; color: #294369; cursor: pointer; font: inherit; }
 .filtros-ativos { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
 .filtros-ativos:empty { display: none; }
 .filtros-ativos button { max-width: 100%; padding: 3px 6px; border: 1px solid #b7c7db; border-radius: 10px; background: #eef3fb; color: #294369; font: inherit; font-size: 11px; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

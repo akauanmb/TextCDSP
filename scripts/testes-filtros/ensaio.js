@@ -196,7 +196,7 @@ app.whenReady().then(async () => {
       assert.equal(await avaliar(w, () => document.querySelector('#total-resultados').textContent), '1 resultado');
       assert.equal(await avaliar(w, () => document.querySelectorAll('[data-remover-filtro]').length), 5);
       assert.equal(await avaliar(w, () => document.querySelector('#filtro-guia option[value="B"]').textContent), 'Origem B (1)');
-      assert(await avaliar(w, () => document.querySelector('#filtro-peca').selectedOptions[0].textContent.includes('*')));
+      assert(await avaliar(w, () => document.querySelector('#filtro-peca').selectedOptions[0].textContent.includes('sugerida')));
       assert.equal(await avaliar(w, () => document.querySelectorAll('#filtros-combinados img, #filtros-combinados script').length), 0);
       verificacoes.push(tipo + ': cinco filtros combinados, contagens por identidade, sugestões identificadas e texto seguro');
 

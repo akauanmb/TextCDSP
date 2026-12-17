@@ -102,6 +102,7 @@
   let removendoPasta = false;
   let confirmandoLimparFavoritos = false;
   let mensagem = { texto: '', tipo: '' };
+  let consultaUso = null;
   const filtrosUI = window.CDSPControlesFiltros.criar({ raiz: $('filtros-combinados'), campoBusca: $('busca'),
     campoPasta: $('filtro-pasta'), obterSnippets: () => dados.snippets, aoMudar: aoMudarBusca });
 
@@ -235,6 +236,8 @@
 
   // Monta as linhas visíveis: a árvore (só o que está aberto) ou, com texto na busca, os resultados em lista plana.
   function reconstruirLinhas() {
+    document.querySelector('#secao-biblioteca .busca').hidden = Boolean(consultaUso);
+    $('retorno-meu-uso').hidden = !consultaUso;
     filtrosUI.atualizar();
     const texto = $('busca').value;
     const pasta = $('filtro-pasta').value;
@@ -1202,4 +1205,31 @@
     .catch(() => {
       mostrarNoPainel(el('p', { classe: 'vazio-painel', texto: 'Não foi possível carregar a lista de snippets.' }));
     });
+
+  function restaurarConsultaUso() {
+    if (!consultaUso || formulario || preenchendo) return;
+    const anterior = consultaUso; consultaUso = null;
+    filtrosUI.definir(anterior.filtros);
+    abertos.clear(); for (const c of anterior.abertos) abertos.add(c);
+    selecionadoId = anterior.id; cursor = anterior.cursor;
+    atualizarLista();
+  }
+  $('restaurar-busca-uso').addEventListener('click', () => { restaurarConsultaUso(); $('busca').focus(); });
+  window.CDSPComum.aoMudarSecao(secao => { if (secao !== 'biblioteca') restaurarConsultaUso(); });
+  window.CDSPBiblioteca = { abrirDoUso: async (id, preencher = false) => {
+    await cargaInicial;
+    const bloqueado = () => formulario || preenchendo;
+    if (bloqueado()) return { ok: false, mensagem: 'Conclua ou cancele a edição aberta na Biblioteca antes de abrir outro tópico.' };
+    await recarregar();
+    if (bloqueado()) return { ok: false, mensagem: 'Há uma edição aberta na Biblioteca.' };
+    const s = dados.snippets.find(x => x.id === id);
+    if (!s) return { ok: false, mensagem: 'Este snippet não está disponível. Atualize a lista.' };
+    if (!consultaUso) consultaUso = { filtros: filtrosUI.valores(), id: selecionadoId, cursor, abertos: [...abertos] };
+    filtrosUI.limpar();
+    for (const c of chavesDosAncestrais(arvore, id)) abertos.add(c);
+    marcarSnippet(id); atualizarLista(); irParaSecao('biblioteca');
+    if (preencher) await abrirPreenchimento(s);
+    else $('lista').focus();
+    return { ok: true };
+  } };
 })();

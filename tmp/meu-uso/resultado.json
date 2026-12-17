@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "verificacoes": [
+    "Menu Meu uso abre listas vazias em seção própria, sem controles adicionais na Biblioteca",
+    "Copiar atalho e favoritar não contam; copiar conteúdo preserva HTML e payload nativo e conta uma vez",
+    "Inserção da janela aguarda conclusão real; falha não conta; sucesso conserva formatação nativa",
+    "Ações de Copiar/Inserir da própria seção atualizam uso e preservam a busca local",
+    "Recentes ordena pelo último uso; Mais utilizados por frequência; busca local tolera digitação e mantém as listas",
+    "Abrir na Biblioteca preserva filtros anteriores e não descarta um rascunho de edição aberto",
+    "Preencher e inserir reutiliza o formulário real; cancelar não conta e respostas ficam fora do histórico",
+    "Pessoal renomeado mantém histórico; remover pasta oculta oficiais e restaurar recupera suas quantidades",
+    "Configurações cancela ou limpa listas independentemente, preservando snippets e favoritos",
+    "IPC de Meu uso recusa outra janela; nenhuma exceção nas páginas"
+  ]
+}

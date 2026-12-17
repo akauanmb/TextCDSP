@@ -1,6 +1,7 @@
 'use strict';
 
 const { metadadosDoSnippet } = require('../shared/filtrosBiblioteca');
+const uso = require('./meuUso');
 
 // Lógica de disco da janela Biblioteca, sem Electron (os caminhos vêm por parâmetro):
 //   - monta a lista de snippets (oficiais + pessoais);
@@ -220,7 +221,7 @@ async function carregarBiblioteca(caminhos, { aplicadoEm = null, agora = new Dat
  * @param {{id: string, modo: "atalho"|"texto"}} pedido
  * @returns {Promise<{ok: boolean, texto?: string, html?: string|null, mensagem?: string}>}
  */
-async function prepararCopia(caminhos, pedido, agora = new Date(), { lerAreaDeTransferencia = async () => '' } = {}) {
+async function prepararCopia(caminhos, pedido, agora = new Date(), { lerAreaDeTransferencia = async () => '', aoPreparar = () => {} } = {}) {
   if (!pedido || typeof pedido.id !== 'string' || (pedido.modo !== 'atalho' && pedido.modo !== 'texto')) {
     return { ok: false, mensagem: 'Algo deu errado. Feche e abra a janela e tente de novo.' };
   }
@@ -228,6 +229,7 @@ async function prepararCopia(caminhos, pedido, agora = new Date(), { lerAreaDeTr
   const item = itens.find((i) => i.visivel.id === pedido.id);
   if (!item) return { ok: false, mensagem: 'Este snippet não existe mais. A lista foi atualizada.' };
   if (pedido.modo === 'atalho') return { ok: true, texto: item.bruto.trigger, html: null };
+  aoPreparar(item.visivel);
   // Copiar do formulário de preenchimento (Marco 21): o texto com as respostas, como o Inserir.
   if (pedido.respostas !== undefined && item.bruto.preenchimento && item.bruto.preenchimento.possivel) {
     const r = await textoPreenchido(item.bruto, pedido.respostas, agora, lerAreaDeTransferencia);
@@ -271,12 +273,13 @@ async function prepararCampos(caminhos, pedido, agora = new Date()) {
  * é colado) e `texto` sai dele; nos outros, a chave `html` não existe.
  * @returns {Promise<{ok: true, texto: string, html?: string, trigger: string} | {ok: false, mensagem: string}>}
  */
-async function prepararInsercao(caminhos, pedido, agora = new Date(), { lerAreaDeTransferencia = async () => '' } = {}) {
+async function prepararInsercao(caminhos, pedido, agora = new Date(), { lerAreaDeTransferencia = async () => '', aoPreparar = () => {} } = {}) {
   if (!pedido || typeof pedido.id !== 'string') return { ok: false, mensagem: 'Algo deu errado. Feche e abra a janela e tente de novo.' };
   const { itens } = await montar(caminhos, agora);
   const item = itens.find((i) => i.visivel.id === pedido.id);
   if (!item) return { ok: false, mensagem: 'Este snippet não existe mais. A lista foi atualizada.' };
   if (!podeInserir(item.bruto)) return { ok: false, mensagem: MENSAGEM_NAO_INSERIVEL };
+  aoPreparar(item.visivel);
   // Com variáveis (Marco 21): as respostas do formulário, conferidas aqui, e o texto montado aqui.
   if (item.bruto.temVariaveis) {
     const r = await textoPreenchido(item.bruto, pedido.respostas, agora, lerAreaDeTransferencia);
@@ -371,6 +374,7 @@ function salvarPessoal(caminhos, entrada) {
     if (editar && valor.trigger !== entrada.triggerOriginal) {
       await acompanharFavoritos(caminhos, (lista) => renomearFavorito(lista, ARQUIVO_PESSOAL, entrada.triggerOriginal, valor.trigger));
       await acompanharOrdem(caminhos, (ordem) => renomearNaOrdem(ordem, `snippet:${ARQUIVO_PESSOAL}::${entrada.triggerOriginal}`, `snippet:${ARQUIVO_PESSOAL}::${valor.trigger}`));
+      await acompanharUso(caminhos, ARQUIVO_PESSOAL, entrada.triggerOriginal, valor.trigger);
     }
     return { ok: true, trigger: valor.trigger };
   });
@@ -388,6 +392,11 @@ async function acompanharFavoritos(caminhos, alterar) {
   } catch {
     // o atalho foi gravado; o favorito fica como estava
   }
+}
+
+async function acompanharUso(caminhos, arquivo, de, para) {
+  if (!caminhos.uso) return;
+  try { await uso.mudarPessoal(caminhos, arquivo, de, para); } catch { /* Histórico não impede a edição já gravada. */ }
 }
 
 /**
@@ -504,6 +513,7 @@ function excluirPessoal(caminhos, { trigger } = {}) {
     await gravarPessoal(caminhos, novo, anterior);
     // Atalho excluído: sai dos favoritos (um pessoal não "volta", ao contrário de um oficial removido).
     await acompanharFavoritos(caminhos, (lista) => removerFavorito(lista, { arquivo: ARQUIVO_PESSOAL, trigger }));
+    await acompanharUso(caminhos, ARQUIVO_PESSOAL, trigger, null);
     return { ok: true, trigger };
   });
 }

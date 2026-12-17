@@ -21,6 +21,7 @@ app.whenReady().then(async()=>{
   const geral=(await B.carregarBiblioteca(c)).snippets.find(s=>s.trigger===';geral');assert((await O.salvarOficial(c,{id:geral.id,trigger:';geral',label:'Geral editado',texto:'Texto editado'},deps)).ok);
   const w=new BrowserWindow({show:false,width:1100,height:820,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,preload:path.join(raiz,'src/preload/principal.js')}});
   const notificar=()=>w.webContents.send('biblioteca:mudou');
+  ipcMain.handle('uso:resumo',()=>({erro:null,temRecentes:false,temContagens:false}));
   ipcMain.handle('biblioteca:listar',()=>B.carregarBiblioteca(c));ipcMain.handle('config:ler',()=>({}));ipcMain.handle('oficial:ajustes',()=>O.listarAjustes(c));
   ipcMain.handle('pastas:preparar-remocao',(_,p)=>P.prepararRemocao(c,p));ipcMain.handle('pastas:listar-removidas',()=>P.listarPastasRemovidas(c));
   ipcMain.handle('pastas:restaurar-todas',async()=>{const r=await P.restaurarTodasPastas(c,deps);if(r.ok)notificar();return r;});

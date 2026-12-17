@@ -1,20 +1,25 @@
 'use strict';
 
-// Ponte entre a janela principal (Biblioteca + Configurações) e o processo principal.
+// Ponte entre a janela principal (Biblioteca, Meu uso e Configurações) e o processo principal.
 // Expõe só as funções abaixo, uma por canal IPC; nada além disso chega à página.
 //   biblioteca:listar, biblioteca:copiar, biblioteca:inserir, pessoal:salvar, pessoal:excluir, pessoal:abrir-arquivo,
 //   biblioteca:corrigir-simbolos, favoritos:alternar, biblioteca:campos, ordem:mover, ordem:restaurar
 //   oficial:ler, oficial:salvar, oficial:remover, oficial:restaurar, oficial:ajustes
 //   config:ler, config:salvar, fonte:escolher, fonte:testar
 //   atualizacao:analisar, atualizacao:instalar
+//   uso:listar, uso:resumo, uso:limpar
 //   janela:minimizar-para-icone, janela:minimizar-para-painel (da página para o processo principal)
-// e três avisos do processo principal para a página: biblioteca:mudou, janela:secao e janela:preencher.
+// Avisos: biblioteca:mudou, janela:secao, janela:preencher e uso:mudou.
 
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('textcdsp', {
   // Biblioteca
   listar: () => ipcRenderer.invoke('biblioteca:listar'),
+  listarUso: () => ipcRenderer.invoke('uso:listar'),
+  resumoUso: () => ipcRenderer.invoke('uso:resumo'),
+  limparUso: pedido => ipcRenderer.invoke('uso:limpar', pedido),
+  aoMudarUso: chamar => ipcRenderer.on('uso:mudou', () => chamar()),
   copiar: (pedido) => ipcRenderer.invoke('biblioteca:copiar', pedido),
   inserir: (pedido) => ipcRenderer.invoke('biblioteca:inserir', pedido),
   lerCampos: (pedido) => ipcRenderer.invoke('biblioteca:campos', pedido),

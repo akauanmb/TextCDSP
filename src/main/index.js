@@ -28,6 +28,7 @@ const { acaoDoAtalho } = require('../shared/atalhoGlobal');
 const { carregarBiblioteca, prepararCopia, prepararInsercao, prepararCampos, alternarFavorito } = require('./biblioteca');
 const { criarInseridor } = require('./inserir');
 const areaTransferencia = require('./areaTransferencia');
+const uso = require('./meuUso');
 const { textoStatusOficiais, falhaPassageira } = require('../shared/statusOficiais');
 const { deveVerificarAgora } = require('../shared/agendaAtualizacao');
 const { ARGUMENTO_INICIO_WINDOWS, iniciadoPeloWindows } = require('../shared/inicioWindows');
@@ -376,11 +377,13 @@ function iniciarAplicativo() {
   // Copiar e Inserir do painel montam o texto AQUI, pelo id, como os da janela completa (src/main/biblioteca.js).
   async function copiarDoPainel(pedido) {
     // Com as respostas do formulário do painel, o texto sai preenchido (e a área de transferência só é lida antes).
-    const preparo = await prepararCopia(caminhos, { ...pedido, modo: 'texto' }, undefined, { lerAreaDeTransferencia: () => areaTransferencia.lerTexto() });
-    if (!preparo.ok) return preparo;
-    if (preparo.html) await areaTransferencia.escreverFormatado({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}) });
-    else await areaTransferencia.escreverTexto(preparo.texto);
-    return { ok: true };
+    return uso.executarRegistrando({ caminhos, pedido: { ...pedido, modo: 'texto' }, acao: 'copiar', log, aoMudar: () => janelaPrincipal?.notificarUso(),
+      preparar: aoPreparar => prepararCopia(caminhos, { ...pedido, modo: 'texto' }, undefined, { lerAreaDeTransferencia: () => areaTransferencia.lerTexto(), aoPreparar }),
+      executar: async preparo => {
+        if (preparo.html) await areaTransferencia.escreverFormatado({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}) });
+        else await areaTransferencia.escreverTexto(preparo.texto);
+        return { ok: true };
+      } });
   }
 
   // A estrela do painel: o mesmo favoritar da janela completa (Marco 19), achado pelo id. A janela relê a lista.
@@ -395,12 +398,12 @@ function iniciarAplicativo() {
 
   async function inserirDoPainel(pedido) {
     // Atalho só com data ou área de transferência: sem formulário, o texto é montado aqui (Marco 21).
-    const preparo = await prepararInsercao(caminhos, pedido, undefined, { lerAreaDeTransferencia: () => areaTransferencia.lerTexto() });
-    if (!preparo.ok) return preparo;
     // Marco 26: o formulário aberto pelo gancho com o painel fechado não traz o painel de volta depois de inserir.
     const doGancho = origemDoFormulario !== null && Boolean(pedido.respostas);
     try {
-      return await inseridorDoPainel.inserir({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}), trigger: preparo.trigger });
+      return await uso.executarRegistrando({ caminhos, pedido, acao: 'inserir', log, aoMudar: () => janelaPrincipal?.notificarUso(),
+        preparar: aoPreparar => prepararInsercao(caminhos, pedido, undefined, { lerAreaDeTransferencia: () => areaTransferencia.lerTexto(), aoPreparar }),
+        executar: preparo => inseridorDoPainel.inserir({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}), trigger: preparo.trigger }) });
     } finally {
       // Inserir não fecha o painel (docs/MARCOS.md, decisão 7): ele volta, sem tirar o foco do programa da pessoa.
       if (doGancho) concluirFormularioDoGancho();
@@ -434,7 +437,10 @@ function iniciarAplicativo() {
           if(encerrando||instalando)return true;
         const falta=ESPERA_PARA_O_ESPANSO_APAGAR_MS-(Date.now()-chegadaNativa);
         if(falta>0)await new Promise(r=>setTimeout(r,falta));
-          await inseridorNativo.inserir(preparoNativo);return true;
+          await uso.executarRegistrando({ caminhos, pedido: { id: atalhoNativo.id }, acao: 'inserir', log,
+            aoMudar: () => janelaPrincipal?.notificarUso(),
+            preparar: async aoPreparar => { aoPreparar(atalhoNativo); return preparoNativo; },
+            executar: preparo => inseridorNativo.inserir(preparo) });return true;
       }
     }
     return false;
@@ -534,9 +540,9 @@ function iniciarAplicativo() {
     caminhos,
     log,
     inserir: async (pedido) => {
-      const preparo = await prepararInsercao(caminhos, pedido, undefined, { lerAreaDeTransferencia: () => areaTransferencia.lerTexto() });
-      if (!preparo.ok) return preparo;
-      return inseridorDaJanelaPequena.inserir({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}), trigger: preparo.trigger });
+      return uso.executarRegistrando({ caminhos, pedido, acao: 'inserir', log, aoMudar: () => janelaPrincipal?.notificarUso(),
+        preparar: aoPreparar => prepararInsercao(caminhos, pedido, undefined, { lerAreaDeTransferencia: () => areaTransferencia.lerTexto(), aoPreparar }),
+        executar: preparo => inseridorDaJanelaPequena.inserir({ texto: preparo.texto, html: preparo.html, ...(preparo.docsNativo ? {docsNativo:preparo.docsNativo} : {}), trigger: preparo.trigger }) });
     },
     copiar: copiarDoPainel,
     focarJanela: (janela) => focador.focar(janela),

@@ -48,6 +48,8 @@ function criarCaminhos({ empacotado, resourcesPath, appPath, userData }) {
     // Favoritos (Marco 19): só neste computador; nunca vão para o Espanso nem para outras pessoas.
     favoritos: path.join(userData, 'favoritos.json'),
     favoritosBak: path.join(userData, 'favoritos.json.bak'),
+    uso: path.join(userData, 'meu-uso.json'),
+    usoBak: path.join(userData, 'meu-uso.json.bak'),
     // Ordem manual da Biblioteca (Marco 22): só neste computador.
     ordem: path.join(userData, 'ordem.json'),
     ordemBak: path.join(userData, 'ordem.json.bak'),

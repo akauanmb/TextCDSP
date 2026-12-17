@@ -19,7 +19,7 @@ const semComentariosJs = (texto) => texto.replace(/\/\*[\s\S]*?\*\//g, '').repla
 const semComentariosHtml = (texto) => texto.replace(/<!--[\s\S]*?-->/g, '');
 const htmlPrincipalCru = ler('src', 'renderer', 'principal', 'index.html');
 const htmlPrincipal = semComentariosHtml(htmlPrincipalCru);
-const scriptsDaPagina = ['comum.js', 'editor.js', 'biblioteca.js', 'configuracoes.js', 'principal.js'];
+const scriptsDaPagina = ['comum.js', 'editor.js', 'biblioteca.js', 'meuUso.js', 'configuracoes.js', 'principal.js'];
 
 // ---------------------------------------------------------------------------
 // Arquivos
@@ -116,16 +116,17 @@ test('janelaPrincipal.js: só os canais da Biblioteca, das Configurações e da 
     'janela:minimizar-para-icone', 'janela:minimizar-para-painel', 'oficial:ajustes', 'oficial:ler', 'oficial:remover', 'oficial:restaurar', 'oficial:salvar', 'ordem:mover', 'ordem:restaurar',
     'pastas:listar-removidas', 'pastas:preparar-remocao', 'pastas:remover', 'pastas:restaurar', 'pastas:restaurar-todas',
     'pessoal:abrir-arquivo', 'pessoal:excluir', 'pessoal:salvar',
+    'uso:limpar', 'uso:listar', 'uso:resumo',
   ]);
   assert.equal(canaisDe(codigo, /ipcMain\.on\('([^']+)'/g).length, 0);
   // Os avisos do processo principal para a página.
-  assert.deepEqual(canaisDe(codigo, /webContents\.send\('([^']+)'/g), ['biblioteca:mudou', 'janela:preencher', 'janela:preencher', 'janela:secao', 'janela:secao']);
+  assert.deepEqual(canaisDe(codigo, /webContents\.send\('([^']+)'/g), ['biblioteca:mudou', 'janela:preencher', 'janela:preencher', 'janela:secao', 'janela:secao', 'uso:mudou']);
 });
 
 test('preload da janela principal: um canal por função, e os mesmos do processo principal', () => {
   const codigo = ler('src', 'preload', 'principal.js');
   assert.deepEqual(canaisDe(codigo, /invoke\('([^']+)'/g), canaisDe(ler('src', 'main', 'janelaPrincipal.js'), /ipcMain\.handle\('([^']+)'/g));
-  assert.deepEqual(canaisDe(codigo, /ipcRenderer\.on\('([^']+)'/g), ['biblioteca:mudou', 'janela:preencher', 'janela:secao']);
+  assert.deepEqual(canaisDe(codigo, /ipcRenderer\.on\('([^']+)'/g), ['biblioteca:mudou', 'janela:preencher', 'janela:secao', 'uso:mudou']);
 });
 
 test('ícone flutuante: só icone:mover, icone:abrir e icone:menu, no processo principal e no preload', () => {
@@ -143,7 +144,7 @@ test('o Inserir: canal só da janela principal; o texto sai do processo principa
   assert.match(codigo, /ipcMain\.handle\('biblioteca:inserir', somenteDaJanela\(/);
   // O tratador usa o id para montar o texto (prepararInsercao) e só passa adiante o que ela devolveu.
   const trecho = codigo.slice(codigo.indexOf("'biblioteca:inserir'"), codigo.indexOf("'pessoal:salvar'"));
-  assert.match(trecho, /prepararInsercao\(caminhos, pedido, undefined, \{ lerAreaDeTransferencia \}\)/);
+  assert.match(trecho, /prepararInsercao\(caminhos, pedido, undefined, \{ lerAreaDeTransferencia, aoPreparar \}\)/);
   assert.match(trecho, /inserirTexto\(\{ texto: preparo\.texto, html: preparo\.html, .*trigger: preparo\.trigger \}\)/);
   assert.match(trecho, /docsNativo:preparo\.docsNativo/);
   assert.doesNotMatch(trecho, /pedido\.docsNativo/);

@@ -13,6 +13,7 @@
   <nav class="menu" aria-label="Menu principal">
     <p class="marca">TextCDSP <img class="marca-icone" src="../../../assets/icon48.png" alt="" draggable="false"></p>
     <button id="menu-biblioteca" type="button" class="item-menu" data-secao="biblioteca">Biblioteca</button>
+    <button id="menu-meu-uso" type="button" class="item-menu" data-secao="meu-uso">Meu uso</button>
     <button id="menu-configuracoes" type="button" class="item-menu" data-secao="configuracoes">Configurações</button>
     <div class="menu-rodape">
       <button id="minimizar-painel" type="button">Minimizar para o painel</button>
@@ -42,6 +43,10 @@
             <div id="filtros-combinados"></div>
             <p id="total-resultados" class="total-resultados" role="status" aria-live="polite"></p>
           </div>
+          <div id="retorno-meu-uso" class="retorno-uso" hidden>
+            <span>Aberto a partir de Meu uso.</span>
+            <button id="restaurar-busca-uso" type="button">Voltar à busca anterior</button>
+          </div>
           <div class="acoes-lista">
             <button id="expandir-todos" type="button">Expandir todos</button>
             <button id="recolher-todos" type="button">Recolher todos</button>
@@ -54,6 +59,21 @@
       </div>
 
       <footer id="rodape" class="rodape"></footer>
+    </div>
+
+    <div id="secao-meu-uso" class="secao" hidden>
+      <main class="meu-uso">
+        <h1>Meu uso</h1>
+        <p class="ajuda">Uso registrado pelo TextCDSP neste computador.</p>
+        <div class="uso-abas" role="tablist" aria-label="Histórico de uso">
+          <button id="uso-recentes" type="button" role="tab" aria-selected="true" aria-controls="uso-resultados">Recentes</button>
+          <button id="uso-frequentes" type="button" role="tab" aria-selected="false" aria-controls="uso-resultados" tabindex="-1">Mais utilizados</button>
+        </div>
+        <input id="uso-busca" type="search" spellcheck="false" autocomplete="off" placeholder="Buscar nesta lista" aria-label="Buscar em Meu uso">
+        <p id="uso-resumo" class="ajuda" role="status" aria-live="polite"></p>
+        <p id="uso-mensagem" class="mensagem" role="status" aria-live="polite"></p>
+        <div id="uso-resultados" role="tabpanel" aria-labelledby="uso-recentes"><ul id="uso-lista"></ul></div>
+      </main>
     </div>
 
     <div id="secao-configuracoes" class="secao" hidden>
@@ -80,6 +100,21 @@
           <h2 id="titulo-opcoes">Opções</h2>
           <label class="opcao"><input id="iniciar-windows" type="checkbox"> Iniciar com o Windows</label>
           <label class="opcao"><input id="minimizar-icone" type="checkbox"> Ao minimizar, transformar a janela num ícone flutuante</label>
+        </section>
+
+        <section class="cartao" aria-labelledby="titulo-uso">
+          <h2 id="titulo-uso">Meu uso</h2>
+          <p class="ajuda">Limpar recentes mantém as quantidades. Zerar contagens mantém a lista de recentes. Os favoritos e snippets são preservados.</p>
+          <div class="linha">
+            <button id="uso-limpar-recentes" type="button">Limpar recentes</button>
+            <button id="uso-zerar-contagens" type="button">Zerar contagens</button>
+          </div>
+          <div id="uso-confirmar" class="confirmacao" role="alertdialog" aria-label="Confirmar limpeza de Meu uso" hidden>
+            <p id="uso-confirmar-texto"></p>
+            <button id="uso-confirmar-sim" type="button" class="perigo">Confirmar</button>
+            <button id="uso-confirmar-nao" type="button">Cancelar</button>
+          </div>
+          <p id="uso-config-mensagem" class="ajuda" role="status" aria-live="polite"></p>
         </section>
 
         <section class="cartao" aria-labelledby="titulo-ajustes">
@@ -166,6 +201,7 @@
   <script src="../comum/filtrosBiblioteca.js"></script>
   <script src="editor.js"></script>
   <script src="biblioteca.js"></script>
+  <script src="meuUso.js"></script>
   <script src="configuracoes.js"></script>
   <script src="principal.js"></script>
 </body>
