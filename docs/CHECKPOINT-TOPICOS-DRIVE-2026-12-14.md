@@ -2,6 +2,18 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Tela temporária de filtros — 0.9.20 candidata, 17/12/2026
+
+Implementada a alternativa aprovada: botão Filtros no painel abre diálogo nativo com tipo, peça, pasta/subpasta e guia de origem. Seletor de pasta também passou para essa tela. Na lista ficam botão com contador discreto e Limpar, visível apenas quando há condições aplicadas. O contador considera essas quatro dimensões, sem contar o texto digitado. Tooltip e nome acessível identificam as condições ativas. O diálogo tem corpo rolável e Aplicar/Limpar/Cancelar fixos, sem cards nem chips. Peça sugerida recebe identificação e explicação contextual curta, somente quando selecionada.
+
+As condições em edição não alteram resultados/contador até Aplicar. Cancelar ou Esc descarta o rascunho e retorna foco ao botão, sem recolher o painel. Ctrl+Enter aplica; Enter normal no seletor não insere snippet. Limpar fecha a tela (ou atua diretamente na lista), remove todas as condições e mantém a consulta. Consulta vazia sem filtros aplicados continua sem resultados. Pastas favoritas permanecem agrupadas no seletor; acesso direto a uma favorita aplica a pasta e atualiza contador. Trocar pasta mantém as demais condições. Biblioteca continua com os controles completos, independentes do painel.
+
+Estado dura enquanto existir a janela e é preservado ao reabrir o painel. Atualizar o acervo reconcilia aplicação e rascunho separadamente, ignorando consulta/outras condições para decidir disponibilidade: combinação sem resultados não perde escolhas. Guia/pasta removida sai dos filtros; consulta e condições válidas permanecem. Abrir formulário de atalho fecha o diálogo e descarta apenas rascunho, preservando condições aplicadas. Fontes, conteúdo e fluxo de cópia/inserção não foram alterados.
+
+Validação: **1.079 testes Node** e **35 cenários Electron** — 17 em `scripts/testes-filtros/ensaio.js`, dez de busca/pastas e oito de pastas favoritas. Conferidos Tab/Esc, retorno de foco, rascunho/cancelamento, aplicação, limpeza, limite, condições sem resultado, recarga, formulário e tamanhos 360×470/280×360. Evidências em `tmp/filtros-combinados/`: `tela-filtros-360.png`, `tela-filtros-280.png`, `filtros-aplicados-360.png`, `filtros-aplicados-280.png` e `resultado.json`. Código do diálogo em `src/renderer/rapido/filtros.js`; normalização/contagem/reconciliação em `src/shared/filtrosBiblioteca.js`. Perfis isolados seguem ignorados em `tmp/ensaio-pastas/dados-*`.
+
+Instalador candidato: `dist/TextCDSP-Setup-0.9.20.exe`. O build usou o Electron 45.5.0 já instalado em `node_modules/electron/dist`, após falha de DNS ao consultar github.com: `electron-builder.cmd --win nsis "--config.electronDist=node_modules/electron/dist"`. Conferência prévia dos oficiais e afterPack mantidas. Não instalado automaticamente, não publicado, sem push. A pendência histórica de imagens no Docs permanece. Recentes/Mais utilizados continuam como plano, ainda não implementados.
+
 ## Painel compacto simplificado — 0.9.19 candidata, 17/12/2026
 
 Após as imagens enviadas pelo usuário, removidos cards de tipo, filtros por peça/guia e chips do painel rápido. Esses recursos permanecem na Biblioteca; o painel não carrega seus scripts/estilos nem herda condições avançadas. Mantidos busca aproximada, seletor de pasta, navegação por pastas favoritas, favoritos e formulários. Corrigida a regressão da 0.9.18: `resultados()` não pesquisa nem retorna itens quando a consulta está vazia (inclusive só espaços) e Todas as pastas está selecionado. Não há contagem no repouso; favoritos aparecem somente no bloco próprio e podem ser recolhidos. Selecionar explicitamente uma pasta continua exibindo seu conteúdo sem exigir texto.

@@ -202,3 +202,22 @@ body.preenchendo .bloco.busca, body.preenchendo #bloco-favoritos { display: none
 .item-pasta > button { border: 1px solid var(--borda); border-radius: 4px; background: var(--suave); font: inherit; padding: 4px; cursor: pointer; }
 .item-pasta > button.estrela { border: 0; background: transparent; color: var(--estrela-vazia); font-size: 18px; }
 .item-pasta > button.estrela.favorito { color: var(--estrela); }
+
+.filtros-atalho { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.filtros-atalho button { padding: 4px 8px; border: 1px solid var(--borda); border-radius: 5px; background: var(--suave); color: var(--texto); font: inherit; cursor: pointer; }
+#quantidade-filtros { padding: 0 5px; border-radius: 8px; background: var(--azul); color: #fff; font-size: 11px; }
+#limpar-filtros-rapido { border-color: transparent; background: transparent; color: var(--fraco); font-size: 12px; }
+#limpar-filtros-rapido[hidden], #quantidade-filtros[hidden] { display: none; }
+#tela-filtros { position: fixed; inset: 8px; margin: 0; width: calc(100% - 16px); height: calc(100% - 16px); max-width: none; max-height: none; padding: 0; border: 1px solid var(--borda); border-radius: 6px; background: #fff; color: var(--texto); font: inherit; overflow: hidden; }
+#tela-filtros[open] { display: flex; flex-direction: column; }
+#tela-filtros::backdrop { background: #1f293366; }
+.filtros-cabecalho { padding: 10px 12px; border-bottom: 1px solid var(--borda); }
+.filtros-cabecalho h2 { margin: 0; font-size: 16px; }
+#filtros-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 12px 10px; }
+#filtros-corpo label { display: block; font-size: 12px; margin: 7px 0; }
+#filtros-corpo select { display: block; width: 100%; min-width: 0; margin-top: 4px; padding: 6px; border: 1px solid var(--borda); border-radius: 4px; background: #fff; color: var(--texto); font: inherit; }
+#filtros-corpo p { font-size: 11px; color: var(--fraco); margin: 6px 0; }
+.filtros-acoes { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--borda); }
+.filtros-acoes button { padding: 6px 9px; border: 1px solid var(--borda); border-radius: 4px; background: #fff; color: var(--texto); font: inherit; cursor: pointer; }
+.filtros-acoes button.principal { background: var(--azul); color: #fff; border-color: var(--azul); }
+#tela-filtros :focus-visible, .filtros-atalho button:focus-visible { outline: 2px solid var(--azul); outline-offset: -1px; }

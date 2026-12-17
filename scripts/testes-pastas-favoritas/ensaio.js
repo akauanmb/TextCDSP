@@ -18,7 +18,10 @@ async function esperar(w, f) {
 }
 const clicar = (w, seletor) => avaliar(w, s => { const e = document.querySelector(s); if (!e) throw Error(s); e.click(); }, seletor);
 const mudar = (w, id, valor) => avaliar(w, (id, valor) => {
+  const temporaria = !!document.querySelector('#tela-filtros') && id.startsWith('filtro-');
+  if (temporaria && !document.querySelector('#tela-filtros').open) document.querySelector('#abrir-filtros').click();
   const e = document.getElementById(id); e.value = valor; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  if (temporaria) document.querySelector('#filtros-aplicar').click();
 }, id, valor);
 
 app.whenReady().then(async () => {

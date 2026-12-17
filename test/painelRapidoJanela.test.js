@@ -56,11 +56,13 @@ test('com texto ou filtro de pasta, os favoritos somem e os resultados ocupam o 
   assert.match(script, /document\.body\.classList\.toggle\('buscando', ativo\)/);
   assert.match(estilo, /body\.buscando #resultados \{ flex: 1 1 auto; min-height: 0; max-height: none; \}/);
   // os favoritos que combinam vêm primeiro: a busca recebe a lista dos favoritos
-  assert.match(script, /resultadosDaBusca\(itens, \$\('busca'\)\.value, \{ favoritos: favoritos\.filter\(f => f\.tipo !== 'pasta'\), pasta/);
+  assert.match(script, /F\.pesquisar\(itens, \{ \.\.\.condicoes, texto: \$\('busca'\)\.value \}, favoritos\.filter/);
 });
 
-test('painel compacto não monta filtros avançados e não lista resultados sem consulta nem pasta', () => {
-  assert.doesNotMatch(pagina, /filtros-combinados|classificacaoConteudo\.js|filtrosBiblioteca\.(?:js|css)/);
+test('painel mantém controles na tela temporária e não lista resultados sem consulta nem filtros aplicados', () => {
+  assert.doesNotMatch(pagina, /filtros-combinados|comum\/filtrosBiblioteca\.(?:js|css)/);
+  assert.match(pagina, /<dialog id="tela-filtros"/);
+  assert.match(pagina, /id="quantidade-filtros" hidden/);
   assert.doesNotMatch(script, /CDSPControlesFiltros|filtrosUI/);
   assert.match(script, /if \(!buscando\(\)\) return \[\];/);
 });
@@ -117,7 +119,7 @@ test('Esc: fora do formulário recolhe o painel no ícone; no formulário, só v
   // 07/12/2026: o Esc fora do formulário recolhe o painel (antes, decisão 7 do Marco 20, não fazia nada). Ignora o Esc
   // que o formulário já tratou (defaultPrevented) e o que vem com o formulário aberto.
   assert.equal(codigo.split('Escape').length - 1, 1, 'um só tratador de Esc no painel');
-  assert.match(codigo, /if \(e\.key !== 'Escape' \|\| e\.defaultPrevented \|\| preenchendo\) return;\s*e\.preventDefault\(\);\s*api\.recolher\(\)/);
+  assert.match(codigo, /if \(e\.key !== 'Escape' \|\| e\.defaultPrevented \|\| preenchendo \|\| filtros\.estaAberta\(\)\) return;\s*e\.preventDefault\(\);\s*api\.recolher\(\)/);
   // Marco 26: o teclado do formulário está em src/renderer/comum/formularioCampos.js (o mesmo da janela pequena).
   const comum = semComentarios(ler('src', 'renderer', 'comum', 'formularioCampos.js'));
   assert.equal(comum.split('Escape').length - 1, 1);

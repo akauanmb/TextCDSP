@@ -22,7 +22,7 @@ for(const canal of ['rapido:favoritar','favoritos:alternar'])ipcMain.handle(cana
 ipcMain.handle('rapido:favoritos-expandido',()=>({ok:true}));
 const avaliar=(w,fn,...args)=>w.webContents.executeJavaScript('('+fn.toString()+')(...'+JSON.stringify(args)+')');
 async function esperar(w,fn){for(let i=0;i<100;i++){if(await avaliar(w,fn))return;await new Promise(r=>setTimeout(r,20));}throw Error('Interface não chegou ao estado esperado: '+fn);}
-async function mudar(w,id,valor){await avaliar(w,(id,valor)=>{const e=document.getElementById(id);e.value=valor;e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));},id,valor);}
+async function mudar(w,id,valor){await avaliar(w,(id,valor)=>{const temporaria=!!document.querySelector('#tela-filtros')&&id.startsWith('filtro-');if(temporaria&&!document.querySelector('#tela-filtros').open)document.querySelector('#abrir-filtros').click();const e=document.getElementById(id);e.value=valor;e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));if(temporaria)document.querySelector('#filtros-aplicar').click();},id,valor);}
 app.whenReady().then(async()=>{
  let codigo=0;
  try{
@@ -46,9 +46,11 @@ app.whenReady().then(async()=>{
    assert.notEqual(favoritos.includes('aba'),favoritoAnterior);
    await esperar(w,()=>document.querySelector('#filtro-pasta').value==='Tópicos/Terapias/ABA');
    const antes=acoes.length;
+   if(tipo==='rapido')await avaliar(w,()=>document.querySelector('#abrir-filtros').click());
    await avaliar(w,()=>document.querySelector('#filtro-pasta').focus());
    await avaliar(w,()=>{const e=new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true});document.activeElement.dispatchEvent(e);if(e.defaultPrevented)throw Error('O seletor perdeu seu teclado.');});
    assert.equal(acoes.length,antes);
+   if(tipo==='rapido')await avaliar(w,()=>document.querySelector('#filtros-cancelar').click());
    await avaliar(w,()=>document.querySelector('#busca').focus());
    w.webContents.sendInputEvent({type:'keyDown',keyCode:'Down'});w.webContents.sendInputEvent({type:'keyUp',keyCode:'Down'});
    w.webContents.sendInputEvent({type:'keyDown',keyCode:'Enter'});w.webContents.sendInputEvent({type:'keyUp',keyCode:'Enter'});
@@ -73,7 +75,7 @@ app.whenReady().then(async()=>{
     w.setContentSize(280,360);await mudar(w,'busca','');await mudar(w,'filtro-pasta','');
     await avaliar(w,()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     assert(await avaliar(w,()=>document.querySelector('footer').getBoundingClientRect().bottom<=innerHeight+1),'Rodapé fora do tamanho mínimo');
-    assert(await avaliar(w,()=>document.querySelector('#filtro-pasta').getBoundingClientRect().right<=innerWidth),'Filtro excede a largura mínima');
+    assert(await avaliar(w,()=>document.querySelector('#abrir-filtros').getBoundingClientRect().right<=innerWidth),'Filtro excede a largura mínima');
    }
    verificacoes.push(tipo+': vazio, filtro sem texto, recarga, Prompts e layout');
    if(tipo==='rapido')w.setContentSize(360,470);

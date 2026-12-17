@@ -84,5 +84,19 @@
     return { tipos, pecas: opcoesPecas, guias, pastas,
       totalTipos: correspondentes.filter(s => corresponde(s, filtros, 'tipo')).length };
   }
-  return { TIPOS, PECAS: PECAS.map(([nome]) => nome), SEM_PECA, SEM_GUIA, tipoDoConteudo, metadadosDoSnippet, corresponde, pesquisar, facetas };
+  const CHAVES_CONDICOES = ['tipo', 'peca', 'pasta', 'guia'];
+  function normalizarCondicoes(valores = {}) {
+    return Object.fromEntries(CHAVES_CONDICOES.map(chave => [chave, typeof valores[chave] === 'string' ? valores[chave].trim() : '']));
+  }
+  const contarCondicoes = valores => Object.values(normalizarCondicoes(valores)).filter(Boolean).length;
+  // Disponibilidade vem do acervo completo, não das outras condições nem da consulta atual.
+  function reconciliarCondicoes(snippets, valores, pastasExtras = []) {
+    const estado = normalizarCondicoes(valores), f = facetas(snippets);
+    const disponiveis = { tipo: f.tipos.map(t => t.id), peca: f.pecas.map(p => p.id),
+      pasta: [...f.pastas.map(p => p.id), ...pastasExtras], guia: f.guias.map(g => g.id) };
+    for (const chave of CHAVES_CONDICOES) if (!disponiveis[chave].includes(estado[chave])) estado[chave] = '';
+    return estado;
+  }
+  return { TIPOS, PECAS: PECAS.map(([nome]) => nome), SEM_PECA, SEM_GUIA, tipoDoConteudo, metadadosDoSnippet, corresponde, pesquisar, facetas,
+    normalizarCondicoes, contarCondicoes, reconciliarCondicoes };
 });

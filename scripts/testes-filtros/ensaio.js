@@ -17,18 +17,20 @@ let snippets = [...Array.from({ length: 60 }, (_, n) => criar('fora' + n, 'Conte
   criar('b', 'Agravo interno Ministério Público', 'Tópicos/Medicamentos/Canabidiol', 'B'),
   criar('c', 'Contestação Ministério Público geral', 'Tópicos/Medicamentos', 'B'),
   criar('d', 'Sem peça definida', 'Tópicos/Terapias', 'B'), criar('p', 'Contestação Ministério Público', 'Prompts', null)];
-let favoritos = ['fora0', 'a']; const acoes = [], erros = [], verificacoes = [];
+let favoritos = ['fora0', 'a'], recolhimentos = 0; const acoes = [], erros = [], verificacoes = [];
 const dados = () => ({ snippets: snippets.map(s => ({ ...s, favorito: favoritos.includes(s.id) })), favoritos, ordem: {}, prefixosTrigger: [';'] });
 for (const canal of ['biblioteca:listar', 'rapido:listar']) ipcMain.handle(canal, () => canal === 'rapido:listar' ? { ...P.montarListaDoPainel(dados()), favoritosExpandidos: true } : dados());
 ipcMain.handle('config:ler', () => ({})); ipcMain.handle('oficial:ajustes', () => ({ ajustes: [] })); ipcMain.handle('pastas:listar-removidas', () => ({ pastas: [] }));
 ipcMain.handle('rapido:favoritos-expandido', () => ({ ok: true }));
+ipcMain.handle('rapido:recolher', () => { recolhimentos++; return { ok: true }; });
+ipcMain.handle('rapido:formulario-fechado', () => ({ ok: true }));
 for (const canal of ['rapido:inserir', 'rapido:copiar', 'biblioteca:inserir', 'biblioteca:copiar']) ipcMain.handle(canal, (_, p) => { acoes.push(p); return { ok: true }; });
 for (const canal of ['rapido:favoritar', 'favoritos:alternar']) ipcMain.handle(canal, (_, p) => {
   favoritos = favoritos.includes(p.id) ? favoritos.filter(id => id !== p.id) : [...favoritos, p.id]; return { ok: true, favorito: favoritos.includes(p.id) };
 });
 const avaliar = (w, f, ...args) => w.webContents.executeJavaScript('(' + f.toString() + ')(...' + JSON.stringify(args) + ')');
 async function esperar(w, f) { for (let i = 0; i < 100; i++) { if (await avaliar(w, f)) return; await new Promise(r => setTimeout(r, 20)); } throw Error('Estado não atingido: ' + f); }
-const mudar = (w, id, valor) => avaliar(w, (id, valor) => { const e = document.getElementById(id); e.value = valor; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, id, valor);
+const mudar = (w, id, valor) => avaliar(w, (id, valor) => { const temporaria = !!document.querySelector('#tela-filtros') && id.startsWith('filtro-'); if(temporaria&&!document.querySelector('#tela-filtros').open)document.querySelector('#abrir-filtros').click(); const e = document.getElementById(id); e.value = valor; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); if(temporaria)document.querySelector('#filtros-aplicar').click(); }, id, valor);
 const clicar = (w, seletor) => avaliar(w, seletor => { const e = document.querySelector(seletor); if (!e) throw Error(seletor); e.click(); }, seletor);
 
 app.whenReady().then(async () => {
@@ -45,7 +47,7 @@ app.whenReady().then(async () => {
         const contar = () => avaliar(w, () => document.querySelectorAll('#resultados [role="option"]').length);
         assert.equal(await contar(), 0);
         assert.equal(await avaliar(w, () => document.querySelector('#total-resultados').textContent), '');
-        assert.equal(await avaliar(w, () => !!document.querySelector('#filtros-combinados, #filtro-peca, #filtro-guia, .card-filtro')), false);
+        assert.equal(await avaliar(w, () => !!document.querySelector('#filtros-combinados, .card-filtro, #tela-filtros[open]')), false);
         assert.equal(await avaliar(w, () => document.querySelector('#favoritos').hidden), false);
         verificacoes.push('rapido: inicial vazio, favoritos no bloco próprio e ausência de cards/filtros avançados');
         await clicar(w, '#alternar-favoritos');
@@ -68,7 +70,7 @@ app.whenReady().then(async () => {
           await mudar(w, 'busca', 'Minsterio Publico');
           assert(await avaliar(w, () => document.querySelector('footer').getBoundingClientRect().bottom <= innerHeight + 1));
           assert(await avaliar(w, () => document.querySelector('#resultados').getBoundingClientRect().height >= 60));
-          assert(await avaliar(w, () => document.querySelector('#filtro-pasta').getBoundingClientRect().right <= innerWidth));
+          assert(await avaliar(w, () => document.querySelector('#abrir-filtros').getBoundingClientRect().right <= innerWidth));
           await avaliar(w, () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
           await fs.writeFile(path.join(saida, 'rapido-' + largura + '.png'), (await w.webContents.capturePage()).toPNG());
         }
@@ -79,6 +81,107 @@ app.whenReady().then(async () => {
         await fs.writeFile(path.join(saida, 'rapido.png'), (await w.webContents.capturePage()).toPNG());
         assert.equal(await contar(), 0);
         verificacoes.push('rapido: retorno ao repouso não duplica favoritos nos resultados');
+
+        const editar = valores => avaliar(w, valores => {
+          for (const [chave, valor] of Object.entries(valores)) {
+            const campo = document.getElementById('filtro-' + chave); campo.value = valor;
+            campo.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        }, valores);
+        const selecao = { tipo: 'topicos', peca: 'Contestação', pasta: 'Tópicos/Medicamentos/Canabidiol', guia: 'A' };
+        await clicar(w, '#abrir-filtros'); await editar(selecao);
+        assert.equal(await contar(), 0);
+        assert.equal(await avaliar(w, () => document.querySelector('#quantidade-filtros').hidden), true);
+        assert.equal(await avaliar(w, () => document.querySelector('#filtros-previa').textContent), '1 resultado com esta seleção');
+        await clicar(w, '#filtros-cancelar');
+        assert.equal(await contar(), 0);
+        await clicar(w, '#abrir-filtros');
+        assert.equal(await avaliar(w, () => document.querySelector('#filtro-tipo').value), '');
+        verificacoes.push('rapido: rascunho não altera resultados ou contador; Cancelar descarta escolhas');
+
+        await editar(selecao); await clicar(w, '#filtros-aplicar');
+        assert.equal(await contar(), 1);
+        assert.equal(await avaliar(w, () => document.querySelector('#resultados [role="option"]').dataset.id), 'a');
+        assert.equal(await avaliar(w, () => document.querySelector('#quantidade-filtros').textContent), '4');
+        assert.equal(await avaliar(w, () => document.querySelector('#tela-filtros').open), false);
+        assert.equal(await avaliar(w, () => document.querySelector('#limpar-filtros-rapido').hidden), false);
+        assert.equal(await avaliar(w, () => document.activeElement.id), 'busca');
+        verificacoes.push('rapido: Aplicar combina quatro filtros antes do limite e mostra somente contador e Limpar');
+
+        await clicar(w, '#abrir-filtros'); await editar({ peca: 'Agravo interno' });
+        assert.equal(await avaliar(w, () => document.querySelector('#filtros-previa').textContent), '0 resultados com esta seleção');
+        assert.equal(await contar(), 1);
+        await avaliar(w, () => document.querySelector('#filtros-cancelar').focus());
+        w.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Tab' });
+        w.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab' });
+        await avaliar(w, () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        assert(await avaliar(w, () => !!document.activeElement.closest('#tela-filtros')));
+        w.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+        w.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+        await esperar(w, () => !document.querySelector('#tela-filtros').open);
+        await avaliar(w, () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        assert.equal(recolhimentos, 0); assert.equal(await contar(), 1);
+        assert.equal(await avaliar(w, () => document.activeElement.id), 'abrir-filtros');
+        verificacoes.push('rapido: Tab permanece na tela; Esc cancela sem recolher painel nem perder filtros aplicados');
+
+        await mudar(w, 'busca', 'Minsterio Publico');
+        await clicar(w, '#abrir-filtros'); await clicar(w, '#filtros-limpar');
+        assert.equal(await avaliar(w, () => document.querySelector('#busca').value), 'Minsterio Publico');
+        assert.equal(await avaliar(w, () => document.querySelector('#quantidade-filtros').hidden), true);
+        assert.equal(await contar(), 50);
+        await mudar(w, 'busca', ''); assert.equal(await contar(), 0);
+        verificacoes.push('rapido: Limpar fecha a tela, remove condições e preserva texto da busca; consulta vazia volta ao repouso');
+
+        await clicar(w, '#abrir-filtros'); await editar({ tipo: 'prompts', peca: 'Agravo interno', guia: 'A' });
+        const antesAcoes = acoes.length;
+        await avaliar(w, () => document.querySelector('#filtro-guia').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+        assert.equal(acoes.length, antesAcoes);
+        assert.equal(await avaliar(w, () => document.querySelector('#tela-filtros').open), true);
+        await avaliar(w, () => document.querySelector('#filtro-guia').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true })));
+        assert.equal(await avaliar(w, () => document.querySelector('#tela-filtros').open), false);
+        assert.equal(await contar(), 0);
+        assert.equal(await avaliar(w, () => document.querySelector('#quantidade-filtros').textContent), '3');
+        await clicar(w, '#limpar-filtros-rapido'); assert.equal(await contar(), 0);
+        verificacoes.push('rapido: Enter no seletor não insere; Ctrl+Enter aplica; seleção sem resultados mantém contador e pode ser limpa');
+
+        await clicar(w, '#abrir-filtros'); await editar(selecao); await clicar(w, '#filtros-aplicar');
+        await mudar(w, 'busca', 'Minsterio Publico'); await clicar(w, '#abrir-filtros'); await editar({ tipo: 'prompts' });
+        const corpus = snippets; snippets = snippets.filter(s => s.id !== 'a');
+        w.webContents.send('rapido:mostrado', { focar: true });
+        await esperar(w, () => ![...document.querySelector('#filtro-guia').options].some(o => o.value === 'A'));
+        assert.equal(await avaliar(w, () => document.querySelector('#tela-filtros').open), true);
+        assert.equal(await avaliar(w, () => document.querySelector('#filtro-tipo').value), 'prompts');
+        assert.equal(await avaliar(w, () => document.querySelector('#quantidade-filtros').textContent), '3');
+        await clicar(w, '#filtros-cancelar');
+        assert.equal(await avaliar(w, () => document.querySelector('#resultados [role="option"]').dataset.id), 'a2');
+        assert.equal(await avaliar(w, () => document.querySelector('#busca').value), 'Minsterio Publico');
+        snippets = corpus; w.webContents.send('rapido:mostrado', { focar: false });
+        await esperar(w, () => !!document.querySelector('#filtro-guia option[value="A"]'));
+        verificacoes.push('rapido: recarga reconcilia aplicados e rascunho separadamente, sem roubar foco ou manter guia ausente');
+
+        await clicar(w, '#abrir-filtros'); await editar({ guia: 'A' });
+        w.webContents.send('rapido:abrir-formulario', { id: 'a', trigger: ';a', label: 'Campos', campos: [] });
+        await esperar(w, () => !document.querySelector('#formulario').hidden);
+        assert.equal(await avaliar(w, () => document.querySelector('#tela-filtros').open), false);
+        await clicar(w, '#formulario-voltar');
+        assert.equal(await avaliar(w, () => document.querySelector('#quantidade-filtros').textContent), '3');
+        verificacoes.push('rapido: formulário de atalho pode abrir durante edição de filtros, descartando só o rascunho');
+
+        for (const [largura, altura] of [[360, 470], [280, 360]]) {
+          w.setContentSize(largura, altura); await clicar(w, '#abrir-filtros'); await editar(selecao);
+          assert(await avaliar(w, () => document.querySelector('#tela-filtros').getBoundingClientRect().right <= innerWidth));
+          assert(await avaliar(w, () => document.querySelector('.filtros-acoes').getBoundingClientRect().bottom <= innerHeight));
+          assert(await avaliar(w, () => document.querySelector('#filtros-aplicar').getBoundingClientRect().height >= 24));
+          assert.equal(await avaliar(w, () => document.querySelectorAll('#tela-filtros img, #tela-filtros script').length), 0);
+          await avaliar(w, () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+          await fs.writeFile(path.join(saida, 'tela-filtros-' + largura + '.png'), (await w.webContents.capturePage()).toPNG());
+          await clicar(w, '#filtros-aplicar');
+          assert(await avaliar(w, () => document.querySelector('footer').getBoundingClientRect().bottom <= innerHeight + 1));
+          assert(await avaliar(w, () => document.querySelector('#resultados').getBoundingClientRect().height >= 60));
+          await avaliar(w, () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+          await fs.writeFile(path.join(saida, 'filtros-aplicados-' + largura + '.png'), (await w.webContents.capturePage()).toPNG());
+        }
+        verificacoes.push('rapido: tela rolável e Aplicar/Limpar/Cancelar cabem nos dois tamanhos, sem reduzir a lista ao voltar');
         w.destroy(); continue;
       }
       await esperar(w, () => document.querySelector('[data-tipo-filtro="topicos"]'));

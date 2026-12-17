@@ -18,9 +18,10 @@
        e os resultados ocupam o espaço dele (os favoritos que combinam vêm primeiro nos resultados). -->
   <section class="bloco busca">
     <input id="busca" type="search" spellcheck="false" autocomplete="off" placeholder="Buscar atalho, nome ou texto" aria-label="Buscar snippets">
-    <label class="filtro-pasta" for="filtro-pasta">Pasta
-      <select id="filtro-pasta"><option value="">Todas as pastas</option></select>
-    </label>
+    <div class="filtros-atalho">
+      <button id="abrir-filtros" type="button" aria-haspopup="dialog" aria-controls="tela-filtros" aria-expanded="false">Filtros <span id="quantidade-filtros" hidden></span></button>
+      <button id="limpar-filtros-rapido" type="button" hidden>Limpar</button>
+    </div>
     <div id="navegacao-pasta" class="navegacao-pasta" hidden>
       <button id="voltar-pasta" type="button">↑ Voltar</button>
       <button id="todas-pastas" type="button">Todas as pastas</button>
@@ -38,6 +39,23 @@
     </button>
     <ul id="favoritos" class="lista" role="listbox" aria-label="Favoritos" hidden></ul>
   </section>
+
+  <dialog id="tela-filtros" aria-labelledby="titulo-filtros">
+    <div class="filtros-cabecalho"><h2 id="titulo-filtros">Filtros</h2></div>
+    <div id="filtros-corpo">
+      <label for="filtro-tipo">Tipo de conteúdo<select id="filtro-tipo"><option value="">Todos os tipos</option></select></label>
+      <label for="filtro-peca">Peça processual<select id="filtro-peca" aria-describedby="filtros-sugestao"><option value="">Todas as peças</option></select></label>
+      <p id="filtros-sugestao" hidden>Classificação sugerida. Confira a aplicação do tópico.</p>
+      <label for="filtro-pasta">Pasta e subpasta<select id="filtro-pasta"><option value="">Todas as pastas</option></select></label>
+      <label for="filtro-guia">Guia de origem<select id="filtro-guia"><option value="">Todas as guias</option></select></label>
+      <p id="filtros-previa" role="status" aria-live="polite"></p>
+    </div>
+    <div class="filtros-acoes">
+      <button id="filtros-aplicar" type="button" class="principal">Aplicar</button>
+      <button id="filtros-limpar" type="button">Limpar</button>
+      <button id="filtros-cancelar" type="button">Cancelar</button>
+    </div>
+  </dialog>
 
   <!-- Atalho com campos: o formulário de preenchimento aparece aqui, no lugar da busca e dos favoritos. -->
   <section id="formulario" class="bloco formulario" aria-labelledby="formulario-nome" hidden>
@@ -61,11 +79,14 @@
   </footer>
 
   <script src="../../shared/busca.js"></script>
+  <script src="../../shared/classificacaoConteudo.js"></script>
+  <script src="../../shared/filtrosBiblioteca.js"></script>
   <script src="../../shared/inserir.js"></script>
   <script src="../../shared/formatacao.js"></script>
   <script src="../../shared/arvore.js"></script>
   <script src="../../shared/painelRapido.js"></script>
   <script src="../comum/formularioCampos.js"></script>
+  <script src="filtros.js"></script>
   <script src="rapido.js"></script>
 </body>
 </html>

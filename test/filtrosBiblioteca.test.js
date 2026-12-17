@@ -17,6 +17,25 @@ const base = () => [s('a', 'Contestação'), s('b', 'Agravo interno'),
   s('c', 'Contestação e apelação', 'Tópicos/Medicamentos/Canabidiol', 'B'),
   s('d', 'Sem peça definida', 'Tópicos/Terapias', 'C'), s('e', 'Contestação', 'Prompts', null)];
 
+test('condições do painel contam somente tipo, peça, pasta e guia; consulta fica independente', () => {
+  assert.equal(F.contarCondicoes({ texto: 'Ministério Público' }), 0);
+  assert.equal(F.contarCondicoes({ tipo: 'topicos', peca: 'Contestação', pasta: 'Tópicos', guia: 'A', texto: 'texto' }), 4);
+  assert.deepEqual(F.normalizarCondicoes({ tipo: ' topicos ', pasta: null, guia: {}, texto: 'consulta' }), { tipo: 'topicos', peca: '', pasta: '', guia: '' });
+});
+test('reconciliação descarta apenas escolhas ausentes e mantém combinações sem resultado', () => {
+  const condicoes = { tipo: 'topicos', peca: 'Agravo interno', pasta: 'Tópicos/Medicamentos/Canabidiol', guia: 'A' };
+  assert.deepEqual(F.reconciliarCondicoes(base(), condicoes), condicoes);
+  assert.equal(F.pesquisar(base(), condicoes).length, 0);
+  assert.deepEqual(F.reconciliarCondicoes(base(), { ...condicoes, guia: 'inexistente' }), { ...condicoes, guia: '' });
+  assert.equal(F.reconciliarCondicoes([], { pasta: 'Tópicos/Vazia' }, ['Tópicos/Vazia']).pasta, 'Tópicos/Vazia');
+});
+test('rascunho e condições normalizadas são cópias independentes, inclusive ao limpar', () => {
+  const aplicado = F.normalizarCondicoes({ tipo: 'topicos', peca: 'Contestação' });
+  const rascunho = F.normalizarCondicoes(aplicado); rascunho.peca = 'Apelação';
+  assert.equal(aplicado.peca, 'Contestação'); assert.equal(rascunho.peca, 'Apelação');
+  assert.equal(F.contarCondicoes(F.normalizarCondicoes()), 0); assert.equal(F.contarCondicoes(aplicado), 2);
+});
+
 test('tipo dos cards separa tópicos, prompts, triagem, ofícios, consultas, equipe e pessoal', () => {
   for (const [pasta, tipo] of [['Tópicos/25. Procedimentos', 'topicos'], ['CDSP/Prompts', 'prompts'], ['CDSP - Triagem', 'triagem'],
     ['Ofícios', 'oficios'], ['Tabela SIGTAP', 'consultas'], ['Nomes e assinaturas', 'equipe'], ['Aline', 'outros']]) {

@@ -10,8 +10,9 @@
 
 (function () {
   const api = window.textcdspRapido;
-  const { listarPastas, origemDoSnippet, pesquisarSnippets } = window.CDSPBusca;
-  const { resultadosDaBusca, MARCAS_DO_RESUMO, ESTILOS_DO_RESUMO } = window.CDSPPainelRapido;
+  const { origemDoSnippet } = window.CDSPBusca;
+  const F = window.CDSPFiltrosBiblioteca;
+  const { MARCAS_DO_RESUMO, ESTILOS_DO_RESUMO } = window.CDSPPainelRapido;
   const { MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { normalizarCor, normalizarEndereco } = window.CDSPFormatacao;
   const { valoresIniciais, montarCampos, focarPrimeiro, tratarTeclas, focarAoAtivar } = window.CDSPFormularioCampos;
@@ -25,6 +26,8 @@
   let ocupado = false;
   // Atalho com campos: o formulário aberto no painel. { item, campos, valores } ou null.
   let preenchendo = null;
+  const filtros = window.CDSPTelaFiltros.criar({ obterItens: () => itens, obterPastas: () => pastas,
+    obterFavoritos: () => favoritos, obterTexto: () => $('busca').value, aoAplicar: aoMudarCondicoes });
 
   function el(tag, atributos, ...filhos) {
     const e = document.createElement(tag);
@@ -49,31 +52,19 @@
   }
 
   // Os favoritos desempatarão resultados da mesma qualidade de correspondência.
-  const buscando = () => $('busca').value.trim() !== '' || $('filtro-pasta').value !== '';
+  const buscando = () => $('busca').value.trim() !== '' || filtros.quantidade() > 0;
   const resultados = () => {
     if (!buscando()) return [];
-    const pasta = $('filtro-pasta').value;
-    const encontrados = resultadosDaBusca(itens, $('busca').value, { favoritos: favoritos.filter(f => f.tipo !== 'pasta'), pasta,
-      limite: pasta && !$('busca').value.trim() ? Infinity : 50 });
-    if (!pasta || $('busca').value.trim()) return encontrados;
+    const condicoes = filtros.valores(), pasta = condicoes.pasta;
+    const encontrados = F.pesquisar(itens, { ...condicoes, texto: $('busca').value }, favoritos.filter(f => f.tipo !== 'pasta').map(f => f.id))
+      .map(({ snippet, ...correspondencia }) => ({ ...snippet, correspondencia }));
+    if (!pasta || $('busca').value.trim() || condicoes.tipo || condicoes.peca || condicoes.guia) return encontrados.slice(0, 50);
     // Navegação abre um nível por vez; a busca continua incluindo todos os descendentes.
     const filhos = pastas.filter(p => p.pai === pasta);
     return [...filhos, ...encontrados.filter(s => !filhos.some(p => window.CDSPBusca.pertenceAPasta(s, p.pasta)))].slice(0, 50);
   };
   // A lista que as setas percorrem: os resultados, ou, sem busca, os favoritos (se estiverem abertos).
   const listaAtiva = () => (buscando() ? resultados() : favoritosExpandidos ? favoritos : []);
-
-  function atualizarPastas() {
-    const campo = $('filtro-pasta'), anterior = campo.value;
-    const favoritas = [...new Set(favoritos.filter(f => f.tipo === 'pasta').map(f => f.pasta))];
-    const caminhos = [...new Set([...listarPastas(itens), ...pastas.map(p => p.pasta)])];
-    const opcao = p => el('option', { value: p, texto: p.split('/').join(' › ') });
-    campo.replaceChildren(el('option', { value: '', texto: 'Todas as pastas' }),
-      ...(favoritas.length ? [el('optgroup', { label: 'Pastas favoritas' }, favoritas.map(opcao))] : []),
-      el('optgroup', { label: 'Pastas' }, caminhos.filter(p => !favoritas.includes(p)).map(opcao)));
-    campo.value = [...campo.options].some(o => o.value === anterior) ? anterior : '';
-    campo.title = campo.selectedOptions[0].textContent;
-  }
 
   // ---------------------------------------------------------------------
   // Desenho
@@ -188,7 +179,7 @@
   }
 
   function desenhar() {
-    const pasta = pastas.find(p => p.pasta === $('filtro-pasta').value);
+    const pasta = pastas.find(p => p.pasta === filtros.valores().pasta);
     $('navegacao-pasta').hidden = !pasta;
     $('favoritar-pasta').textContent = pasta?.favorito ? '★' : '☆';
     $('favoritar-pasta').setAttribute('aria-pressed', String(Boolean(pasta?.favorito)));
@@ -204,9 +195,9 @@
     $('bloco-favoritos').hidden = ativo;
     document.body.classList.toggle('buscando', ativo);
     desenharLista($('resultados'), encontrados, ativo ? 'Nenhum snippet encontrado.' : '');
-    const total = ativo ? pesquisarSnippets(itens, { texto, pasta: $('filtro-pasta').value }).length : 0;
+    const total = ativo ? F.pesquisar(itens, { ...filtros.valores(), texto }).length : 0;
     $('total-resultados').textContent = ativo ? `${encontrados.length < total ? `${encontrados.length} de ` : ''}${total} ${total === 1 ? 'resultado' : 'resultados'}` : '';
-    if (pasta && !texto) $('total-resultados').textContent = `${pasta.total} snippet(s) nesta pasta e subpastas`;
+    if (pasta && !texto && filtros.quantidade() === 1) $('total-resultados').textContent = `${total} snippet(s) nesta pasta e subpastas`;
   }
 
   // ---------------------------------------------------------------------
@@ -291,6 +282,7 @@
   // `doGancho` (Marco 26): a pessoa digitou o atalho em outro programa e o formulário abriu sozinho. O Espanso já apagou
   // o atalho; Cancelar (ou Esc) não escreve nada e, se o painel foi aberto só para isso, ele volta a ser o ícone.
   function comecarFormulario(item, r, doGancho) {
+    if (filtros.estaAberta()) filtros.cancelar(false);
     preenchendo = { item, trigger: r.trigger, label: r.label, campos: r.campos, valores: valoresIniciais(r.campos), doGancho };
     $('formulario-voltar').textContent = doGancho ? 'Cancelar' : 'Voltar';
     $('formulario-dica').textContent = doGancho ? 'Ctrl+Enter insere. Esc cancela.' : 'Ctrl+Enter insere. Esc volta para a lista.';
@@ -399,7 +391,7 @@
       favoritos = dados.favoritos || [];
       pastas = dados.pastas || [];
       favoritosExpandidos = dados.favoritosExpandidos === true;
-      atualizarPastas();
+      filtros.atualizar();
     } catch {
       mensagem('Não foi possível carregar os snippets. Abra o TextCDSP completo.', 'erro');
     }
@@ -420,18 +412,20 @@
   });
 
   function abrirPasta(pasta) {
-    $('filtro-pasta').value = pasta;
-    $('filtro-pasta').title = $('filtro-pasta').selectedOptions[0].textContent;
+    filtros.definirPasta(pasta);
+    aoMudarCondicoes();
+  }
+  function aoMudarCondicoes() {
     const lista = listaAtiva();
     selecionadoId = lista.length ? lista[0].id : null;
     mensagem('');
     desenhar();
   }
-  $('filtro-pasta').addEventListener('change', () => abrirPasta($('filtro-pasta').value));
+  $('abrir-filtros').addEventListener('click', () => { if (!preenchendo && !ocupado) filtros.abrir(); });
   $('todas-pastas').addEventListener('click', () => abrirPasta(''));
-  $('voltar-pasta').addEventListener('click', () => abrirPasta(pastas.find(p => p.pasta === $('filtro-pasta').value)?.pai || ''));
+  $('voltar-pasta').addEventListener('click', () => abrirPasta(pastas.find(p => p.pasta === filtros.valores().pasta)?.pai || ''));
   $('favoritar-pasta').addEventListener('click', () => {
-    const pasta = pastas.find(p => p.pasta === $('filtro-pasta').value); if (pasta) favoritar(pasta);
+    const pasta = pastas.find(p => p.pasta === filtros.valores().pasta); if (pasta) favoritar(pasta);
   });
 
   $('busca').addEventListener('keydown', (e) => {
@@ -459,7 +453,7 @@
   // Esc fora do formulário: o painel vira o ícone, como o botão "Recolher" (07/12/2026). Dentro do formulário, o Esc já
   // foi tratado (fecha só o formulário, com preventDefault) e não chega aqui como pedido de recolher.
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || e.defaultPrevented || preenchendo) return;
+    if (e.key !== 'Escape' || e.defaultPrevented || preenchendo || filtros.estaAberta()) return;
     e.preventDefault();
     api.recolher().catch(() => {});
   });
@@ -470,6 +464,7 @@
   api.aoMostrar((focar) => {
     carregar().then(() => {
       if (!focar) return;
+      if (filtros.estaAberta()) return;
       // Com o formulário de um atalho aberto, o cursor vai para o primeiro campo dele.
       if (preenchendo) {
         focarFormulario();
