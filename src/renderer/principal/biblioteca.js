@@ -5,7 +5,7 @@
 
 (function () {
   const { api, $, el, irParaSecao, secaoAtiva } = window.CDSPComum;
-  const { pesquisarSnippets, listarPastas, origemDoSnippet, pertenceAPasta } = window.CDSPBusca;
+  const { listarPastas, origemDoSnippet, pertenceAPasta } = window.CDSPBusca;
   const { montarArvore, linhasVisiveis, chavesDosAncestrais, chaveDe, chaveDeOrdem, caminhoDoSnippet, NOME_FAVORITOS, SEPARADOR, CHAVE_RAIZ } = window.CDSPArvore;
   const { podeInserir, MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { criarEditor } = window.CDSPEditor;
@@ -102,6 +102,8 @@
   let removendoPasta = false;
   let confirmandoLimparFavoritos = false;
   let mensagem = { texto: '', tipo: '' };
+  const filtrosUI = window.CDSPControlesFiltros.criar({ raiz: $('filtros-combinados'), campoBusca: $('busca'),
+    campoPasta: $('filtro-pasta'), obterSnippets: () => dados.snippets, aoMudar: aoMudarBusca });
 
   // Troca o conteúdo do painel. Aceita listas e ignora vazios (replaceChildren transformaria null em "null").
   function mostrarNoPainel(...nos) {
@@ -233,14 +235,15 @@
 
   // Monta as linhas visíveis: a árvore (só o que está aberto) ou, com texto na busca, os resultados em lista plana.
   function reconstruirLinhas() {
+    filtrosUI.atualizar();
     const texto = $('busca').value;
     const pasta = $('filtro-pasta').value;
-    modoBusca = texto.trim() !== '' || pasta !== '';
+    modoBusca = texto.trim() !== '' || pasta !== '' || filtrosUI.temExtras();
     // Na busca, a lista é plana: não há pastas para abrir ou fechar.
     $('expandir-todos').disabled = modoBusca;
     $('recolher-todos').disabled = modoBusca;
     if (modoBusca) {
-      linhas = pesquisarSnippets(dados.snippets, { texto, pasta, favoritos: dados.favoritos || [] }).map(({ snippet: s, ...correspondencia }) => {
+      linhas = window.CDSPFiltrosBiblioteca.pesquisar(dados.snippets, filtrosUI.valores(), dados.favoritos || []).map(({ snippet: s, ...correspondencia }) => {
         const no = { tipo: 'snippet', nome: s.trigger, caminho: s.id, snippet: s };
         return { no, chave: chaveDe(no), nivel: 0, paiChave: null, aberto: null, correspondencia };
       });
@@ -589,7 +592,7 @@
       }
     }
     const r = encontrar(arvore); if (!r) return;
-    $('busca').value = ''; $('filtro-pasta').value = '';
+    filtrosUI.limpar();
     for (const chave of r.pais) abertos.add(chave);
     abertos.add(chaveDe(r.no));
     cursor = chaveDe(r.no); selecionadoId = null;
@@ -1074,10 +1077,12 @@
     filtro.replaceChildren(el('option', { value: '', texto: 'Todas as pastas' }), ...listarPastas(dados.snippets).map(p => el('option', { value: p, texto: p.split('/').join(' › ') })));
     filtro.value = [...filtro.options].some(o => o.value === pastaAnterior) ? pastaAnterior : '';
     filtro.title = filtro.selectedOptions[0].textContent;
+    filtrosUI.atualizar({ reconciliar: true });
     arvore = montarArvore(dados.snippets, dados.favoritos || [], dados.ordem || {}, dados.pastasOficiais || []);
     if (selecionarTrigger) {
       const novo = dados.snippets.find((s) => s.origem === origem && s.trigger === selecionarTrigger);
       if (novo) {
+        if (!window.CDSPFiltrosBiblioteca.corresponde(novo, filtrosUI.valores())) filtrosUI.limpar();
         if (!pertenceAPasta(novo, filtro.value)) {
           filtro.value = '';
           filtro.title = 'Todas as pastas';

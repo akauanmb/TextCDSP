@@ -10,8 +10,8 @@
 
 (function () {
   const api = window.textcdspRapido;
-  const { listarPastas, origemDoSnippet, pesquisarSnippets } = window.CDSPBusca;
-  const { resultadosDaBusca, MARCAS_DO_RESUMO, ESTILOS_DO_RESUMO } = window.CDSPPainelRapido;
+  const { listarPastas, origemDoSnippet } = window.CDSPBusca;
+  const { MARCAS_DO_RESUMO, ESTILOS_DO_RESUMO } = window.CDSPPainelRapido;
   const { MENSAGEM_NAO_INSERIVEL } = window.CDSPInserir;
   const { normalizarCor, normalizarEndereco } = window.CDSPFormatacao;
   const { valoresIniciais, montarCampos, focarPrimeiro, tratarTeclas, focarAoAtivar } = window.CDSPFormularioCampos;
@@ -25,6 +25,8 @@
   let ocupado = false;
   // Atalho com campos: o formulário aberto no painel. { item, campos, valores } ou null.
   let preenchendo = null;
+  const filtrosUI = window.CDSPControlesFiltros.criar({ raiz: $('filtros-combinados'), campoBusca: $('busca'),
+    campoPasta: $('filtro-pasta'), obterSnippets: () => itens, aoMudar: aoMudarFiltros, compacto: true });
 
   function el(tag, atributos, ...filhos) {
     const e = document.createElement(tag);
@@ -49,12 +51,12 @@
   }
 
   // Os favoritos desempatarão resultados da mesma qualidade de correspondência.
-  const buscando = () => $('busca').value.trim() !== '' || $('filtro-pasta').value !== '';
+  const buscando = () => $('busca').value.trim() !== '' || $('filtro-pasta').value !== '' || filtrosUI.temExtras();
   const resultados = () => {
     const pasta = $('filtro-pasta').value;
-    const encontrados = resultadosDaBusca(itens, $('busca').value, { favoritos: favoritos.filter(f => f.tipo !== 'pasta'), pasta,
-      limite: pasta && !$('busca').value.trim() ? Infinity : 50 });
-    if (!pasta || $('busca').value.trim()) return encontrados;
+    const encontrados = window.CDSPFiltrosBiblioteca.pesquisar(itens, filtrosUI.valores(), favoritos.filter(f => f.tipo !== 'pasta').map(f => f.id))
+      .map(({ snippet, ...correspondencia }) => ({ ...snippet, correspondencia }));
+    if (!pasta || $('busca').value.trim() || filtrosUI.temExtras()) return encontrados.slice(0, 50);
     // Navegação abre um nível por vez; a busca continua incluindo todos os descendentes.
     const filhos = pastas.filter(p => p.pai === pasta);
     return [...filhos, ...encontrados.filter(s => !filhos.some(p => window.CDSPBusca.pertenceAPasta(s, p.pasta)))].slice(0, 50);
@@ -187,6 +189,7 @@
   }
 
   function desenhar() {
+    filtrosUI.atualizar();
     const pasta = pastas.find(p => p.pasta === $('filtro-pasta').value);
     $('navegacao-pasta').hidden = !pasta;
     $('favoritar-pasta').textContent = pasta?.favorito ? '★' : '☆';
@@ -203,9 +206,9 @@
     $('bloco-favoritos').hidden = ativo;
     document.body.classList.toggle('buscando', ativo);
     desenharLista($('resultados'), encontrados, ativo ? 'Nenhum snippet encontrado.' : '');
-    const total = ativo ? pesquisarSnippets(itens, { texto, pasta: $('filtro-pasta').value }).length : 0;
+    const total = ativo ? window.CDSPFiltrosBiblioteca.pesquisar(itens, filtrosUI.valores()).length : 0;
     $('total-resultados').textContent = ativo ? `${encontrados.length < total ? `${encontrados.length} de ` : ''}${total} ${total === 1 ? 'resultado' : 'resultados'}` : '';
-    if (pasta && !texto) $('total-resultados').textContent = `${pasta.total} snippet(s) nesta pasta e subpastas`;
+    if (pasta && !texto && !filtrosUI.temExtras()) $('total-resultados').textContent = `${total} snippet(s) nesta pasta e subpastas`;
   }
 
   // ---------------------------------------------------------------------
@@ -399,6 +402,7 @@
       pastas = dados.pastas || [];
       favoritosExpandidos = dados.favoritosExpandidos === true;
       atualizarPastas();
+      filtrosUI.atualizar({ reconciliar: true });
     } catch {
       mensagem('Não foi possível carregar os snippets. Abra o TextCDSP completo.', 'erro');
     }
@@ -417,6 +421,11 @@
     mensagem('');
     desenhar();
   });
+
+  function aoMudarFiltros() {
+    const lista = listaAtiva(); selecionadoId = lista.length ? lista[0].id : null;
+    mensagem(''); desenhar();
+  }
 
   function abrirPasta(pasta) {
     $('filtro-pasta').value = pasta;

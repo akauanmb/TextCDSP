@@ -41,4 +41,9 @@ function temCodigo(caminhos,codigo){return [...lerIndice(caminhos).values()].som
 function hashIndice(caminhos){lerIndice(caminhos);return caminhos.docsNativos?indices.get(path.join(caminhos.docsNativos,'indice.json'))?.hash||'':'';}
 function pastaBiblioteca(caminhos,snippet){return lerIndice(caminhos).get(snippet.arquivo+'\n'+(snippet.triggerOriginal||snippet.trigger))?.pastaBiblioteca||null;}
 function pastasDaBiblioteca(caminhos){lerIndice(caminhos);return caminhos.docsNativos?[...(indices.get(path.join(caminhos.docsNativos,'indice.json'))?.pastas||[])]:[];}
-module.exports={lerIndice,localizar,vincular,preparar,temCodigo,hashIndice,pastaBiblioteca,pastasDaBiblioteca};
+function origemBiblioteca(caminhos,snippet){
+ const i=lerIndice(caminhos).get(snippet.arquivo+'\n'+(snippet.triggerOriginal||snippet.trigger));
+ if(!i)return null;
+ return {id:typeof i.origem==='string'&&i.origem?i.origem:'nativo:'+i.guia,nome:typeof i.nome==='string'&&i.nome?i.nome:'Guia de origem '+i.guia.slice(0,8)};
+}
+module.exports={lerIndice,localizar,vincular,preparar,temCodigo,hashIndice,pastaBiblioteca,pastasDaBiblioteca,origemBiblioteca};

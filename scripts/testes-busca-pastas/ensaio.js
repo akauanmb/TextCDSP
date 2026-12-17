@@ -6,8 +6,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {montarListaDoPainel}=require('../../src/shared/painelRapido');
 const raiz=path.resolve(__dirname,'../..'),saida=path.join(raiz,'tmp/busca-pastas');
 fs.mkdirSync(saida,{recursive:true});
-app.setPath('userData',path.join(saida,'dados-'+process.pid));
-app.setPath('sessionData',path.join(saida,'sessao-'+process.pid));
+const perfil=path.join(raiz,'tmp/ensaio-pastas/dados-busca-'+process.pid);
+app.setPath('userData',perfil);
+app.setPath('sessionData',path.join(perfil,'sessao'));
 app.on('window-all-closed',()=>{});
 const criar=(id,categoria,label='Competência da Justiça Federal')=>({id,trigger:';'+id,label,categoria,pasta:categoria.includes('/')?categoria.slice(0,categoria.lastIndexOf('/')):'',arquivo:categoria+'.yml',origem:'oficial',tipo:'texto',formato:'replace',preview:'Texto de competência para conferência.',previewCompleto:'Texto de competência para conferência.',campos:[],temVariaveis:false});
 let snippets=[...Array.from({length:60},(_,i)=>criar('fora'+i,'Aline')),criar('terapia','Tópicos/Terapias/Atalhos'),criar('aba','Tópicos/Terapias/ABA/Atalhos'),criar('medicamento','Tópicos/Medicamentos/Atalhos'),criar('prompt','Prompts/Terapias','Prompt de competência'),criar('ministerio','Tópicos/Processual/Atalhos','Ministério Público'),criar('grafia','Tópicos/Processual/Atalhos','MinistUrio Publica')];

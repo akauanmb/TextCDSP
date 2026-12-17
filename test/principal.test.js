@@ -51,7 +51,7 @@ test('a página principal carrega só arquivos que existem, na ordem certa (comu
     assert.ok(fs.existsSync(renderer('principal', origem)), origem);
   }
   const ordem = caminhosDosScripts.map((s) => path.basename(s));
-  assert.deepEqual(ordem, ['busca.js', 'arvore.js', 'inserir.js', 'formatacao.js', 'editorModelo.js', ...scriptsDaPagina]);
+  assert.deepEqual(ordem, ['busca.js', 'classificacaoConteudo.js', 'filtrosBiblioteca.js', 'arvore.js', 'inserir.js', 'formatacao.js', 'editorModelo.js', 'comum.js', 'filtrosBiblioteca.js', ...scriptsDaPagina.slice(1)]);
 });
 
 test('a página do ícone carrega só arquivos que existem', () => {

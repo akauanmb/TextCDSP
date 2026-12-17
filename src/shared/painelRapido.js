@@ -182,6 +182,7 @@
       label: s.label || '',
       categoria: s.origem === 'pessoal' ? 'Pessoal' : s.categoria || '',
       preview,
+      ...(s.filtros ? { filtros: s.filtros } : {}),
       comeco: preview.length > TAMANHO_COMECO ? `${preview.slice(0, TAMANHO_COMECO - 1).trimEnd()}…` : preview,
       // Marco 23: o mesmo começo com negrito, itálico, cor e grifo (null em texto simples ou sem essas marcas).
       comecoFormatado: s.formato === 'html' ? resumoFormatado(s.previewFormatado) : null,

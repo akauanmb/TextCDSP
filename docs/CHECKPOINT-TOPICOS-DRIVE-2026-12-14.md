@@ -2,6 +2,18 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Cards e filtros combinados — 0.9.18 candidata, 17/12/2026
+
+Primeira etapa da proposta `TextCDSP_0.7.html`: Biblioteca e painel rápido recebem cards de tipo com cores/texto/contagens; filtros por peça, subpasta e guia de origem; chips para remover cada condição e Limpar filtros. A consulta também tem chip próprio. As condições combinam-se por interseção, sem alterar a ordenação de qualidade da busca aproximada nem os favoritos. Contagens usam IDs únicos, respeitam consulta e demais condições e desconsideram apenas a seleção da própria faceta, permitindo escolher alternativas. O limite de 50 vale depois dos filtros. Combinações vazias mantêm as escolhas. Recarga limpa somente opções indisponíveis no acervo completo, conservando consulta e outras condições.
+
+A guia é lida do índice nativo pela identidade original do snippet, conservando a procedência mesmo após edição local do atalho ou reorganização da pasta. Usa o endereço de origem como identidade quando disponível; os demais ficam em Sem guia de origem. O acervo atual tem 168 guias conhecidas. A classificação de tipos de 300 snippets antigos foi extraída da proposta e validada por arquivo e atalho original: 115 prompts, 59 triagens, 26 ofícios, 5 consultas, 53 nomes de equipe e 42 outros. Apenas esses metadados foram incorporados em `src/shared/classificacaoConteudo.js`, cujo cabeçalho registra o SHA256 do HTML; textos, comandos propostos e posições não foram importados.
+
+Peças são sugestões pelo título, pasta e nome da guia, identificadas com * e aviso. Não se infere pelo corpo nem se declara validação jurídica. A estrutura aceita metadados explícitos de múltiplas peças/Uso geral; editor de classificação não faz parte desta etapa. No acervo atual há 315 itens com sugestão e 1.271 sem classificação, incluindo conteúdos externos. Sem classificação mantém esses itens acessíveis; não foram excluídos nem marcados como inadequados. Etapas de buscas salvas, kits e revisão continuam posteriores.
+
+Validação: **1.075 testes Node**, incluindo igualdade do HTML/payload nativo antes/depois de filtrar e de Copiar/Inserir, com fonte, recuo, bordas e Título 2. **35 cenários Electron**: nove em `scripts/testes-filtros/ensaio.js`, dez de busca/filtros, oito de pastas favoritas e oito de remoção/recuperação. Controles usam DOM/textContent, sem interpretar HTML de nomes externos. Evidências específicas: `tmp/filtros-combinados/{rapido.png,principal.png,resultado.json,desempenho.json}`. Perfis isolados de ensaio ficam em `tmp/ensaio-pastas/dados-*`, ignorados pelo Git. O ensaio antigo de busca também passou a usar esse diretório, evitando versionar sessões de navegador. Desempenho medido sobre os 1.586 oficiais por `scripts/testes-filtros/desempenho.js`.
+
+Instalador candidato: `dist/TextCDSP-Setup-0.9.18.exe`. Não instalado automaticamente, não publicado e sem push nesta tarefa. O fluxo original de inserção e seus recursos foram preservados; a pendência histórica de colagem física das imagens no Docs continua descrita adiante.
+
 ## Pastas favoritas — 0.9.17 candidata, 16/12/2026
 
 Implementados acessos diretos a pastas/subpastas no painel rápido e referências expansíveis nos Favoritos da Biblioteca. As estrelas também funcionam nos grupos de arquivo e em Pessoal. O painel navega um nível de cada vez sem consulta; a busca textual continua abrangendo descendentes. O filtro destaca Pastas favoritas, e Voltar/Todas as pastas conservam a consulta. Na Biblioteca, Ctrl+D vale também para pastas; referências têm Abrir pasta de origem e não oferecem remoção da pasta original. A ordem dos favoritos pode misturar pastas e snippets; ordenar conteúdo de uma referência exige abrir a origem.

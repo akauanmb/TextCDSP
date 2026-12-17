@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "verificacoes": [
+    "rapido: cinco filtros combinados, contagens por identidade, sugestões identificadas e texto seguro",
+    "rapido: teclado dos seletores preservado e ação usa ID original depois de filtrar",
+    "rapido: remoção individual preserva outras condições, zero resultados não apaga escolhas e limpar restaura navegação",
+    "rapido: sem classificação disponível; recarga remove origem indisponível e preserva consulta e demais filtros",
+    "rapido: filtros abertos e condições ativas cabem em 280 × 360, com lista e rodapé acessíveis",
+    "principal: cinco filtros combinados, contagens por identidade, sugestões identificadas e texto seguro",
+    "principal: teclado dos seletores preservado e ação usa ID original depois de filtrar",
+    "principal: remoção individual preserva outras condições, zero resultados não apaga escolhas e limpar restaura navegação",
+    "principal: sem classificação disponível; recarga remove origem indisponível e preserva consulta e demais filtros"
+  ]
+}

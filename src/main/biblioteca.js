@@ -1,5 +1,7 @@
 'use strict';
 
+const { metadadosDoSnippet } = require('../shared/filtrosBiblioteca');
+
 // Lógica de disco da janela Biblioteca, sem Electron (os caminhos vêm por parâmetro):
 //   - monta a lista de snippets (oficiais + pessoais);
 //   - cria, edita e exclui atalhos pessoais (texto simples ou formatado) no pessoal.yml;
@@ -155,6 +157,8 @@ async function montar(caminhos, agora) {
     };
   });
   itens.sort((a, b) => comparar(a.visivel.trigger, b.visivel.trigger) || comparar(a.visivel.id, b.visivel.id));
+  for (const i of itens) i.visivel.filtros = metadadosDoSnippet(i.visivel,
+    i.visivel.origem === 'pessoal' ? null : docsNativos.origemBiblioteca(caminhos, i.visivel));
 
   // Favoritos (Marco 19): quais snippets estão marcados, e a ordem em que foram favoritados.
   const listaFavoritos = caminhos.favoritos ? lerFavoritosDoArquivo(caminhos).favoritos : [];

@@ -134,7 +134,7 @@ code { padding: 1px 4px; background: var(--fundo); border-radius: 3px; font-fami
   border-right: 1px solid var(--borda);
 }
 
-.busca { display: grid; gap: 6px; }
+.busca { display: grid; gap: 6px; max-height: 55vh; overflow-y: auto; flex-shrink: 0; }
 .acoes-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .acoes-lista button { padding: 5px 8px; }
 

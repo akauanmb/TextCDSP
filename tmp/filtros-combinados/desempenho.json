@@ -1,0 +1,88 @@
+{
+  "snippets": 1586,
+  "guiasConhecidas": 168,
+  "comPecaSugerida": 315,
+  "semClassificacao": 1271,
+  "tipos": [
+    {
+      "id": "topicos",
+      "nome": "Tópicos",
+      "total": 1286
+    },
+    {
+      "id": "prompts",
+      "nome": "Prompts",
+      "total": 115
+    },
+    {
+      "id": "triagem",
+      "nome": "Triagem",
+      "total": 59
+    },
+    {
+      "id": "oficios",
+      "nome": "Ofícios",
+      "total": 26
+    },
+    {
+      "id": "consultas",
+      "nome": "Consultas",
+      "total": 5
+    },
+    {
+      "id": "equipe",
+      "nome": "Equipe",
+      "total": 53
+    },
+    {
+      "id": "outros",
+      "nome": "Outros",
+      "total": 42
+    }
+  ],
+  "medidas": [
+    {
+      "filtros": {},
+      "resultados": 1586,
+      "amostrasMs": [
+        134.38,
+        57.73,
+        54.03
+      ]
+    },
+    {
+      "filtros": {
+        "tipo": "topicos",
+        "peca": "Contestação"
+      },
+      "resultados": 133,
+      "amostrasMs": [
+        36.52,
+        28.68,
+        29.15
+      ]
+    },
+    {
+      "filtros": {
+        "texto": "Minsterio Publico"
+      },
+      "resultados": 4,
+      "amostrasMs": [
+        51.14,
+        27.51,
+        16.81
+      ]
+    },
+    {
+      "filtros": {
+        "texto": "minxstxrix publico"
+      },
+      "resultados": 4,
+      "amostrasMs": [
+        16.62,
+        18.88,
+        19.14
+      ]
+    }
+  ]
+}
