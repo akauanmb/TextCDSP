@@ -35,6 +35,10 @@
         setores: caixas().filter(c => c.checked).map(c => c.value), lembrar: $('perfil-lembrar').checked });
       if (r.ok) mostrar(r.perfil);
       $('perfil-mensagem').textContent = r.ok ? 'Perfil aplicado.' + (r.perfil.lembrar ? ' A seleção será lembrada na próxima sessão.' : ' Válido somente nesta sessão.') : r.mensagem;
+      if (r.ok) {
+        try { await window.CDSPBiblioteca.abrirComPerfil(); }
+        catch { $('perfil-mensagem').textContent = 'Perfil salvo, mas não foi possível carregar a Biblioteca. Tente novamente.'; }
+      }
     } catch { $('perfil-mensagem').textContent = 'Não foi possível aplicar o perfil. Tente novamente.'; }
     finally { ocupado = false; $('perfil-aplicar').disabled = false; }
   });

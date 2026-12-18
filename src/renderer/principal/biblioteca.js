@@ -1232,7 +1232,12 @@
   }
   $('restaurar-busca-uso').addEventListener('click', () => { restaurarConsultaUso(); $('busca').focus(); });
   window.CDSPComum.aoMudarSecao(secao => { if (secao !== 'biblioteca') restaurarConsultaUso(); });
-  window.CDSPBiblioteca = { abrirDoUso: async (id, preencher = false) => {
+  window.CDSPBiblioteca = { abrirComPerfil: async () => {
+    await cargaInicial;
+    await recarregar();
+    irParaSecao('biblioteca');
+    if (!formulario && !preenchendo) $('busca').focus();
+  }, abrirDoUso: async (id, preencher = false) => {
     await cargaInicial;
     const bloqueado = () => formulario || preenchendo;
     if (bloqueado()) return { ok: false, mensagem: 'Conclua ou cancele a edição aberta na Biblioteca antes de abrir outro tópico.' };

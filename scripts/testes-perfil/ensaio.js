@@ -51,7 +51,8 @@ app.whenReady().then(async () => {
     assert.deepEqual(perfil.ler().perfil, { funcao: 'Minutação', setores: ['medicamentos', 'terapias'], lembrar: true });
     assert.deepEqual(criarPerfil({ arquivo: c.perfil }).ler().perfil, perfil.ler().perfil);
     verificacoes.push('Meu perfil seleciona múltiplos subsetores e função; lembrar restaura em nova instância');
-    await clicar(principal, '#menu-biblioteca'); await mudar(principal, 'busca', 'Minsterio Publico');
+    await esperar(principal, () => window.CDSPComum.secaoAtiva() === 'biblioteca');
+    await mudar(principal, 'busca', 'Minsterio Publico');
     await esperar(principal, () => document.querySelector('#total-resultados').textContent === '4 resultados');
     assert(!await avaliar(principal, () => document.querySelector('#lista').textContent.includes(';proc')));
     await esperar(painel, () => !document.querySelector('#perfil-resumo-rapido').hidden);
@@ -101,7 +102,17 @@ app.whenReady().then(async () => {
     await esperar(principal, () => document.querySelector('#perfil-mensagem').textContent.includes('somente nesta sessão'));
     assert.deepEqual(perfil.ler().perfil.setores, ['medicamentos']);
     assert.deepEqual(criarPerfil({ arquivo: c.perfil }).ler().perfil.setores, []);
+    await esperar(principal, () => window.CDSPComum.secaoAtiva() === 'biblioteca');
+    verificacoes.push('Aplicar perfil com ou sem lembrar abre a Biblioteca automaticamente, com a seleção já aplicada');
     verificacoes.push('Seleção temporária funciona na sessão e não reaparece em nova instância');
+    await clicar(principal, '#menu-perfil');
+    await esperar(principal, () => document.querySelector('[data-perfil-setor="medicamentos"]').checked);
+    await fs.mkdir(c.perfil + '.tmp');
+    await clicar(principal, '#perfil-aplicar');
+    await esperar(principal, () => document.querySelector('#perfil-mensagem').textContent.includes('Não foi possível salvar o perfil'));
+    assert.equal(await avaliar(principal, () => window.CDSPComum.secaoAtiva()), 'perfil');
+    await fs.rmdir(c.perfil + '.tmp');
+    verificacoes.push('Falha ao salvar mantém Meu perfil aberto e preserva seleção e favoritos');
     await avaliar(principal, () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     await fs.writeFile(path.join(saida, 'meu-perfil.png'), (await principal.webContents.capturePage()).toPNG());
     await painel.webContents.executeJavaScript("document.querySelector('#busca').value = ''; document.querySelector('#busca').dispatchEvent(new Event('input'))");

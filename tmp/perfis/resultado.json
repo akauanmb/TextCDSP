@@ -7,7 +7,9 @@
     "Favoritos de snippet e pasta de outro setor permanecem acessíveis, na ordem original; HTML e cópia intactos",
     "Limpar filtros encerra acesso à pasta favorita externa e retoma o escopo do perfil",
     "Toda a CDSP reabre acervo; desmarcar lembrar remove preferência anterior; pedido inválido recusado",
+    "Aplicar perfil com ou sem lembrar abre a Biblioteca automaticamente, com a seleção já aplicada",
     "Seleção temporária funciona na sessão e não reaparece em nova instância",
+    "Falha ao salvar mantém Meu perfil aberto e preserva seleção e favoritos",
     "Resumo discreto do perfil conserva painel utilizável em 280 × 360",
     "IPC de alteração do perfil recusa outra janela"
   ]

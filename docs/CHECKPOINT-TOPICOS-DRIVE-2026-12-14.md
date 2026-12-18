@@ -2,6 +2,12 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Aplicar perfil — 0.9.24 candidata, 18/12/2026
+
+Aplicar perfil agora salva a preferência e aguarda `CDSPBiblioteca.abrirComPerfil()` recarregar o acervo antes de abrir a Biblioteca. Funciona com e sem Lembrar; preserva favoritos, conteúdo e edição em andamento. Falha de gravação mantém Meu perfil aberto; erro de recarga informa que a preferência já foi salva e permite nova tentativa. O acesso pelo menu lateral permanece.
+
+Validação: 1.102 testes Node e 11 cenários Electron de perfis, incluindo navegação automática com/sem lembrar e falha real de escrita sem navegação. Ensaio: `scripts/testes-perfil/ensaio.js`; evidências em `tmp/perfis/`. Instalador candidato: `dist/TextCDSP-Setup-0.9.24.exe`, sem instalação automática ou publicação.
+
 ## Tela inicial — 0.9.23 candidata, 18/12/2026
 
 A primeira abertura sem seção explícita mostra Meu perfil se Lembrar função e subsetores estiver desmarcado. Com preferência lembrada, abre Biblioteca. Perfil ausente, temporário de sessão anterior ou arquivo inválido também começa em Meu perfil; arquivo inválido continua preservado. A seção permanece no menu lateral. Reabrir a janela já existente não interrompe a navegação; pedidos explícitos de Biblioteca, Configurações e preenchimento têm prioridade. O início automático com o Windows continua em segundo plano.
