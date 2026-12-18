@@ -26,8 +26,8 @@ test('canais: só os nove do painel, todos conferindo a origem, e os mesmos no p
   assert.equal(canaisDe(principal, /ipcMain\.on\('([^']+)'/g).length, 0);
   assert.equal((principal.match(/somenteDoPainel\(/g) || []).length, canais.length, 'cada canal passa por somenteDoPainel');
   assert.deepEqual(canaisDe(preload, /invoke\('([^']+)'/g), canais);
-  assert.deepEqual(canaisDe(preload, /ipcRenderer\.on\('([^']+)'/g), ['rapido:abrir-formulario', 'rapido:mostrado']);
-  assert.deepEqual(canaisDe(principal, /webContents\.send\('([^']+)'/g), ['rapido:abrir-formulario', 'rapido:mostrado', 'rapido:mostrado']);
+  assert.deepEqual(canaisDe(preload, /ipcRenderer\.on\('([^']+)'/g), ['rapido:abrir-formulario', 'rapido:mostrado', 'rapido:perfil-mudou']);
+  assert.deepEqual(canaisDe(principal, /webContents\.send\('([^']+)'/g), ['rapido:abrir-formulario', 'rapido:mostrado', 'rapido:mostrado', 'rapido:perfil-mudou']);
 });
 
 test('janela: sem moldura, redimensionável, fora da barra de tarefas, sempre por cima e com o tamanho do módulo puro', () => {

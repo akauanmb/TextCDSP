@@ -10,6 +10,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('textcdspRapido', {
+  aoMudarPerfil: chamar => ipcRenderer.on('rapido:perfil-mudou', () => chamar()),
   listar: () => ipcRenderer.invoke('rapido:listar'),
   inserir: (pedido) => ipcRenderer.invoke('rapido:inserir', pedido),
   copiar: (pedido) => ipcRenderer.invoke('rapido:copiar', pedido),

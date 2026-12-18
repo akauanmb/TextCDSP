@@ -2,6 +2,16 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Perfis — 0.9.22 candidata, 18/12/2026
+
+Nova seção Meu perfil permite função e seleção múltipla de subsetores. Nenhum selecionado corresponde a Toda a CDSP. A união dos subsetores delimita Biblioteca/painel e suas contagens, combinando-se com consulta e facetas. Conteúdos comuns, pessoais e sem vínculo conhecido permanecem disponíveis. Setor deriva somente da pasta temática principal: subtópico Fora do SUS dentro de Medicamentos continua em Medicamentos. Funções da proposta: Geral, Minutação, Triagem, Correção, Protocolo, Administrativo, Procurador e Gestão; priorizam tipos em resultados de mesma qualidade, depois dos favoritos, sem esconder tipos ou mudar a ordem manual.
+
+Favoritos de snippets/pastas são globais e não são regravados ao aplicar perfil. Continuam acessíveis em seus blocos, inclusive de outro subsetor. Abrir pasta favorita externa no painel permite navegar nela; Limpar retorna ao escopo. Na Biblioteca, Abrir pasta de origem e Abrir na Biblioteca de Meu uso preservam a consulta anterior para retorno. Meu uso conserva seu histórico global. Perfis não limitam a expansão direta do Espanso nem mudam o conteúdo, HTML ou transporte nativo.
+
+Persistência em `perfil.json` no userData, separada de configurações/favoritos: somente função, setores e lembrar. Lembrar restaura na próxima execução; desmarcar substitui a preferência anterior pelo padrão em disco e conserva a seleção atual apenas na sessão. Gravação atômica; entrada inválida/falha mantém estado anterior. Arquivo corrompido é preservado e não sobrescrito. IPC verifica remetente; painel recebe atualização sem reabrir.
+
+Validação: **1.102 testes Node** e **44 cenários Electron** (nove perfis, 17 filtros, dez Meu uso, oito pastas favoritas), com dados isolados, sem iniciar motor ou acessar perfil instalado. Evidências novas em `tmp/perfis/{meu-perfil.png,painel-280.png,resultado.json}`; ensaio em `scripts/testes-perfil/ensaio.js`. Instalador candidato: `dist/TextCDSP-Setup-0.9.22.exe`, com conferência dos 55 YAML/1.586 oficiais e 169 recursos nativos. Não instalado automaticamente nem publicado. A pendência histórica de imagens no Docs permanece; não publicar Release.
+
 ## Meu uso — 0.9.21 candidata, 17/12/2026
 
 **Ajuste posterior na mesma versão, solicitado pelo usuário:** removida a seção Ordem da Biblioteca das Configurações, incluindo instruções, botão Voltar à ordem alfabética e sua confirmação. Removidos os tratadores desses elementos da página, preservando o restante das Configurações. O instalador 0.9.21 foi recompilado com esse ajuste.

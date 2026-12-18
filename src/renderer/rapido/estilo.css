@@ -221,3 +221,5 @@ body.preenchendo .bloco.busca, body.preenchendo #bloco-favoritos { display: none
 .filtros-acoes button { padding: 6px 9px; border: 1px solid var(--borda); border-radius: 4px; background: #fff; color: var(--texto); font: inherit; cursor: pointer; }
 .filtros-acoes button.principal { background: var(--azul); color: #fff; border-color: var(--azul); }
 #tela-filtros :focus-visible, .filtros-atalho button:focus-visible { outline: 2px solid var(--azul); outline-offset: -1px; }
+[hidden] { display: none !important; }
+.perfil-resumo-rapido { margin-left: auto; max-width: 100px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; }

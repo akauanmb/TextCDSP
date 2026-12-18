@@ -16,6 +16,7 @@ const { criarAtualizador } = require('./atualizacao');
 const { criarOrigemGithub } = require('./origemGithub');
 const { criarBandeja } = require('./bandeja');
 const { criarJanelaPrincipal } = require('./janelaPrincipal');
+const { criarPerfil } = require('./perfil');
 const { criarIconeFlutuante } = require('./iconeFlutuante');
 const { criarPainelRapido } = require('./painelRapido');
 const { criarAtalhoGlobal } = require('./atalhoGlobal');
@@ -67,6 +68,9 @@ function iniciarAplicativo() {
   const log = criarLog(caminhos.logs);
   const motor = criarMotor({ caminhos, log });
 
+  const perfil = criarPerfil({ arquivo: caminhos.perfil, log, aoMudar: () => {
+    painelRapido?.notificarPerfil();
+  } });
   let configuracao = configArquivo.ler(caminhos.configJson, log);
   let bandeja = null;
   let janelaPrincipal = null;
@@ -503,6 +507,7 @@ function iniciarAplicativo() {
   painelRapido = criarPainelRapido({
     caminhos,
     log,
+    obterPerfil: () => perfil.ler().perfil,
     obterPosicaoIcone: () => configuracao.posicaoIcone,
     listar: () => carregarBiblioteca(caminhos, { aplicadoEm: aplicador.estadoAtual().aplicadoEm }),
     inserir: inserirDoPainel,
@@ -568,6 +573,7 @@ function iniciarAplicativo() {
   }
 
   janelaPrincipal = criarJanelaPrincipal({
+    perfil,
     caminhos,
     log,
     obterConfig: () => configuracao,

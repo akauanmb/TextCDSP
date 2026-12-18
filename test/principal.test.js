@@ -19,7 +19,7 @@ const semComentariosJs = (texto) => texto.replace(/\/\*[\s\S]*?\*\//g, '').repla
 const semComentariosHtml = (texto) => texto.replace(/<!--[\s\S]*?-->/g, '');
 const htmlPrincipalCru = ler('src', 'renderer', 'principal', 'index.html');
 const htmlPrincipal = semComentariosHtml(htmlPrincipalCru);
-const scriptsDaPagina = ['comum.js', 'editor.js', 'biblioteca.js', 'meuUso.js', 'configuracoes.js', 'principal.js'];
+const scriptsDaPagina = ['comum.js', 'editor.js', 'perfil.js', 'biblioteca.js', 'meuUso.js', 'configuracoes.js', 'principal.js'];
 
 // ---------------------------------------------------------------------------
 // Arquivos
@@ -51,7 +51,7 @@ test('a página principal carrega só arquivos que existem, na ordem certa (comu
     assert.ok(fs.existsSync(renderer('principal', origem)), origem);
   }
   const ordem = caminhosDosScripts.map((s) => path.basename(s));
-  assert.deepEqual(ordem, ['busca.js', 'classificacaoConteudo.js', 'filtrosBiblioteca.js', 'arvore.js', 'inserir.js', 'formatacao.js', 'editorModelo.js', 'comum.js', 'filtrosBiblioteca.js', ...scriptsDaPagina.slice(1)]);
+  assert.deepEqual(ordem, ['busca.js', 'classificacaoConteudo.js', 'filtrosBiblioteca.js', 'perfil.js', 'arvore.js', 'inserir.js', 'formatacao.js', 'editorModelo.js', 'comum.js', 'filtrosBiblioteca.js', ...scriptsDaPagina.slice(1)]);
 });
 
 test('a página do ícone carrega só arquivos que existem', () => {
@@ -115,6 +115,7 @@ test('janelaPrincipal.js: só os canais da Biblioteca, das Configurações e da 
     'biblioteca:campos', 'biblioteca:copiar', 'biblioteca:corrigir-simbolos', 'biblioteca:inserir', 'biblioteca:listar', 'config:ler', 'config:salvar', 'favoritos:alternar', 'favoritos:limpar', 'fonte:escolher', 'fonte:testar',
     'janela:minimizar-para-icone', 'janela:minimizar-para-painel', 'oficial:ajustes', 'oficial:ler', 'oficial:remover', 'oficial:restaurar', 'oficial:salvar', 'ordem:mover', 'ordem:restaurar',
     'pastas:listar-removidas', 'pastas:preparar-remocao', 'pastas:remover', 'pastas:restaurar', 'pastas:restaurar-todas',
+    'perfil:ler', 'perfil:salvar',
     'pessoal:abrir-arquivo', 'pessoal:excluir', 'pessoal:salvar',
     'uso:limpar', 'uso:listar', 'uso:resumo',
   ]);

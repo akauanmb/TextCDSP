@@ -44,7 +44,7 @@ const ESPERA_DEPOIS_DE_MINIMIZAR_MS = 60;
  * @param {() => void} [p.aoFecharFormulario]  Marco 26: o formulário aberto pelo gancho terminou
  * @param {(janela: object) => Promise<boolean>} [p.focarJanela]  Marco 26: o ajudante de foco (src/main/focador.js)
  */
-function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, copiar, favoritar, obterFavoritosExpandidos, definirFavoritosExpandidos, aoRecolher, aoAbrirCompleto, campos, aoFecharFormulario = () => {}, focarJanela = async () => false }) {
+function criarPainelRapido({ caminhos, log, obterPerfil = () => null, obterPosicaoIcone, listar, inserir, copiar, favoritar, obterFavoritosExpandidos, definirFavoritosExpandidos, aoRecolher, aoAbrirCompleto, campos, aoFecharFormulario = () => {}, focarJanela = async () => false }) {
   let janela = null;
   let paginaPronta = false;
   let focarAoCarregar = false;
@@ -66,7 +66,7 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
 
   ipcMain.handle('rapido:listar', somenteDoPainel(async () => {
     const lista = montarListaDoPainel(await listar());
-    return { ...lista, favoritosExpandidos: Boolean(obterFavoritosExpandidos()) };
+    return { ...lista, perfil: obterPerfil(), favoritosExpandidos: Boolean(obterFavoritosExpandidos()) };
   }));
 
   ipcMain.handle('rapido:inserir', somenteDoPainel(async (pedido) => {
@@ -272,7 +272,8 @@ function criarPainelRapido({ caminhos, log, obterPosicaoIcone, listar, inserir, 
     janela = null;
   }
 
-  return { mostrar, esconder, esconderEAguardar, abrirFormulario, preparar, destruir, estaVisivel: () => Boolean(existe() && janela.isVisible()) };
+  function notificarPerfil() { if (existe()) janela.webContents.send('rapido:perfil-mudou'); }
+  return { notificarPerfil, mostrar, esconder, esconderEAguardar, abrirFormulario, preparar, destruir, estaVisivel: () => Boolean(existe() && janela.isVisible()) };
 }
 
 module.exports = { criarPainelRapido };

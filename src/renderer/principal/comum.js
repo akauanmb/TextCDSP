@@ -5,7 +5,7 @@
 // Todo texto vindo de fora entra na página por textContent (nunca como HTML).
 
 (function () {
-  const SECOES = ['biblioteca', 'meu-uso', 'configuracoes'];
+  const SECOES = ['biblioteca', 'meu-uso', 'perfil', 'configuracoes'];
   let ativa = 'biblioteca';
   const ouvintesDeSecao = [];
 

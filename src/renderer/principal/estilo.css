@@ -26,6 +26,11 @@
 /* Sem isto, um "display" definido aqui (flex, grid...) faria o atributo hidden não esconder o elemento. */
 [hidden] { display: none !important; }
 
+.perfil-resumo-menu { margin: 4px 14px 14px; font-size: 12px; overflow-wrap: anywhere; opacity: .85; }
+.perfil-setores { margin: 18px 0 8px; border: 1px solid var(--borda); border-radius: 4px; }
+#perfil-setores { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 2px 16px; }
+#perfil-form > label:first-child { display: block; margin-bottom: 6px; font-weight: 600; }
+
 html, body { height: 100%; }
 
 body {

@@ -14,6 +14,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('textcdsp', {
+  lerPerfil: () => ipcRenderer.invoke('perfil:ler'),
+  salvarPerfil: entrada => ipcRenderer.invoke('perfil:salvar', entrada),
   // Biblioteca
   listar: () => ipcRenderer.invoke('biblioteca:listar'),
   listarUso: () => ipcRenderer.invoke('uso:listar'),

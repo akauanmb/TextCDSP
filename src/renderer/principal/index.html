@@ -14,6 +14,8 @@
     <p class="marca">TextCDSP <img class="marca-icone" src="../../../assets/icon48.png" alt="" draggable="false"></p>
     <button id="menu-biblioteca" type="button" class="item-menu" data-secao="biblioteca">Biblioteca</button>
     <button id="menu-meu-uso" type="button" class="item-menu" data-secao="meu-uso">Meu uso</button>
+    <button id="menu-perfil" type="button" class="item-menu" data-secao="perfil">Meu perfil</button>
+    <p id="perfil-resumo-menu" class="perfil-resumo-menu"></p>
     <button id="menu-configuracoes" type="button" class="item-menu" data-secao="configuracoes">Configurações</button>
     <div class="menu-rodape">
       <button id="minimizar-painel" type="button">Minimizar para o painel</button>
@@ -44,7 +46,7 @@
             <p id="total-resultados" class="total-resultados" role="status" aria-live="polite"></p>
           </div>
           <div id="retorno-meu-uso" class="retorno-uso" hidden>
-            <span>Aberto a partir de Meu uso.</span>
+            <span>Acesso direto. Seus filtros foram preservados.</span>
             <button id="restaurar-busca-uso" type="button">Voltar à busca anterior</button>
           </div>
           <div class="acoes-lista">
@@ -73,6 +75,27 @@
         <p id="uso-resumo" class="ajuda" role="status" aria-live="polite"></p>
         <p id="uso-mensagem" class="mensagem" role="status" aria-live="polite"></p>
         <div id="uso-resultados" role="tabpanel" aria-labelledby="uso-recentes"><ul id="uso-lista"></ul></div>
+      </main>
+    </div>
+
+    <div id="secao-perfil" class="secao" hidden>
+      <main class="config">
+        <h1>Meu perfil</h1>
+        <form id="perfil-form" class="cartao">
+          <label for="perfil-funcao">Minha função</label>
+          <select id="perfil-funcao"></select>
+          <p class="ajuda">A função prioriza tipos de conteúdo nos resultados de mesma qualidade. Todos os tipos continuam disponíveis.</p>
+          <fieldset class="perfil-setores">
+            <legend>Subsetores</legend>
+            <label class="opcao"><input id="perfil-todos" type="checkbox" checked> Toda a CDSP</label>
+            <div id="perfil-setores"></div>
+          </fieldset>
+          <p class="ajuda">Selecione um ou mais subsetores. Conteúdos de uso comum e pessoais continuam disponíveis. Seus favoritos permanecem salvos e acessíveis, inclusive os de outros subsetores.</p>
+          <label class="opcao"><input id="perfil-lembrar" type="checkbox"> Lembrar função e subsetores na próxima sessão</label>
+          <p class="ajuda">Sem essa opção, o perfil vale até encerrar o TextCDSP. Na próxima abertura, ele volta para Geral e Toda a CDSP.</p>
+          <button id="perfil-aplicar" type="submit" class="principal">Aplicar perfil</button>
+          <p id="perfil-mensagem" class="mensagem" role="status" aria-live="polite"></p>
+        </form>
       </main>
     </div>
 
@@ -177,6 +200,7 @@
   <script src="../../shared/busca.js"></script>
   <script src="../../shared/classificacaoConteudo.js"></script>
   <script src="../../shared/filtrosBiblioteca.js"></script>
+  <script src="../../shared/perfil.js"></script>
   <script src="../../shared/arvore.js"></script>
   <script src="../../shared/inserir.js"></script>
   <script src="../../shared/formatacao.js"></script>
@@ -184,6 +208,7 @@
   <script src="comum.js"></script>
   <script src="../comum/filtrosBiblioteca.js"></script>
   <script src="editor.js"></script>
+  <script src="perfil.js"></script>
   <script src="biblioteca.js"></script>
   <script src="meuUso.js"></script>
   <script src="configuracoes.js"></script>

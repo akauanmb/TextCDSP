@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "verificacoes": [
+    "Meu perfil seleciona múltiplos subsetores e função; lembrar restaura em nova instância",
+    "Biblioteca e painel aplicam união de Medicamentos/Terapias, preservam comuns e pessoais e toleram erros",
+    "Abrir origem de pasta favorita ou item de Meu uso fora do perfil preserva e restaura o contexto anterior",
+    "Favoritos de snippet e pasta de outro setor permanecem acessíveis, na ordem original; HTML e cópia intactos",
+    "Limpar filtros encerra acesso à pasta favorita externa e retoma o escopo do perfil",
+    "Toda a CDSP reabre acervo; desmarcar lembrar remove preferência anterior; pedido inválido recusado",
+    "Seleção temporária funciona na sessão e não reaparece em nova instância",
+    "Resumo discreto do perfil conserva painel utilizável em 280 × 360",
+    "IPC de alteração do perfil recusa outra janela"
+  ]
+}

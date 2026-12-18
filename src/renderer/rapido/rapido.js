@@ -18,7 +18,8 @@
   const { valoresIniciais, montarCampos, focarPrimeiro, tratarTeclas, focarAoAtivar } = window.CDSPFormularioCampos;
   const $ = (id) => document.getElementById(id);
 
-  let itens = [];
+  let itens = [], todosItens = [], todasPastas = [], perfil = null, pastaFavoritaAberta = '';
+  const P = window.CDSPPerfil;
   let favoritos = [];
   let pastas = [];
   let favoritosExpandidos = false;
@@ -56,7 +57,7 @@
   const resultados = () => {
     if (!buscando()) return [];
     const condicoes = filtros.valores(), pasta = condicoes.pasta;
-    const encontrados = F.pesquisar(itens, { ...condicoes, texto: $('busca').value }, favoritos.filter(f => f.tipo !== 'pasta').map(f => f.id))
+    const encontrados = P.priorizar(F.pesquisar(itens, { ...condicoes, texto: $('busca').value }, favoritos.filter(f => f.tipo !== 'pasta').map(f => f.id)), perfil)
       .map(({ snippet, ...correspondencia }) => ({ ...snippet, correspondencia }));
     if (!pasta || $('busca').value.trim() || condicoes.tipo || condicoes.peca || condicoes.guia) return encontrados.slice(0, 50);
     // Navegação abre um nível por vez; a busca continua incluindo todos os descendentes.
@@ -384,12 +385,25 @@
   // Dados
   // ---------------------------------------------------------------------
 
+  function atualizarEscopo() {
+    itens = todosItens.filter(s => P.corresponde(s, perfil)
+      || (pastaFavoritaAberta && window.CDSPBusca.pertenceAPasta(s, pastaFavoritaAberta)));
+    pastas = todasPastas.filter(p => P.caminhoVisivel(p.pasta, perfil)
+      || (pastaFavoritaAberta && (p.pasta === pastaFavoritaAberta || p.pasta.startsWith(pastaFavoritaAberta + '/')))
+      || favoritos.some(f => f.tipo === 'pasta' && f.pasta === p.pasta));
+  }
   async function carregar() {
     try {
       const dados = await api.listar();
-      itens = dados.itens || [];
+      todosItens = dados.itens || [];
+      perfil = dados.perfil;
       favoritos = dados.favoritos || [];
-      pastas = dados.pastas || [];
+      todasPastas = dados.pastas || [];
+      atualizarEscopo();
+      const resumo = P.resumo(perfil), padrao = P.normalizar(perfil);
+      $('perfil-resumo-rapido').textContent = padrao.setores.length ? `${padrao.setores.length} setor(es)` : padrao.funcao;
+      $('perfil-resumo-rapido').title = resumo;
+      $('perfil-resumo-rapido').hidden = !padrao.setores.length && padrao.funcao === 'Geral';
       favoritosExpandidos = dados.favoritosExpandidos === true;
       filtros.atualizar();
     } catch {
@@ -412,10 +426,17 @@
   });
 
   function abrirPasta(pasta) {
+    if (!pasta) pastaFavoritaAberta = '';
+    else if (favoritos.some(f => f.tipo === 'pasta' && f.pasta === pasta)) pastaFavoritaAberta = pasta;
+    atualizarEscopo();
     filtros.definirPasta(pasta);
     aoMudarCondicoes();
   }
   function aoMudarCondicoes() {
+    const pasta = filtros.valores().pasta;
+    if (!pasta || (pastaFavoritaAberta && pasta !== pastaFavoritaAberta && !pasta.startsWith(pastaFavoritaAberta + '/'))) pastaFavoritaAberta = '';
+    if (pasta && favoritos.some(f => f.tipo === 'pasta' && f.pasta === pasta)) pastaFavoritaAberta = pasta;
+    atualizarEscopo();
     const lista = listaAtiva();
     selecionadoId = lista.length ? lista[0].id : null;
     mensagem('');
@@ -475,5 +496,9 @@
     });
   });
 
+  api.aoMudarPerfil?.(() => {
+    pastaFavoritaAberta = '';
+    carregar();
+  });
   carregar();
 })();

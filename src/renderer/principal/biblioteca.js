@@ -103,8 +103,17 @@
   let confirmandoLimparFavoritos = false;
   let mensagem = { texto: '', tipo: '' };
   let consultaUso = null;
+  let snippetsPerfil = [], arvoreCompleta = [];
+  function montarArvorePerfil() {
+    arvoreCompleta = montarArvore(dados.snippets, dados.favoritos || [], dados.ordem || {}, dados.pastasOficiais || []);
+    if (consultaUso) { arvore = arvoreCompleta; return; }
+    arvore = montarArvore(snippetsPerfil, dados.favoritos || [], dados.ordem || {},
+      (dados.pastasOficiais || []).filter(p => window.CDSPPerfil.caminhoVisivel(p, dados.perfil))).filter(n => !n.favoritos);
+    const favoritos = arvoreCompleta.find(n => n.favoritos);
+    if (favoritos) arvore.unshift(favoritos);
+  }
   const filtrosUI = window.CDSPControlesFiltros.criar({ raiz: $('filtros-combinados'), campoBusca: $('busca'),
-    campoPasta: $('filtro-pasta'), obterSnippets: () => dados.snippets, aoMudar: aoMudarBusca });
+    campoPasta: $('filtro-pasta'), obterSnippets: () => consultaUso ? dados.snippets : snippetsPerfil, aoMudar: aoMudarBusca });
 
   // Troca o conteúdo do painel. Aceita listas e ignora vazios (replaceChildren transformaria null em "null").
   function mostrarNoPainel(...nos) {
@@ -246,7 +255,7 @@
     $('expandir-todos').disabled = modoBusca;
     $('recolher-todos').disabled = modoBusca;
     if (modoBusca) {
-      linhas = window.CDSPFiltrosBiblioteca.pesquisar(dados.snippets, filtrosUI.valores(), dados.favoritos || []).map(({ snippet: s, ...correspondencia }) => {
+      linhas = window.CDSPPerfil.priorizar(window.CDSPFiltrosBiblioteca.pesquisar(consultaUso ? dados.snippets : snippetsPerfil, filtrosUI.valores(), dados.favoritos || []), dados.perfil).map(({ snippet: s, ...correspondencia }) => {
         const no = { tipo: 'snippet', nome: s.trigger, caminho: s.id, snippet: s };
         return { no, chave: chaveDe(no), nivel: 0, paiChave: null, aberto: null, correspondencia };
       });
@@ -594,7 +603,12 @@
         const r = encontrar(n.filhos, [...pais, chaveDe(n)]); if (r) return r;
       }
     }
-    const r = encontrar(arvore); if (!r) return;
+    let r = encontrar(arvore);
+    if (!r) {
+      r = encontrar(arvoreCompleta); if (!r) return;
+      if (!consultaUso) consultaUso = { filtros: filtrosUI.valores(), id: selecionadoId, cursor, abertos: [...abertos] };
+      montarArvorePerfil();
+    }
     filtrosUI.limpar();
     for (const chave of r.pais) abertos.add(chave);
     abertos.add(chaveDe(r.no));
@@ -1076,12 +1090,13 @@
   async function recarregar({ selecionarTrigger, origem = 'pessoal' } = {}) {
     const anterior = selecionado();
     dados = await api.listar();
+    snippetsPerfil = window.CDSPPerfil.selecionar(dados.snippets, dados.perfil);
     const filtro = $('filtro-pasta'), pastaAnterior = filtro.value;
-    filtro.replaceChildren(el('option', { value: '', texto: 'Todas as pastas' }), ...listarPastas(dados.snippets).map(p => el('option', { value: p, texto: p.split('/').join(' › ') })));
+    filtro.replaceChildren(el('option', { value: '', texto: 'Todas as pastas' }), ...listarPastas(snippetsPerfil).map(p => el('option', { value: p, texto: p.split('/').join(' › ') })));
     filtro.value = [...filtro.options].some(o => o.value === pastaAnterior) ? pastaAnterior : '';
     filtro.title = filtro.selectedOptions[0].textContent;
     filtrosUI.atualizar({ reconciliar: true });
-    arvore = montarArvore(dados.snippets, dados.favoritos || [], dados.ordem || {}, dados.pastasOficiais || []);
+    montarArvorePerfil();
     if (selecionarTrigger) {
       const novo = dados.snippets.find((s) => s.origem === origem && s.trigger === selecionarTrigger);
       if (novo) {
@@ -1209,6 +1224,7 @@
   function restaurarConsultaUso() {
     if (!consultaUso || formulario || preenchendo) return;
     const anterior = consultaUso; consultaUso = null;
+    montarArvorePerfil();
     filtrosUI.definir(anterior.filtros);
     abertos.clear(); for (const c of anterior.abertos) abertos.add(c);
     selecionadoId = anterior.id; cursor = anterior.cursor;
@@ -1225,6 +1241,7 @@
     const s = dados.snippets.find(x => x.id === id);
     if (!s) return { ok: false, mensagem: 'Este snippet não está disponível. Atualize a lista.' };
     if (!consultaUso) consultaUso = { filtros: filtrosUI.valores(), id: selecionadoId, cursor, abertos: [...abertos] };
+    montarArvorePerfil();
     filtrosUI.limpar();
     for (const c of chavesDosAncestrais(arvore, id)) abertos.add(c);
     marcarSnippet(id); atualizarLista(); irParaSecao('biblioteca');

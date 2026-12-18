@@ -25,12 +25,13 @@ const { carregarBiblioteca, prepararCopia, prepararInsercao, prepararCampos, mov
 const { lerOficial, salvarOficial, removerOficial, restaurarOficial, listarAjustes, corrigirSimbolosAjustes } = require('./oficiais');
 const pastas = require('./pastas');
 const uso = require('./meuUso');
+const { criarPerfil } = require('./perfil');
 const { montarListas } = require('../shared/meuUso');
 const { podeInserir } = require('../shared/inserir');
 const { limparFavoritos } = require('./biblioteca');
 
 const LIMITE_PROBLEMAS = 200;
-const SECOES = Object.freeze(['biblioteca', 'meu-uso', 'configuracoes']);
+const SECOES = Object.freeze(['biblioteca', 'meu-uso', 'perfil', 'configuracoes']);
 
 /**
  * @param {object} p
@@ -49,7 +50,7 @@ const SECOES = Object.freeze(['biblioteca', 'meu-uso', 'configuracoes']);
  *   minimizar: o painel rápido ou o ícone deve aparecer (`focar`: o painel vem com o foco; só no Esc)
  * @param {() => void} [p.aoFechar]             a janela foi fechada (X)
  */
-function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplicador, obterAplicadoEm, inserirTexto = async () => ({ ok: false }), versaoApp = '', analisarAtualizacao = async () => ({ situacao: 'erro', mensagem: 'Indisponível.' }), instalarAtualizacao = async () => {}, aoMostrar = () => {}, aoEsconder = () => {}, aoFechar = () => {} }) {
+function criarJanelaPrincipal({ caminhos, log, perfil = criarPerfil({ arquivo: caminhos.perfil, log }), obterConfig, salvarConfig, aplicador, obterAplicadoEm, inserirTexto = async () => ({ ok: false }), versaoApp = '', analisarAtualizacao = async () => ({ situacao: 'erro', mensagem: 'Indisponível.' }), instalarAtualizacao = async () => {}, aoMostrar = () => {}, aoEsconder = () => {}, aoFechar = () => {} }) {
   let janela = null;
   let paginaPronta = false;
   let ultimaSecao = 'biblioteca'; // a seção pedida por último; é onde uma janela nova abre
@@ -70,6 +71,13 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
   }
   function notificarUso() { if (existe()) janela.webContents.send('uso:mudou'); }
 
+  ipcMain.handle('perfil:ler', somenteDaJanela(() => perfil.ler()));
+  ipcMain.handle('perfil:salvar', somenteDaJanela(entrada => {
+    const r = perfil.salvar(entrada);
+    if (r.ok) notificarMudanca();
+    return r;
+  }));
+
   ipcMain.handle('uso:resumo', somenteDaJanela(() => uso.resumo(caminhos)));
   ipcMain.handle('uso:limpar', somenteDaJanela(async pedido => {
     const r = await uso.limpar(caminhos, pedido); if (r.ok) notificarUso(); return r;
@@ -84,7 +92,7 @@ function criarJanelaPrincipal({ caminhos, log, obterConfig, salvarConfig, aplica
 
   // ---- Biblioteca ----
 
-  ipcMain.handle('biblioteca:listar', somenteDaJanela(() => carregarBiblioteca(caminhos, { aplicadoEm: obterAplicadoEm() })));
+  ipcMain.handle('biblioteca:listar', somenteDaJanela(async () => ({ ...await carregarBiblioteca(caminhos, { aplicadoEm: obterAplicadoEm() }), perfil: perfil.ler().perfil })));
 
   // A área de transferência é lida (para {{clipboard}}) antes de o texto novo ir para ela.
   const lerAreaDeTransferencia = () => areaTransferencia.lerTexto();
