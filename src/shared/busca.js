@@ -112,15 +112,13 @@
     return { aproximada: true, alteracoes, prioridadeCampo };
   }
 
-  /** Retorna snippets e suas correspondências, sem alterar os dados originais.
-   * Exatos precedem aproximações; menos alterações precedem mais alterações.
-   * Título, pasta e texto desempatarão aproximações, seguidos dos favoritos.
+  /** Correspondências neutras, sem ordenar por favoritos ou filtrar pastas.
+   * A qualidade é calculada uma vez por texto e pode atender várias facetas.
    * O cache detecta mudanças nos campos, inclusive edições no mesmo objeto.
    */
-  function pesquisarSnippets(snippets, { texto = '', pasta = '', favoritos = [] } = {}) {
+  function corresponderSnippets(snippets, { texto = '' } = {}) {
     const termos = [...new Set(normalizar(texto).split(/\s+/).filter(Boolean))];
-    const selecionados = snippets.filter(s => pertenceAPasta(s, pasta));
-    const entradas = selecionados.map(preparar);
+    const entradas = snippets.map(preparar);
     let cache = consultas.get(snippets);
     if (!cache || cache.entradas.length !== entradas.length || entradas.some((e, i) => e !== cache.entradas[i])) {
       cache = { entradas, resultados: new Map() }; consultas.set(snippets, cache);
@@ -138,11 +136,26 @@
       if (cache.resultados.size >= 8) cache.resultados.delete(cache.resultados.keys().next().value);
       cache.resultados.set(chave, encontrados);
     }
+    return encontrados.map(r => ({ ...r, snippet: snippets[r.indice] }));
+  }
+
+  // Exatos, menos alterações, campo, favoritos e ordem original. Alterar estrelas
+  // não repete a correspondência aproximada.
+  function classificarCorrespondencias(resultados, favoritos = []) {
     const posicoes = new Map(favoritos.map((id, i) => [id, i]));
     const posicaoFavorito = s => posicoes.get(s.id) ?? (s.favorito ? favoritos.length : Infinity);
-    return encontrados.map(r => ({ ...r, snippet: selecionados[r.indice] })).sort((a, b) =>
+    return [...resultados].sort((a, b) =>
       Number(a.aproximada) - Number(b.aproximada) || a.alteracoes - b.alteracoes || a.prioridadeCampo - b.prioridadeCampo ||
       posicaoFavorito(a.snippet) - posicaoFavorito(b.snippet) || a.indice - b.indice);
+  }
+
+  function pesquisarSnippets(snippets, { texto = '', pasta = '', favoritos = [] } = {}) {
+    const indices = new Int32Array(snippets.length); indices.fill(-1);
+    let proximo = 0;
+    snippets.forEach((s, i) => { if (pertenceAPasta(s, pasta)) indices[i] = proximo++; });
+    const resultados = corresponderSnippets(snippets, { texto }).filter(r => indices[r.indice] !== -1)
+      .map(r => ({ ...r, indice: indices[r.indice] }));
+    return classificarCorrespondencias(resultados, favoritos);
   }
 
   function caminhoDaPasta(snippet) {
@@ -181,5 +194,5 @@
     return snippets.filter((s) => pertenceAPasta(s, pasta) && combina(preparar(s), termos));
   }
 
-  return { normalizar, filtrarSnippets, pesquisarSnippets, distanciaDeEdicao, caminhoDaPasta, pertenceAPasta, listarPastas, origemDoSnippet };
+  return { normalizar, filtrarSnippets, pesquisarSnippets, corresponderSnippets, classificarCorrespondencias, distanciaDeEdicao, caminhoDaPasta, pertenceAPasta, listarPastas, origemDoSnippet };
 });

@@ -58,31 +58,105 @@
       && (ignorar === 'peca' || !filtros.peca || (filtros.peca === SEM_PECA ? !m.pecas.length
         : m.pecas.includes(filtros.peca) || (filtros.peca !== 'Uso geral' && m.pecas.includes('Uso geral'))));
   }
-  function pesquisar(snippets, filtros = {}, favoritos = []) {
-    // Uma identidade por resultado; todas as facetas precedem classificação e limite da interface.
-    const selecionados = unicos(snippets).filter(s => corresponde(s, filtros));
-    return B.pesquisarSnippets(selecionados, { texto: filtros.texto, favoritos });
+  const indices = new WeakMap();
+  // Inclui valores dos metadados e não só referências: edições no mesmo objeto
+  // ou em arrays de peças também invalidam o índice. Favoritos só afetam a ordenação.
+  function retrato(s) {
+    return [s, s.id, s.arquivo, s.triggerOriginal, s.trigger, s.label, s.categoria, s.pasta, s.preview, s.origem, s.filtros,
+      s.filtros?.tipo, s.filtros?.classificacaoPeca, s.filtros?.guia?.id, s.filtros?.guia?.nome,
+      JSON.stringify(s.filtros?.pecas), JSON.stringify(s.pecasProcessuais)];
   }
-
-  function facetas(snippets, filtros = {}) {
-    const todos = unicos(snippets);
-    const correspondentes = B.pesquisarSnippets(todos, { texto: filtros.texto }).map(r => r.snippet);
-    const tipos = TIPOS.filter(([id]) => todos.some(s => metadados(s).tipo === id)).map(([id, nome]) => ({ id, nome,
-      total: correspondentes.filter(s => corresponde(s, filtros, 'tipo') && metadados(s).tipo === id).length }));
-    const pecas = [...new Set(todos.flatMap(s => metadados(s).pecas))].sort(comparar);
-    const opcoesPecas = [...pecas, SEM_PECA].map(id => {
-      const relevantes = todos.filter(s => corresponde(s, { peca: id }));
-      const sugerida = id !== SEM_PECA && relevantes.some(s => metadados(s).classificacaoPeca === 'sugerida');
-      return { id, nome: id === SEM_PECA ? 'Sem classificação' : id, sugerida,
-        total: correspondentes.filter(s => corresponde(s, filtros, 'peca') && corresponde(s, { peca: id })).length };
+  function obterIndice(snippets) {
+    const fotos = snippets.map(retrato), anterior = indices.get(snippets);
+    if (anterior && fotos.length === anterior.fotos.length
+      && fotos.every((foto, i) => foto.every((v, j) => v === anterior.fotos[i][j]))) return anterior;
+    const todos = unicos(snippets), entradas = todos.map(s => {
+      const origem = metadados(s), partes = B.caminhoDaPasta(s).split('/').filter(Boolean);
+      const m = { ...origem, pecas: [...origem.pecas], guia: { ...origem.guia } };
+      return { s, m, pastas: partes.map((_, i) => partes.slice(0, i + 1).join('/')).filter(p => B.pertenceAPasta(s, p)) };
     });
-    const guias = [...new Map(todos.map(s => { const g = metadados(s).guia; return [g.id, g]; })).values()]
-      .sort((a, b) => comparar(a.nome, b.nome)).map(g => ({ ...g,
-        total: correspondentes.filter(s => corresponde(s, filtros, 'guia') && metadados(s).guia.id === g.id).length }));
-    const pastas = B.listarPastas(todos).map(id => ({ id,
-      total: correspondentes.filter(s => corresponde(s, filtros, 'pasta') && B.pertenceAPasta(s, id)).length }));
-    return { tipos, pecas: opcoesPecas, guias, pastas,
-      totalTipos: correspondentes.filter(s => corresponde(s, filtros, 'tipo')).length };
+    const tipos = TIPOS.filter(([id]) => entradas.some(e => e.m.tipo === id)).map(([id, nome]) => ({ id, nome }));
+    const pecas = [...new Set(entradas.flatMap(e => e.m.pecas))].sort(comparar);
+    const geralSugerida = entradas.some(e => e.m.pecas.includes('Uso geral') && e.m.classificacaoPeca === 'sugerida');
+    const opcoesPecas = [...pecas, SEM_PECA].map(id => ({ id, nome: id === SEM_PECA ? 'Sem classificação' : id,
+      sugerida: id !== SEM_PECA && (geralSugerida || entradas.some(e => e.m.pecas.includes(id) && e.m.classificacaoPeca === 'sugerida')) }));
+    const guias = [...new Map(entradas.map(e => [e.m.guia.id, e.m.guia])).values()].sort((a, b) => comparar(a.nome, b.nome));
+    const pastas = B.listarPastas(todos).map(id => ({ id }));
+    const indice = { fotos, todos, entradas, opcoes: { tipos, pecas: opcoesPecas, guias, pastas }, consultas: new Map(), textos: new Map() };
+    indices.set(snippets, indice); return indice;
+  }
+  const copiarOpcoes = o => Object.fromEntries(Object.entries(o).map(([k, lista]) => [k, lista.map(v => ({ ...v }))]));
+  function opcoes(snippets) { return copiarOpcoes(obterIndice(snippets).opcoes); }
+  function consultar(snippets, filtros) {
+    const indice = obterIndice(snippets);
+    const termos = [...new Set(B.normalizar(filtros.texto).split(/\s+/).filter(Boolean))];
+    const chaveTexto = JSON.stringify(termos);
+    const chave = JSON.stringify([chaveTexto, ...['tipo', 'peca', 'pasta', 'guia'].map(k => filtros[k] || '')]);
+    let consulta = indice.consultas.get(chave);
+    if (consulta) return { indice, consulta };
+    let correspondencias = indice.textos.get(chaveTexto);
+    if (!correspondencias) {
+      correspondencias = B.corresponderSnippets(indice.todos, { texto: filtros.texto });
+      if (indice.textos.size >= 8) indice.textos.delete(indice.textos.keys().next().value);
+      indice.textos.set(chaveTexto, correspondencias);
+    }
+    const falhas = new Uint8Array(indice.todos.length), posicoes = new Int32Array(indice.todos.length);
+    posicoes.fill(-1); let proxima = 0;
+    indice.entradas.forEach(({ s, m }, i) => {
+      const peca = !filtros.peca || (filtros.peca === SEM_PECA ? !m.pecas.length
+        : m.pecas.includes(filtros.peca) || (filtros.peca !== 'Uso geral' && m.pecas.includes('Uso geral')));
+      falhas[i] = (filtros.tipo && m.tipo !== filtros.tipo ? 1 : 0) | (!peca ? 2 : 0)
+        | (!B.pertenceAPasta(s, filtros.pasta) ? 4 : 0) | (filtros.guia && m.guia.id !== filtros.guia ? 8 : 0);
+      if (!falhas[i]) posicoes[i] = proxima++;
+    });
+    const tipos = new Map(), pecas = new Map(), pastas = new Map(), guias = new Map();
+    const incrementar = (mapa, id) => mapa.set(id, (mapa.get(id) || 0) + 1);
+    const pecasGerais = indice.opcoes.pecas.map(p => p.id).filter(id => id !== SEM_PECA);
+    let totalTipos = 0; const resultados = [];
+    for (const r of correspondencias) {
+      const i = r.indice, { m, pastas: caminhos } = indice.entradas[i], falta = falhas[i];
+      // Uma passagem acumula as facetas: cada contagem ignora só a própria condição.
+      if (!(falta & ~1)) { incrementar(tipos, m.tipo); totalTipos++; }
+      if (!(falta & ~2)) {
+        if (!m.pecas.length) incrementar(pecas, SEM_PECA);
+        else {
+          const aplicaveis = m.pecas.includes('Uso geral') ? pecasGerais : new Set(m.pecas.filter(id => id !== SEM_PECA));
+          for (const id of aplicaveis) incrementar(pecas, id);
+        }
+      }
+      if (!(falta & ~4)) for (const id of caminhos) incrementar(pastas, id);
+      if (!(falta & ~8)) incrementar(guias, m.guia.id);
+      if (!falta) resultados.push({ ...r, indice: posicoes[i] });
+    }
+    const contagem = (lista, mapa) => lista.map(v => ({ ...v, total: mapa.get(v.id) || 0 }));
+    consulta = { resultados, facetas: { tipos: contagem(indice.opcoes.tipos, tipos), pecas: contagem(indice.opcoes.pecas, pecas),
+      guias: contagem(indice.opcoes.guias, guias), pastas: contagem(indice.opcoes.pastas, pastas), totalTipos }, ordens: new Map() };
+    if (indice.consultas.size >= 12) indice.consultas.delete(indice.consultas.keys().next().value);
+    indice.consultas.set(chave, consulta); return { indice, consulta };
+  }
+  function ordenar(indice, consulta, favoritos) {
+    const chave = JSON.stringify([favoritos, indice.todos.map(s => Boolean(s.favorito))]);
+    let resultados = consulta.ordens.get(chave);
+    if (!resultados) {
+      resultados = B.classificarCorrespondencias(consulta.resultados, favoritos);
+      if (consulta.ordens.size >= 4) consulta.ordens.delete(consulta.ordens.keys().next().value);
+      consulta.ordens.set(chave, resultados);
+    }
+    // As respostas são novas; um consumidor não modifica o cache dos demais.
+    return resultados.map(r => ({ ...r }));
+  }
+  function pesquisar(snippets, filtros = {}, favoritos = []) {
+    const { indice, consulta } = consultar(snippets, filtros);
+    return ordenar(indice, consulta, favoritos);
+  }
+  function facetas(snippets, filtros = {}) {
+    const { facetas: f } = consultar(snippets, filtros).consulta;
+    return { ...copiarOpcoes({ tipos: f.tipos, pecas: f.pecas, guias: f.guias, pastas: f.pastas }), totalTipos: f.totalTipos };
+  }
+  function avaliar(snippets, filtros = {}, favoritos = []) {
+    const { indice, consulta } = consultar(snippets, filtros), f = consulta.facetas;
+    return { resultados: ordenar(indice, consulta, favoritos),
+      facetas: { ...copiarOpcoes({ tipos: f.tipos, pecas: f.pecas, guias: f.guias, pastas: f.pastas }), totalTipos: f.totalTipos } };
   }
   const CHAVES_CONDICOES = ['tipo', 'peca', 'pasta', 'guia'];
   function normalizarCondicoes(valores = {}) {
@@ -91,12 +165,12 @@
   const contarCondicoes = valores => Object.values(normalizarCondicoes(valores)).filter(Boolean).length;
   // Disponibilidade vem do acervo completo, não das outras condições nem da consulta atual.
   function reconciliarCondicoes(snippets, valores, pastasExtras = []) {
-    const estado = normalizarCondicoes(valores), f = facetas(snippets);
+    const estado = normalizarCondicoes(valores), f = opcoes(snippets);
     const disponiveis = { tipo: f.tipos.map(t => t.id), peca: f.pecas.map(p => p.id),
       pasta: [...f.pastas.map(p => p.id), ...pastasExtras], guia: f.guias.map(g => g.id) };
     for (const chave of CHAVES_CONDICOES) if (!disponiveis[chave].includes(estado[chave])) estado[chave] = '';
     return estado;
   }
-  return { TIPOS, PECAS: PECAS.map(([nome]) => nome), SEM_PECA, SEM_GUIA, tipoDoConteudo, metadadosDoSnippet, corresponde, pesquisar, facetas,
+  return { TIPOS, PECAS: PECAS.map(([nome]) => nome), SEM_PECA, SEM_GUIA, tipoDoConteudo, metadadosDoSnippet, corresponde, pesquisar, facetas, avaliar, opcoes,
     normalizarCondicoes, contarCondicoes, reconciliarCondicoes };
 });

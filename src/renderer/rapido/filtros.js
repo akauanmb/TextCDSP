@@ -15,7 +15,7 @@
       $('abrir-filtros').setAttribute('aria-label', quantidade ? `Filtros: ${quantidade} ${quantidade === 1 ? 'ativo' : 'ativos'}` : 'Filtros');
       $('abrir-filtros').setAttribute('aria-expanded', String(tela.open));
       $('limpar-filtros-rapido').hidden = !quantidade;
-      const f = F.facetas(obterItens());
+      const f = F.opcoes(obterItens());
       const nomes = [f.tipos.find(t => t.id === aplicados.tipo)?.nome, f.pecas.find(p => p.id === aplicados.peca)?.nome,
         aplicados.pasta.split('/').join(' › '), f.guias.find(g => g.id === aplicados.guia)?.nome].filter(Boolean);
       $('abrir-filtros').title = nomes.length ? 'Filtros ativos: ' + nomes.join(' · ') : 'Filtrar por tipo, peça, pasta e guia de origem';
@@ -33,7 +33,8 @@
     }
     function desenhar() {
       const valores = rascunho || aplicados, itens = obterItens();
-      const f = F.facetas(itens, { ...valores, texto: obterTexto() });
+      const avaliacao = F.avaliar(itens, { ...valores, texto: obterTexto() });
+      const f = avaliacao.facetas;
       preencher(campos.tipo, f.tipos, 'Todos os tipos', valores.tipo);
       preencher(campos.peca, f.pecas.map(p => ({ ...p, nome: p.nome + (p.sugerida ? ' — sugerida' : '') })), 'Todas as peças', valores.peca);
       const pastas = [...new Set([...f.pastas.map(p => p.id), ...pastasExtras()])].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
@@ -41,7 +42,7 @@
         obterFavoritos().filter(f => f.tipo === 'pasta').map(f => f.pasta));
       preencher(campos.guia, f.guias, 'Todas as guias', valores.guia);
       $('filtros-sugestao').hidden = !f.pecas.some(p => p.id === valores.peca && p.sugerida);
-      const total = F.pesquisar(itens, { ...valores, texto: obterTexto() }).length;
+      const total = avaliacao.resultados.length;
       $('filtros-previa').textContent = `${total} ${total === 1 ? 'resultado' : 'resultados'} com esta seleção`;
       resumo();
     }
@@ -53,10 +54,10 @@
     function aplicar() {
       if (!rascunho) return;
       aplicados = F.reconciliarCondicoes(obterItens(), rascunho, pastasExtras());
-      fechar(false); desenhar(); aoAplicar(); $('busca').focus();
+      fechar(false); aoAplicar(); $('busca').focus();
     }
     function limpar() {
-      aplicados = F.normalizarCondicoes(); fechar(false); desenhar(); aoAplicar(); $('busca').focus();
+      aplicados = F.normalizarCondicoes(); fechar(false); aoAplicar(); $('busca').focus();
     }
     function abrir() {
       if (tela.open) return;
@@ -77,11 +78,11 @@
     });
     return { abrir, cancelar: fechar, estaAberta: () => tela.open, valores: () => ({ ...aplicados }),
       quantidade: () => F.contarCondicoes(aplicados),
-      definirPasta(pasta) { aplicados = { ...aplicados, pasta }; desenhar(); },
+      definirPasta(pasta) { aplicados = { ...aplicados, pasta }; if (tela.open) desenhar(); else resumo(); },
       atualizar() {
         aplicados = F.reconciliarCondicoes(obterItens(), aplicados, pastasExtras());
         if (rascunho) rascunho = F.reconciliarCondicoes(obterItens(), rascunho, pastasExtras());
-        desenhar();
+        if (tela.open) desenhar(); else resumo();
       } };
   }
   window.CDSPTelaFiltros = { criar };

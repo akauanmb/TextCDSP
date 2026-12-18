@@ -12,7 +12,7 @@
     }
     no.append(...filhos); return no;
   };
-  function criar({ raiz, campoBusca, campoPasta, obterSnippets, aoMudar, compacto = false }) {
+  function criar({ raiz, campoBusca, campoPasta, obterSnippets, obterFavoritos = () => [], aoMudar, compacto = false }) {
     const estado = { tipo: '', peca: '', guia: '' };
     const cards = el('div', { classe: 'cards-filtros', role: 'group', 'aria-label': 'Tipo de conteúdo' });
     const avancados = el('details', { classe: 'filtros-avancados' });
@@ -46,12 +46,13 @@
     function atualizar({ reconciliar = false } = {}) {
       const snippets = obterSnippets();
       if (reconciliar) {
-        const disponiveis = F.facetas(snippets);
+        const disponiveis = F.opcoes(snippets);
         if (!disponiveis.tipos.some(t => t.id === estado.tipo)) estado.tipo = '';
         if (!disponiveis.pecas.some(t => t.id === estado.peca)) estado.peca = '';
         if (!disponiveis.guias.some(t => t.id === estado.guia)) estado.guia = '';
       }
-      const facetas = F.facetas(snippets, valores());
+      const avaliacao = F.avaliar(snippets, valores(), obterFavoritos());
+      const facetas = avaliacao.facetas;
       const focado = cards.contains(document.activeElement) ? document.activeElement.dataset.tipoFiltro : null;
       cards.replaceChildren(...[{ id: '', nome: 'Todos', total: facetas.totalTipos }, ...facetas.tipos].map(t => {
         const b = el('button', { type: 'button', classe: `card-filtro ${t.id || 'todos'}`, 'data-tipo-filtro': t.id,
@@ -91,6 +92,7 @@
         b.addEventListener('click', () => { limpar(); aoMudar(); campoBusca.focus(); }); ativos.append(b);
       }
       aviso.hidden = !facetas.pecas.some(p => p.id === estado.peca && p.sugerida);
+      return avaliacao;
     }
     function definir(valores) {
       for (const chave of ['tipo', 'peca', 'guia']) estado[chave] = valores[chave] || '';

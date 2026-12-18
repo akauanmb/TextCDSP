@@ -1,0 +1,490 @@
+{
+  "etapa": "antes",
+  "snippets": 1586,
+  "medidas": [
+    {
+      "escopo": 0,
+      "caso": 0,
+      "primeiraMs": 77.927,
+      "mediaRepeticoesMs": 54.213
+    },
+    {
+      "escopo": 0,
+      "caso": 1,
+      "primeiraMs": 60.021,
+      "mediaRepeticoesMs": 27.179
+    },
+    {
+      "escopo": 0,
+      "caso": 2,
+      "primeiraMs": 20.025,
+      "mediaRepeticoesMs": 23.035
+    },
+    {
+      "escopo": 0,
+      "caso": 3,
+      "primeiraMs": 28.106,
+      "mediaRepeticoesMs": 26.957
+    },
+    {
+      "escopo": 0,
+      "caso": 4,
+      "primeiraMs": 54.072,
+      "mediaRepeticoesMs": 42.09
+    },
+    {
+      "escopo": 0,
+      "caso": 5,
+      "primeiraMs": 18.884,
+      "mediaRepeticoesMs": 20.679
+    },
+    {
+      "escopo": 0,
+      "caso": 6,
+      "primeiraMs": 32.998,
+      "mediaRepeticoesMs": 24.826
+    },
+    {
+      "escopo": 0,
+      "caso": 7,
+      "primeiraMs": 44.98,
+      "mediaRepeticoesMs": 38.259
+    },
+    {
+      "escopo": 0,
+      "caso": 8,
+      "primeiraMs": 53.462,
+      "mediaRepeticoesMs": 56.067
+    },
+    {
+      "escopo": 0,
+      "caso": 9,
+      "primeiraMs": 17.739,
+      "mediaRepeticoesMs": 19.032
+    },
+    {
+      "escopo": 1,
+      "caso": 0,
+      "primeiraMs": 17.811,
+      "mediaRepeticoesMs": 19.266
+    },
+    {
+      "escopo": 1,
+      "caso": 1,
+      "primeiraMs": 13.026,
+      "mediaRepeticoesMs": 11.627
+    },
+    {
+      "escopo": 1,
+      "caso": 2,
+      "primeiraMs": 10.866,
+      "mediaRepeticoesMs": 11.299
+    },
+    {
+      "escopo": 1,
+      "caso": 3,
+      "primeiraMs": 12.716,
+      "mediaRepeticoesMs": 14.992
+    },
+    {
+      "escopo": 1,
+      "caso": 4,
+      "primeiraMs": 15.501,
+      "mediaRepeticoesMs": 16.735
+    },
+    {
+      "escopo": 1,
+      "caso": 5,
+      "primeiraMs": 8.114,
+      "mediaRepeticoesMs": 9.599
+    },
+    {
+      "escopo": 1,
+      "caso": 6,
+      "primeiraMs": 9.816,
+      "mediaRepeticoesMs": 10.728
+    },
+    {
+      "escopo": 1,
+      "caso": 7,
+      "primeiraMs": 12.066,
+      "mediaRepeticoesMs": 13.766
+    },
+    {
+      "escopo": 1,
+      "caso": 8,
+      "primeiraMs": 19.181,
+      "mediaRepeticoesMs": 17.43
+    },
+    {
+      "escopo": 1,
+      "caso": 9,
+      "primeiraMs": 10.558,
+      "mediaRepeticoesMs": 7.498
+    }
+  ],
+  "digitacaoMs": 231.58,
+  "verificacoes": [
+    {
+      "escopo": 0,
+      "caso": 0,
+      "favoritos": "",
+      "hash": "aca1cff2f45e2095104d4f286d7b53f80cd073e55aae83b967cebf81fe1bef08"
+    },
+    {
+      "escopo": 0,
+      "caso": 0,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "aca1cff2f45e2095104d4f286d7b53f80cd073e55aae83b967cebf81fe1bef08"
+    },
+    {
+      "escopo": 0,
+      "caso": 0,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "acbb271ec8a47084352d990fa2327ea2f24ded36339bdc5e6e43bf4dd9baecfc"
+    },
+    {
+      "escopo": 0,
+      "caso": 1,
+      "favoritos": "",
+      "hash": "6dc81cede7c8d3b9e9f8dbad6df3bbe31f3f74045ff3c4d3dbdf141fbaa81f1e"
+    },
+    {
+      "escopo": 0,
+      "caso": 1,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "6dc81cede7c8d3b9e9f8dbad6df3bbe31f3f74045ff3c4d3dbdf141fbaa81f1e"
+    },
+    {
+      "escopo": 0,
+      "caso": 1,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "6dc81cede7c8d3b9e9f8dbad6df3bbe31f3f74045ff3c4d3dbdf141fbaa81f1e"
+    },
+    {
+      "escopo": 0,
+      "caso": 2,
+      "favoritos": "",
+      "hash": "8804cdc05314c2b937828498e13fc0bc8940dc165ab99424914f2a87722c366c"
+    },
+    {
+      "escopo": 0,
+      "caso": 2,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "8804cdc05314c2b937828498e13fc0bc8940dc165ab99424914f2a87722c366c"
+    },
+    {
+      "escopo": 0,
+      "caso": 2,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "8804cdc05314c2b937828498e13fc0bc8940dc165ab99424914f2a87722c366c"
+    },
+    {
+      "escopo": 0,
+      "caso": 3,
+      "favoritos": "",
+      "hash": "903203012408891743b4d5668a4fa401f29b38d9499ccb656c8e9b7ac570800a"
+    },
+    {
+      "escopo": 0,
+      "caso": 3,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "903203012408891743b4d5668a4fa401f29b38d9499ccb656c8e9b7ac570800a"
+    },
+    {
+      "escopo": 0,
+      "caso": 3,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "903203012408891743b4d5668a4fa401f29b38d9499ccb656c8e9b7ac570800a"
+    },
+    {
+      "escopo": 0,
+      "caso": 4,
+      "favoritos": "",
+      "hash": "f2f79f040506ceabbe56e36fcd5f721103d0f10b02ec71a884acd173d12ceb5d"
+    },
+    {
+      "escopo": 0,
+      "caso": 4,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "f2f79f040506ceabbe56e36fcd5f721103d0f10b02ec71a884acd173d12ceb5d"
+    },
+    {
+      "escopo": 0,
+      "caso": 4,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "f2f79f040506ceabbe56e36fcd5f721103d0f10b02ec71a884acd173d12ceb5d"
+    },
+    {
+      "escopo": 0,
+      "caso": 5,
+      "favoritos": "",
+      "hash": "ed01e739bd4785ddf737a65c73bcbcfa753553a96997ca211bd2718619911870"
+    },
+    {
+      "escopo": 0,
+      "caso": 5,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "ed01e739bd4785ddf737a65c73bcbcfa753553a96997ca211bd2718619911870"
+    },
+    {
+      "escopo": 0,
+      "caso": 5,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "ed01e739bd4785ddf737a65c73bcbcfa753553a96997ca211bd2718619911870"
+    },
+    {
+      "escopo": 0,
+      "caso": 6,
+      "favoritos": "",
+      "hash": "470a4898e5b286b6cdd83a65ffce54d655c2e9018c22e04da98adf65d5c8c8ec"
+    },
+    {
+      "escopo": 0,
+      "caso": 6,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "470a4898e5b286b6cdd83a65ffce54d655c2e9018c22e04da98adf65d5c8c8ec"
+    },
+    {
+      "escopo": 0,
+      "caso": 6,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "470a4898e5b286b6cdd83a65ffce54d655c2e9018c22e04da98adf65d5c8c8ec"
+    },
+    {
+      "escopo": 0,
+      "caso": 7,
+      "favoritos": "",
+      "hash": "63bb7e3fcc592a5ec5a40aea8897ccd6af4c7c014771a731e30c93851b3d418a"
+    },
+    {
+      "escopo": 0,
+      "caso": 7,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "63bb7e3fcc592a5ec5a40aea8897ccd6af4c7c014771a731e30c93851b3d418a"
+    },
+    {
+      "escopo": 0,
+      "caso": 7,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "04ac37f624504d0985fbfa4702fda035fd77c68817b941a88f1a2de27527de82"
+    },
+    {
+      "escopo": 0,
+      "caso": 8,
+      "favoritos": "",
+      "hash": "f507ceabdc5a5fe2ae07b7b24a9925704aa7f2c64bcc53447b090d8ec2831c8b"
+    },
+    {
+      "escopo": 0,
+      "caso": 8,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "f507ceabdc5a5fe2ae07b7b24a9925704aa7f2c64bcc53447b090d8ec2831c8b"
+    },
+    {
+      "escopo": 0,
+      "caso": 8,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "3d68ebf3802bd44e14a5842f3d2e4bbf0151caea01f7be6d872845abe21d49a8"
+    },
+    {
+      "escopo": 0,
+      "caso": 9,
+      "favoritos": "",
+      "hash": "9441ac2884344dc7663c2a749fffe46ab3150f37311b175e04c416a8896985a3"
+    },
+    {
+      "escopo": 0,
+      "caso": 9,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "9441ac2884344dc7663c2a749fffe46ab3150f37311b175e04c416a8896985a3"
+    },
+    {
+      "escopo": 0,
+      "caso": 9,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "9441ac2884344dc7663c2a749fffe46ab3150f37311b175e04c416a8896985a3"
+    },
+    {
+      "escopo": 1,
+      "caso": 0,
+      "favoritos": "",
+      "hash": "a3f3d0325ea0fed7f44ef164c66b38b9709b725bebcf37176898013a06a490bd"
+    },
+    {
+      "escopo": 1,
+      "caso": 0,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "a3f3d0325ea0fed7f44ef164c66b38b9709b725bebcf37176898013a06a490bd"
+    },
+    {
+      "escopo": 1,
+      "caso": 0,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "2d43f9ca191b2ea7f5b6c6d726a7044fe902bc1c338c0db002833db6f4b90643"
+    },
+    {
+      "escopo": 1,
+      "caso": 1,
+      "favoritos": "",
+      "hash": "9b05d02230904d40218fdcd6725e3a5231d89d68c9d25c683bc436be9549eec4"
+    },
+    {
+      "escopo": 1,
+      "caso": 1,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "9b05d02230904d40218fdcd6725e3a5231d89d68c9d25c683bc436be9549eec4"
+    },
+    {
+      "escopo": 1,
+      "caso": 1,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "9b05d02230904d40218fdcd6725e3a5231d89d68c9d25c683bc436be9549eec4"
+    },
+    {
+      "escopo": 1,
+      "caso": 2,
+      "favoritos": "",
+      "hash": "e29add43fdda6980b40adb451f60e273fbf6c2dde1e00bc5792090e0e474d851"
+    },
+    {
+      "escopo": 1,
+      "caso": 2,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "e29add43fdda6980b40adb451f60e273fbf6c2dde1e00bc5792090e0e474d851"
+    },
+    {
+      "escopo": 1,
+      "caso": 2,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "e29add43fdda6980b40adb451f60e273fbf6c2dde1e00bc5792090e0e474d851"
+    },
+    {
+      "escopo": 1,
+      "caso": 3,
+      "favoritos": "",
+      "hash": "fd273a4e29396d16402240ebf2a4b3af8da32b1e7ab2b5ec681ccdcfc6388994"
+    },
+    {
+      "escopo": 1,
+      "caso": 3,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "fd273a4e29396d16402240ebf2a4b3af8da32b1e7ab2b5ec681ccdcfc6388994"
+    },
+    {
+      "escopo": 1,
+      "caso": 3,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "fd273a4e29396d16402240ebf2a4b3af8da32b1e7ab2b5ec681ccdcfc6388994"
+    },
+    {
+      "escopo": 1,
+      "caso": 4,
+      "favoritos": "",
+      "hash": "4f4a1733d9dbb0313afff7b4276fe30f8f5f12fc8544e7ab4ff1a2880cff9a83"
+    },
+    {
+      "escopo": 1,
+      "caso": 4,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "4f4a1733d9dbb0313afff7b4276fe30f8f5f12fc8544e7ab4ff1a2880cff9a83"
+    },
+    {
+      "escopo": 1,
+      "caso": 4,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "4f4a1733d9dbb0313afff7b4276fe30f8f5f12fc8544e7ab4ff1a2880cff9a83"
+    },
+    {
+      "escopo": 1,
+      "caso": 5,
+      "favoritos": "",
+      "hash": "fccde6688d9f6a1884096a862bc8160c05fe316936ade79afb6f9a7345e8cb35"
+    },
+    {
+      "escopo": 1,
+      "caso": 5,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "fccde6688d9f6a1884096a862bc8160c05fe316936ade79afb6f9a7345e8cb35"
+    },
+    {
+      "escopo": 1,
+      "caso": 5,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "fccde6688d9f6a1884096a862bc8160c05fe316936ade79afb6f9a7345e8cb35"
+    },
+    {
+      "escopo": 1,
+      "caso": 6,
+      "favoritos": "",
+      "hash": "ba0462419106c85edea69f865427459e369400ae71e93deb7227a058f3f045b5"
+    },
+    {
+      "escopo": 1,
+      "caso": 6,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "ba0462419106c85edea69f865427459e369400ae71e93deb7227a058f3f045b5"
+    },
+    {
+      "escopo": 1,
+      "caso": 6,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "ba0462419106c85edea69f865427459e369400ae71e93deb7227a058f3f045b5"
+    },
+    {
+      "escopo": 1,
+      "caso": 7,
+      "favoritos": "",
+      "hash": "72750f7b675ebf1fd165a7c336fae6142afdd0e7831c9785f60e8d06afb617e2"
+    },
+    {
+      "escopo": 1,
+      "caso": 7,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "72750f7b675ebf1fd165a7c336fae6142afdd0e7831c9785f60e8d06afb617e2"
+    },
+    {
+      "escopo": 1,
+      "caso": 7,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "cb6c513f4a0fbccb840ba197a7180d370aa09b49e66006946e4790eb32e6bc76"
+    },
+    {
+      "escopo": 1,
+      "caso": 8,
+      "favoritos": "",
+      "hash": "a4c1fdff3ce597a2ca321f8232118db26aa6ece2e2ba68cea40850f85dd19d21"
+    },
+    {
+      "escopo": 1,
+      "caso": 8,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "a4c1fdff3ce597a2ca321f8232118db26aa6ece2e2ba68cea40850f85dd19d21"
+    },
+    {
+      "escopo": 1,
+      "caso": 8,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "54cbefdb5ee4371362c1df8359b6fc0e2382422d1047a622766406dfe818a101"
+    },
+    {
+      "escopo": 1,
+      "caso": 9,
+      "favoritos": "",
+      "hash": "7ecd4eda0bf770098f3fa2c475daa0b080cdb9e5751c6bd60ce6b4538cfc797c"
+    },
+    {
+      "escopo": 1,
+      "caso": 9,
+      "favoritos": "CDSP - Nomes da equipe.yml::-ale::0",
+      "hash": "7ecd4eda0bf770098f3fa2c475daa0b080cdb9e5751c6bd60ce6b4538cfc797c"
+    },
+    {
+      "escopo": 1,
+      "caso": 9,
+      "favoritos": "CDSP - Nomes da equipe.yml::-alt::0",
+      "hash": "7ecd4eda0bf770098f3fa2c475daa0b080cdb9e5751c6bd60ce6b4538cfc797c"
+    }
+  ],
+  "equivalencia": null
+}

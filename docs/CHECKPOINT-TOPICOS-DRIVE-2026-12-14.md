@@ -2,6 +2,14 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Busca e contagens — 0.9.26 candidata, 18/12/2026
+
+Etapa 3 concluída: correspondência neutra reutilizada entre resultados e facetas, opções/caminhos indexados, contagens numa passagem e caches limitados com invalidação para edições no mesmo objeto/arrays/metadados. Favoritos apenas reordenam; perfis mantêm seus escopos. Biblioteca compartilha avaliação de cards/seletores/resultados; painel usa um resultado para lista e total e só monta a tela de filtros ao abrir. Cancelamento, rascunho, foco e condições sem resultados preservados. Formatação/conteúdo não alterados.
+
+1.118 testes Node e 72 cenários Electron aprovados. Oito novos testes incluem 480 combinações comparadas ao oráculo congelado 0.9.25; 60 hashes de resultados/ordem/qualidade/contagens sobre os 1.586 oficiais coincidem. Comparação e limites em `docs/DESEMPENHO-BUSCA-CONTAGENS-2026-12-18.md`; scripts/evidências em `scripts/testes-busca-contagens/` e `tmp/busca-contagens/`.
+
+Instalador candidato `dist/TextCDSP-Setup-0.9.26.exe`, sem instalação automática ou Release. Pendência histórica de imagens no Docs mantida. Virtualização/atualizações parciais da lista continuam posteriores.
+
 ## Desempenho — 0.9.25 candidata, 18/12/2026
 
 Implementadas as etapas 1 e 2: catálogo compartilhado em memória, lista leve e detalhes/resumos sob demanda. Cache detecta alterações locais/externas, compartilha cargas concorrentes e não congela datas/respostas/clipboard. Favoritos, ordem e perfis não reconstroem o núcleo. IDs/metadados mantidos; texto integral, árvore formatada, campos e fonte pessoal de edição chegam nos detalhes. `detalhada:true` existe somente como opção interna de auditoria/testes. Revisões protegem seleção/editor contra respostas antigas; caches limitados.

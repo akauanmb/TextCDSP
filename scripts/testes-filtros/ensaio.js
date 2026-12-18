@@ -42,6 +42,19 @@ app.whenReady().then(async () => {
         webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, preload: path.join(raiz, 'src/preload', tipo + '.js') } });
       janelas.push(w); w.webContents.on('console-message', (_, ...args) => { const t = args.join(' '); if (t.includes('Uncaught')) erros.push(t); });
       await w.loadFile(path.join(raiz, 'src/renderer', tipo, 'index.html'));
+      if (tipo === 'rapido') await esperar(w, () => document.querySelector('#total-favoritos').textContent === '2');
+      else await esperar(w, () => document.querySelector('#filtro-pasta').options.length > 1);
+      await avaliar(w, () => {
+        const original = window.CDSPBusca.corresponderSnippets;
+        window.correspondenciasDoEnsaio = 0;
+        window.CDSPBusca.corresponderSnippets = (...args) => { window.correspondenciasDoEnsaio++; return original(...args); };
+      });
+      await mudar(w, 'busca', 'Minsterio Publco');
+      assert.equal(await avaliar(w, () => window.correspondenciasDoEnsaio), 1);
+      await mudar(w, 'busca', 'Minsterio Publco');
+      assert.equal(await avaliar(w, () => window.correspondenciasDoEnsaio), 1);
+      await mudar(w, 'busca', '');
+      verificacoes.push(tipo + ': correspondência textual calculada uma vez e reutilizada entre lista, contagens e redesenho');
       if (tipo === 'rapido') {
         await esperar(w, () => document.querySelector('#total-favoritos').textContent === '2');
         const contar = () => avaliar(w, () => document.querySelectorAll('#resultados [role="option"]').length);
@@ -156,6 +169,7 @@ app.whenReady().then(async () => {
         assert.equal(await avaliar(w, () => document.querySelector('#resultados [role="option"]').dataset.id), 'a2');
         assert.equal(await avaliar(w, () => document.querySelector('#busca').value), 'Minsterio Publico');
         snippets = corpus; w.webContents.send('rapido:mostrado', { focar: false });
+        await clicar(w, '#abrir-filtros');
         await esperar(w, () => !!document.querySelector('#filtro-guia option[value="A"]'));
         verificacoes.push('rapido: recarga reconcilia aplicados e rascunho separadamente, sem roubar foco ou manter guia ausente');
 

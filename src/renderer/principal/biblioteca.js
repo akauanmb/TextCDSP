@@ -115,7 +115,7 @@
     if (favoritos) arvore.unshift(favoritos);
   }
   const filtrosUI = window.CDSPControlesFiltros.criar({ raiz: $('filtros-combinados'), campoBusca: $('busca'),
-    campoPasta: $('filtro-pasta'), obterSnippets: () => consultaUso ? dados.snippets : snippetsPerfil, aoMudar: aoMudarBusca });
+    campoPasta: $('filtro-pasta'), obterSnippets: () => consultaUso ? dados.snippets : snippetsPerfil, obterFavoritos: () => dados.favoritos || [], aoMudar: aoMudarBusca });
 
   // Troca o conteúdo do painel. Aceita listas e ignora vazios (replaceChildren transformaria null em "null").
   function mostrarNoPainel(...nos) {
@@ -275,7 +275,7 @@
   function reconstruirLinhas() {
     document.querySelector('#secao-biblioteca .busca').hidden = Boolean(consultaUso);
     $('retorno-meu-uso').hidden = !consultaUso;
-    filtrosUI.atualizar();
+    const avaliacao = filtrosUI.atualizar();
     const texto = $('busca').value;
     const pasta = $('filtro-pasta').value;
     modoBusca = texto.trim() !== '' || pasta !== '' || filtrosUI.temExtras();
@@ -283,7 +283,7 @@
     $('expandir-todos').disabled = modoBusca;
     $('recolher-todos').disabled = modoBusca;
     if (modoBusca) {
-      linhas = window.CDSPPerfil.priorizar(window.CDSPFiltrosBiblioteca.pesquisar(consultaUso ? dados.snippets : snippetsPerfil, filtrosUI.valores(), dados.favoritos || []), dados.perfil).map(({ snippet: s, ...correspondencia }) => {
+      linhas = window.CDSPPerfil.priorizar(avaliacao.resultados, dados.perfil).map(({ snippet: s, ...correspondencia }) => {
         const no = { tipo: 'snippet', nome: s.trigger, caminho: s.id, snippet: s };
         return { no, chave: chaveDe(no), nivel: 0, paiChave: null, aberto: null, correspondencia };
       });

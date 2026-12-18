@@ -87,13 +87,19 @@ app.whenReady().then(async () => {
 
     const q = await abrir('rapido');
     await esperar(q, () => document.querySelectorAll('#favoritos [role="option"]').length === 4);
+    await clicar(q, '#abrir-filtros');
     assert.equal(await avaliar(q, () => document.querySelectorAll('#filtro-pasta optgroup[label="Pastas favoritas"] option').length), 2);
+    await clicar(q, '#filtros-cancelar');
     await clicar(q, '#favoritos [data-id="pasta:pasta:Tópicos/Terapias"]');
+    await clicar(q, '#abrir-filtros');
     assert.equal(await avaliar(q, () => document.querySelector('#filtro-pasta').value), 'Tópicos/Terapias');
+    await clicar(q, '#filtros-cancelar');
     assert.equal(await avaliar(q, () => document.querySelectorAll('#resultados .item-pasta').length), 2);
     assert.equal(await avaliar(q, () => [...document.querySelectorAll('#resultados .item-pasta button')].some(b => ['Inserir', 'Copiar'].includes(b.textContent))), false);
     await avaliar(q, () => document.querySelector('#busca').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+    await clicar(q, '#abrir-filtros');
     assert.equal(await avaliar(q, () => document.querySelector('#filtro-pasta').value), 'Tópicos/Terapias/ABA');
+    await clicar(q, '#filtros-cancelar');
     assert.equal(acoes.length, 0);
     await avaliar(q, () => document.querySelector('#busca').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
     for (let i = 0; i < 100 && !acoes.length; i++) await new Promise(r => setTimeout(r, 20));
@@ -123,7 +129,7 @@ app.whenReady().then(async () => {
     const antes = await salvos();
     const previa = await P.prepararRemocao(c, { chave: 'pasta:Tópicos/Terapias' });
     assert((await P.removerPasta(c, { chave: previa.chave, token: previa.token }, deps)).ok); notificar();
-    await esperar(q, () => document.querySelector('#filtro-pasta').value === '');
+    await esperar(q, () => document.querySelector('#quantidade-filtros').hidden);
     await esperar(q, () => document.querySelectorAll('#favoritos [role="option"]').length === 1);
     assert.deepEqual(await salvos(), antes);
     const removidas = await P.listarPastasRemovidas(c);

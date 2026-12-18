@@ -30,7 +30,9 @@ app.whenReady().then(async()=>{
    const w=new BrowserWindow({show:false,width:tipo==='rapido'?360:1050,height:tipo==='rapido'?470:720,useContentSize:true,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,preload:path.join(raiz,'src/preload',tipo+'.js')}});
    w.webContents.on('console-message',(_evento,...args)=>{const texto=args.join(' ');if(texto.includes('Uncaught'))erros.push(texto);});
    await w.loadFile(path.join(raiz,'src/renderer',tipo,'index.html'));
+   if(tipo==='rapido'){await esperar(w,()=>document.querySelector('#total-favoritos').textContent==='3');await avaliar(w,()=>document.querySelector('#abrir-filtros').click());}
    await esperar(w,()=>document.querySelector('#filtro-pasta').options.length>2);
+   if(tipo==='rapido')await avaliar(w,()=>document.querySelector('#filtros-cancelar').click());
    const seletor=tipo==='rapido'?'#resultados [role="option"]':'#lista .item-snippet';
    const ids=()=>avaliar(w,s=>[...document.querySelectorAll(s)].map(e=>e.getAttribute('data-id')||e.dataset.chave.replace(/^snippet:/,'')),seletor);
    await mudar(w,'busca','competência');await mudar(w,'filtro-pasta','Tópicos/Terapias');
@@ -101,7 +103,8 @@ app.whenReady().then(async()=>{
    await mudar(w,'filtro-pasta','Prompts');
    const anterior=snippets;snippets=snippets.filter(s=>s.id!=='prompt');
    if(tipo==='rapido')w.webContents.send('rapido:mostrado',{focar:false});else w.webContents.send('biblioteca:mudou');
-   await esperar(w,()=>document.querySelector('#filtro-pasta').value==='');
+   if(tipo==='rapido')await esperar(w,()=>document.querySelector('#quantidade-filtros').hidden);
+   else await esperar(w,()=>document.querySelector('#filtro-pasta').value==='');
    snippets=anterior;verificacoes.push(tipo+': pasta removida volta a Todas as pastas');
    w.destroy();
   }

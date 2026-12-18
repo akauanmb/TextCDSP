@@ -64,7 +64,7 @@ test('painel mantém controles na tela temporária e não lista resultados sem c
   assert.match(pagina, /<dialog id="tela-filtros"/);
   assert.match(pagina, /id="quantidade-filtros" hidden/);
   assert.doesNotMatch(script, /CDSPControlesFiltros|filtrosUI/);
-  assert.match(script, /if \(!buscando\(\)\) return \[\];/);
+  assert.match(script, /if \(!buscando\(\)\) return \{ lista: \[\], total: 0 \};/);
 });
 
 test('clicar fora não fecha: nenhum tratador de "blur" esconde o painel', () => {

@@ -56,16 +56,18 @@
 
   // Os favoritos desempatarão resultados da mesma qualidade de correspondência.
   const buscando = () => $('busca').value.trim() !== '' || filtros.quantidade() > 0;
-  const resultados = () => {
-    if (!buscando()) return [];
+  const consultarResultados = () => {
+    if (!buscando()) return { lista: [], total: 0 };
     const condicoes = filtros.valores(), pasta = condicoes.pasta;
     const encontrados = P.priorizar(F.pesquisar(itens, { ...condicoes, texto: $('busca').value }, favoritos.filter(f => f.tipo !== 'pasta').map(f => f.id)), perfil)
       .map(({ snippet, ...correspondencia }) => ({ ...snippet, correspondencia }));
-    if (!pasta || $('busca').value.trim() || condicoes.tipo || condicoes.peca || condicoes.guia) return encontrados.slice(0, 50);
+    const total = encontrados.length;
+    if (!pasta || $('busca').value.trim() || condicoes.tipo || condicoes.peca || condicoes.guia) return { lista: encontrados.slice(0, 50), total };
     // Navegação abre um nível por vez; a busca continua incluindo todos os descendentes.
     const filhos = pastas.filter(p => p.pai === pasta);
-    return [...filhos, ...encontrados.filter(s => !filhos.some(p => window.CDSPBusca.pertenceAPasta(s, p.pasta)))].slice(0, 50);
+    return { lista: [...filhos, ...encontrados.filter(s => !filhos.some(p => window.CDSPBusca.pertenceAPasta(s, p.pasta)))].slice(0, 50), total };
   };
+  const resultados = () => consultarResultados().lista;
   // A lista que as setas percorrem: os resultados, ou, sem busca, os favoritos (se estiverem abertos).
   const listaAtiva = () => (buscando() ? resultados() : favoritosExpandidos ? favoritos : []);
 
@@ -221,12 +223,12 @@
     $('total-favoritos').textContent = String(favoritos.length);
     $('favoritos').hidden = !favoritosExpandidos;
     desenharLista($('favoritos'), favoritos, 'Nenhum favorito. Busque um atalho e clique na estrela (☆) dele.');
-    const texto = $('busca').value.trim(), ativo = buscando(), encontrados = resultados();
+    const texto = $('busca').value.trim(), ativo = buscando(), consulta = consultarResultados(), encontrados = consulta.lista;
     // Com texto na busca, o bloco dos favoritos some e os resultados ocupam o espaço dele (classe "buscando").
     $('bloco-favoritos').hidden = ativo;
     document.body.classList.toggle('buscando', ativo);
     desenharLista($('resultados'), encontrados, ativo ? 'Nenhum snippet encontrado.' : '');
-    const total = ativo ? F.pesquisar(itens, { ...filtros.valores(), texto }).length : 0;
+    const total = consulta.total;
     $('total-resultados').textContent = ativo ? `${encontrados.length < total ? `${encontrados.length} de ` : ''}${total} ${total === 1 ? 'resultado' : 'resultados'}` : '';
     if (pasta && !texto && filtros.quantidade() === 1) $('total-resultados').textContent = `${total} snippet(s) nesta pasta e subpastas`;
     solicitarResumosVisiveis();
