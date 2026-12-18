@@ -21,7 +21,7 @@
 
 const { BrowserWindow, ipcMain, shell, dialog } = require('electron');
 const areaTransferencia = require('./areaTransferencia');
-const { carregarBiblioteca, prepararCopia, prepararInsercao, prepararCampos, moverNaOrdem, restaurarOrdem, salvarPessoal, excluirPessoal, corrigirSimbolosPessoais, alternarFavorito } = require('./biblioteca');
+const { carregarBiblioteca, lerDetalhes, prepararCopia, prepararInsercao, prepararCampos, moverNaOrdem, restaurarOrdem, salvarPessoal, excluirPessoal, corrigirSimbolosPessoais, alternarFavorito } = require('./biblioteca');
 const { lerOficial, salvarOficial, removerOficial, restaurarOficial, listarAjustes, corrigirSimbolosAjustes } = require('./oficiais');
 const pastas = require('./pastas');
 const uso = require('./meuUso');
@@ -95,6 +95,8 @@ function criarJanelaPrincipal({ caminhos, log, perfil = criarPerfil({ arquivo: c
   // ---- Biblioteca ----
 
   ipcMain.handle('biblioteca:listar', somenteDaJanela(async () => ({ ...await carregarBiblioteca(caminhos, { aplicadoEm: obterAplicadoEm() }), perfil: perfil.ler().perfil })));
+
+  ipcMain.handle('biblioteca:detalhes', somenteDaJanela(pedido => lerDetalhes(caminhos, pedido)));
 
   // A área de transferência é lida (para {{clipboard}}) antes de o texto novo ir para ela.
   const lerAreaDeTransferencia = () => areaTransferencia.lerTexto();

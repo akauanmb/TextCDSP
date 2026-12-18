@@ -10,7 +10,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { criarCaminhos } = require('../src/main/caminhos');
 const { criarAplicadorDeOficiais, lerEstado } = require('../src/main/aplicacaoOficiais');
-const { carregarBiblioteca, alternarFavorito } = require('../src/main/biblioteca');
+const { carregarBiblioteca: listarBiblioteca, alternarFavorito } = require('../src/main/biblioteca');
 const { lerOficial, salvarOficial, removerOficial, restaurarOficial, listarAjustes, corrigirSimbolosAjustes } = require('../src/main/oficiais');
 const { lerAjustes } = require('../src/main/ajustes');
 const { lerMatchesOficiais } = require('../src/shared/oficiais');
@@ -411,3 +411,4 @@ test('favoritos: o oficial favoritado continua favorito depois de a pessoa troca
   assert.equal(lista.snippets.find((s) => s.trigger === '/cont').favorito, true);
   assert.equal(lista.favoritos.length, 1);
 });
+function carregarBiblioteca(caminhos, opcoes = {}) { return listarBiblioteca(caminhos, { ...opcoes, detalhada: true }); }

@@ -66,7 +66,7 @@ app.whenReady().then(async()=>{
   assert((await B.salvarPessoal(c,{operacao:'criar',trigger:';meu',label:'Novo',texto:'Novo texto'})).ok);notificar();
   await esperar(w,()=>document.querySelectorAll('#pastas-removidas-lista li').length===1);await avaliar(w,()=>document.querySelector('#pastas-removidas-lista button').click());
   await esperar(w,()=>document.querySelector('#pastas-removidas-mensagem').textContent.includes('conflitos'));
-  assert.equal((await P.listarPastasRemovidas(c)).pastas.length,1);assert.equal((await B.carregarBiblioteca(c)).snippets.find(s=>s.trigger===';meu').previewCompleto,'Novo texto');
+  assert.equal((await P.listarPastasRemovidas(c)).pastas.length,1);assert.equal((await B.carregarBiblioteca(c,{detalhada:true})).snippets.find(s=>s.trigger===';meu').previewCompleto,'Novo texto');
   verificacoes.push('Conflito de restauração é mostrado sem sobrescrever conteúdo');
   const quantidade=(await B.carregarBiblioteca(c)).snippets.length,um=(await B.carregarBiblioteca(c)).snippets[0];await B.alternarFavorito(c,{id:um.id});notificar();
   await avaliar(w,()=>document.querySelector('#menu-biblioteca').click());await esperar(w,()=>!!document.querySelector('[data-chave="pasta::favoritos"]'));

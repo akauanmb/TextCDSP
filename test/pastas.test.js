@@ -19,7 +19,7 @@ async function ambiente(t){
  const log={info(){},aviso(){},erro(){}},aplicador=criarAplicadorDeOficiais({caminhos:c,log,obterConfig:()=>({})});
  assert.equal((await aplicador.aplicar()).status,'atualizado');
  const deps={reaplicar:()=>aplicador.reaplicarAjustes(),executar:tarefa=>aplicador.alterarBiblioteca(tarefa)};
- const lista=()=>B.carregarBiblioteca(c);
+ const lista=()=>B.carregarBiblioteca(c, { detalhada: true });
  const remover=async chave=>{const pre=await P.prepararRemocao(c,{chave});assert(pre.ok,pre.mensagem);const r=await P.removerPasta(c,pre,deps);assert(r.ok,r.mensagem);return (await P.listarPastasRemovidas(c)).pastas.at(-1);};
  return {c,aplicador,deps,lista,remover};
 }

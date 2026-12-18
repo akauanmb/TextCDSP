@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "verificacoes": [
+    "Listagem inicial usa somente metadados e não solicita detalhes de itens não selecionados",
+    "Um único detalhe preserva Título 2, fonte, recuo, bordas e igualdade do HTML/payload nativo ao copiar e inserir",
+    "Resposta atrasada de outro tópico não substitui a seleção nem o editor pessoal; HTML original chega sob demanda",
+    "Falha ao buscar detalhes oferece nova tentativa e não reutiliza conteúdo de outra revisão",
+    "Painel solicita resumos apenas dos itens visíveis e mantém negrito/cor dos favoritos",
+    "Canal de detalhes recusa remetente de outra janela"
+  ],
+  "quantidadePedidosDetalhes": 9,
+  "quantidadePedidosResumos": 2
+}

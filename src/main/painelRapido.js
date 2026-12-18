@@ -22,6 +22,7 @@
 const { BrowserWindow, ipcMain, screen } = require('electron');
 const { LARGURA_PAINEL, ALTURA_PAINEL, posicaoDoPainel, montarListaDoPainel } = require('../shared/painelRapido');
 const { TAMANHO_ICONE } = require('../shared/posicaoIcone');
+const { lerResumos } = require('./biblioteca');
 
 // O mesmo princípio da janela completa (docs/WINDOWS-NOTAS.md, W1): só minimizar devolve o foco ao programa anterior;
 // esconder sozinho não. Depois de minimizado, o painel é escondido e, terminada a colagem, volta com showInactive.
@@ -65,9 +66,10 @@ function criarPainelRapido({ caminhos, log, obterPerfil = () => null, obterPosic
     : { id: pedido.id });
 
   ipcMain.handle('rapido:listar', somenteDoPainel(async () => {
-    const lista = montarListaDoPainel(await listar());
-    return { ...lista, perfil: obterPerfil(), favoritosExpandidos: Boolean(obterFavoritosExpandidos()) };
+    const dados = await listar(), lista = montarListaDoPainel(dados);
+    return { ...lista, versaoCatalogo: dados.versaoCatalogo, perfil: obterPerfil(), favoritosExpandidos: Boolean(obterFavoritosExpandidos()) };
   }));
+  ipcMain.handle('rapido:resumos', somenteDoPainel(pedido => lerResumos(caminhos, pedido)));
 
   ipcMain.handle('rapido:inserir', somenteDoPainel(async (pedido) => {
     if (!idValido(pedido)) return { ok: false, mensagem: 'Algo deu errado. Tente de novo.' };

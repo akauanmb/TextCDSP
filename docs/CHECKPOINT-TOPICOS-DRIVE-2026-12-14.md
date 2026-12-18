@@ -2,6 +2,14 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Desempenho — 0.9.25 candidata, 18/12/2026
+
+Implementadas as etapas 1 e 2: catálogo compartilhado em memória, lista leve e detalhes/resumos sob demanda. Cache detecta alterações locais/externas, compartilha cargas concorrentes e não congela datas/respostas/clipboard. Favoritos, ordem e perfis não reconstroem o núcleo. IDs/metadados mantidos; texto integral, árvore formatada, campos e fonte pessoal de edição chegam nos detalhes. `detalhada:true` existe somente como opção interna de auditoria/testes. Revisões protegem seleção/editor contra respostas antigas; caches limitados.
+
+1.110 testes Node e 70 cenários Electron aprovados. Hashes dos metadados/detalhes dos 1.586 oficiais e cópias amostradas equivalentes à versão anterior. Relatório: `docs/DESEMPENHO-CATALOGO-2026-12-18.md`; scripts `scripts/testes-catalogo/`, evidências `tmp/catalogo/`. Erro inicial de isolamento do ensaio corrigido: índice restaurado do instalador 0.9.24 e 168 guias verificadas intactas; comparação e ensaio repetidos com sucesso.
+
+Instalador candidato `dist/TextCDSP-Setup-0.9.25.exe`, sem instalação automática ou Release. Pendência histórica de imagens no Docs mantida. Otimizações de busca/facetas e virtualização continuam posteriores.
+
 ## Aplicar perfil — 0.9.24 candidata, 18/12/2026
 
 Aplicar perfil agora salva a preferência e aguarda `CDSPBiblioteca.abrirComPerfil()` recarregar o acervo antes de abrir a Biblioteca. Funciona com e sem Lembrar; preserva favoritos, conteúdo e edição em andamento. Falha de gravação mantém Meu perfil aberto; erro de recarga informa que a preferência já foi salva e permite nova tentativa. O acesso pelo menu lateral permanece.

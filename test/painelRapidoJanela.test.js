@@ -21,7 +21,7 @@ const estilo = ler('src', 'renderer', 'rapido', 'estilo.css');
 test('canais: só os nove do painel, todos conferindo a origem, e os mesmos no preload', () => {
   // rapido:campos no lugar de rapido:preencher: o formulário de um atalho com campos abre no próprio painel.
   // Marco 26: rapido:formulario-fechado (o formulário aberto pelo gancho terminou) e rapido:abrir-formulario.
-  const canais = ['rapido:abrir-completo', 'rapido:campos', 'rapido:copiar', 'rapido:favoritar', 'rapido:favoritos-expandido', 'rapido:formulario-fechado', 'rapido:inserir', 'rapido:listar', 'rapido:recolher'];
+  const canais = ['rapido:abrir-completo', 'rapido:campos', 'rapido:copiar', 'rapido:favoritar', 'rapido:favoritos-expandido', 'rapido:formulario-fechado', 'rapido:inserir', 'rapido:listar', 'rapido:recolher', 'rapido:resumos'];
   assert.deepEqual(canaisDe(principal, /ipcMain\.handle\('([^']+)'/g), canais);
   assert.equal(canaisDe(principal, /ipcMain\.on\('([^']+)'/g).length, 0);
   assert.equal((principal.match(/somenteDoPainel\(/g) || []).length, canais.length, 'cada canal passa por somenteDoPainel');

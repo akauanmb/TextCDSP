@@ -26,6 +26,7 @@ const { aplicarGancho, nomeDoPipe, VERSAO_GANCHO } = require('../shared/ganchoPr
 const { lerAjustes, hashDosAjustes } = require('./ajustes');
 const docsNativos = require('./docsNativos');
 const remocoesPastas = require('./remocoesPastas');
+const { invalidarCatalogo } = require('./catalogo');
 
 const TEMPO_MAXIMO_LEITURA_MS = 20000;
 const NIVEIS_MAXIMOS_DE_LEITURA = 10;
@@ -395,6 +396,7 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
 
     // Marco 26: os atalhos com campos vão para o Espanso com o gancho; a Biblioteca lê a cópia sem ele.
     const paraOMotor = comGancho(arquivos, validacao.snippets);
+    invalidarCatalogo(caminhos);
     try {
       await substituirPasta({ ...emUso, arquivos });
       await substituirPasta({ destino: caminhos.oficial, staging: caminhos.stagingOficial, antigo: caminhos.antigoOficial, arquivos: paraOMotor.arquivos });
@@ -417,6 +419,7 @@ function criarAplicadorDeOficiais({ caminhos, log, obterConfig, aoErroNovo = () 
     } catch (erro) {
       log.aviso('Não foi possível gravar o estado da aplicação dos oficiais', erro);
     }
+    invalidarCatalogo(caminhos);
     hashComErroAvisado = null;
     for (const a of situacao.filter((x) => x.estado !== 'aplicado')) {
       log.aviso(`Ajuste local ignorado (${a.acao} ${a.trigger} em ${a.arquivo}): ${a.motivo}`);

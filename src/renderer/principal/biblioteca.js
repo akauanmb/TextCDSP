@@ -77,6 +77,8 @@
     return pai;
   }
 
+  const detalhes = new Map();
+  let detalheEmCarga = null, numeroDetalhe = 0, erroDetalhe = null;
   let dados = { snippets: [], favoritos: [], erroPessoal: null, atualizadoEmTexto: null, prefixosTrigger: [], exemploAtalho: '' };
 
   // Ajuda do campo Atalho. A lista de caracteres vem do processo principal (validador.js), que é a única fonte dela.
@@ -120,7 +122,33 @@
     $('painel').replaceChildren(...nos.flat().filter((no) => no !== null && no !== undefined && no !== false));
   }
 
-  const selecionado = () => dados.snippets.find((s) => s.id === selecionadoId) || null;
+  const selecionado = () => {
+    const s = dados.snippets.find(s => s.id === selecionadoId);
+    return s ? { ...detalhes.get(s.id), ...s } : null;
+  };
+  function solicitarDetalhes(s) {
+    const versao = dados.versaoCatalogo, chave = s.id + ':' + versao;
+    if (detalheEmCarga?.chave === chave || erroDetalhe?.chave === chave) return;
+    const numero = ++numeroDetalhe;
+    detalheEmCarga = { chave, numero };
+    const atual = () => numero === numeroDetalhe && selecionadoId === s.id && dados.versaoCatalogo === versao;
+    api.lerDetalhes({ id: s.id, ...(versao === undefined ? {} : { versaoCatalogo: versao }) }).then(async r => {
+      if (!atual()) return;
+      if (!r.ok) {
+        if (r.mudou) { detalheEmCarga = null; await recarregar(); return; }
+        throw Error(r.mensagem || 'Não foi possível carregar o texto.');
+      }
+      if (versao !== undefined && r.versaoCatalogo !== versao) return;
+      detalhes.set(s.id, r.snippet);
+      if (detalhes.size > 20) detalhes.delete(detalhes.keys().next().value);
+      erroDetalhe = null;
+      if (!formulario && !preenchendo) renderPainel();
+    }).catch(erro => {
+      if (!atual()) return;
+      erroDetalhe = { chave, mensagem: erro.message || 'Não foi possível carregar o texto.' };
+      if (!formulario && !preenchendo) renderPainel();
+    }).finally(() => { if (detalheEmCarga?.numero === numero) detalheEmCarga = null; });
+  }
 
   function definirMensagem(texto, tipo) {
     mensagem = { texto: texto || '', tipo: tipo || '' };
@@ -269,6 +297,9 @@
   // `chave`: a linha marcada. Um favorito aparece em duas linhas (Favoritos e a pasta de origem), com o mesmo id.
   function marcarSnippet(id, chave) {
     if (id !== selecionadoId) {
+      const anterior = dados.snippets.find(s => s.id === selecionadoId);
+      if (anterior?.temVariaveis) detalhes.delete(anterior.id);
+      numeroDetalhe++; detalheEmCarga = null; erroDetalhe = null;
       confirmandoExclusao = false;
       preenchendo = null;
       definirMensagem('');
@@ -517,6 +548,14 @@
   }
 
   function renderDetalhes(s) {
+    if (!Object.hasOwn(s, 'previewCompleto')) {
+      solicitarDetalhes(s);
+      const falha = erroDetalhe?.chave === s.id + ':' + dados.versaoCatalogo ? erroDetalhe.mensagem : null;
+      mostrarNoPainel(el('h2', { texto: s.label }),
+        el('p', { classe: 'vazio-painel', role: 'status', texto: falha || 'Carregando texto…' }),
+        falha ? el('button', { type: 'button', aoClicar: () => { erroDetalhe = null; renderPainel(); } }, 'Tentar novamente') : null);
+      return;
+    }
     const ehPessoal = s.origem === 'pessoal';
     // "Inserir" é o primeiro botão e o destacado. Só atalhos de texto simples podem ser inseridos; nos outros ele
     // aparece desabilitado, com a explicação (a mesma função podeInserir vale no processo principal).
@@ -1089,7 +1128,11 @@
 
   async function recarregar({ selecionarTrigger, origem = 'pessoal' } = {}) {
     const anterior = selecionado();
-    dados = await api.listar();
+    const novosDados = await api.listar();
+    if (novosDados.versaoCatalogo !== dados.versaoCatalogo) detalhes.clear();
+    for (const s of novosDados.snippets) if (s.temVariaveis) detalhes.delete(s.id);
+    numeroDetalhe++; detalheEmCarga = null; erroDetalhe = null;
+    dados = novosDados;
     snippetsPerfil = window.CDSPPerfil.selecionar(dados.snippets, dados.perfil);
     const filtro = $('filtro-pasta'), pastaAnterior = filtro.value;
     filtro.replaceChildren(el('option', { value: '', texto: 'Todas as pastas' }), ...listarPastas(snippetsPerfil).map(p => el('option', { value: p, texto: p.split('/').join(' › ') })));

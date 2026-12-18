@@ -20,6 +20,8 @@
 
   let itens = [], todosItens = [], todasPastas = [], perfil = null, pastaFavoritaAberta = '';
   const P = window.CDSPPerfil;
+  let versaoCatalogo, geracaoResumos = 0;
+  const resumos = new Map(), resumosTentados = new Set();
   let favoritos = [];
   let pastas = [];
   let favoritosExpandidos = false;
@@ -173,6 +175,34 @@
     return li;
   }
 
+  function solicitarResumosVisiveis() {
+    if (!api.lerResumos) return;
+    const visiveis = [...document.querySelectorAll('#resultados [data-id], #favoritos [data-id]')].filter(no => {
+      const area = no.parentElement.getBoundingClientRect(), retangulo = no.getBoundingClientRect();
+      return retangulo.height > 0 && retangulo.bottom > area.top && retangulo.top < area.bottom;
+    });
+    const ids = [...new Set(visiveis.map(no => no.dataset.id))].filter(id => {
+      const item = todosItens.find(i => i.id === id);
+      return item?.comecoFormatado === null && !resumosTentados.has(id);
+    }).slice(0, 50);
+    if (!ids.length) return;
+    ids.forEach(id => resumosTentados.add(id));
+    const geracao = geracaoResumos;
+    api.lerResumos({ ids, ...(versaoCatalogo === undefined ? {} : { versaoCatalogo }) }).then(r => {
+      if (geracao !== geracaoResumos) return;
+      if (r.mudou) { carregar(); return; }
+      if (!r.ok || (versaoCatalogo !== undefined && r.versaoCatalogo !== versaoCatalogo)) return;
+      for (const resumo of r.resumos) {
+        const item = todosItens.find(i => i.id === resumo.id); if (!item) continue;
+        item.comecoFormatado = resumo.comecoFormatado; resumos.set(item.id, resumo.comecoFormatado);
+        if (resumos.size > 100) resumos.delete(resumos.keys().next().value);
+        for (const no of document.querySelectorAll('#resultados [data-id], #favoritos [data-id]')) {
+          if (no.dataset.id === item.id) no.querySelector('.item-comeco')?.replaceWith(comecoDoItem(item));
+        }
+      }
+    }).catch(() => {}); // A prévia em texto continua disponível; a próxima carga tenta novamente.
+  }
+
   function desenharLista(ul, lista, vazio) {
     ul.replaceChildren(...(lista.length > 0 ? lista.map(linha) : vazio ? [el('li', { classe: 'vazio', role: 'presentation', texto: vazio })] : []));
     const marcado = ul.querySelector('[aria-selected="true"]');
@@ -199,6 +229,7 @@
     const total = ativo ? F.pesquisar(itens, { ...filtros.valores(), texto }).length : 0;
     $('total-resultados').textContent = ativo ? `${encontrados.length < total ? `${encontrados.length} de ` : ''}${total} ${total === 1 ? 'resultado' : 'resultados'}` : '';
     if (pasta && !texto && filtros.quantidade() === 1) $('total-resultados').textContent = `${total} snippet(s) nesta pasta e subpastas`;
+    solicitarResumosVisiveis();
   }
 
   // ---------------------------------------------------------------------
@@ -395,7 +426,10 @@
   async function carregar() {
     try {
       const dados = await api.listar();
+      if (dados.versaoCatalogo !== versaoCatalogo) resumos.clear();
+      versaoCatalogo = dados.versaoCatalogo; geracaoResumos++; resumosTentados.clear();
       todosItens = dados.itens || [];
+      for (const item of todosItens) if (resumos.has(item.id) && !item.resumoDinamico) item.comecoFormatado = resumos.get(item.id);
       perfil = dados.perfil;
       favoritos = dados.favoritos || [];
       todasPastas = dados.pastas || [];
@@ -442,6 +476,7 @@
     mensagem('');
     desenhar();
   }
+  for (const id of ['resultados', 'favoritos']) $(id).addEventListener('scroll', solicitarResumosVisiveis, { passive: true });
   $('abrir-filtros').addEventListener('click', () => { if (!preenchendo && !ocupado) filtros.abrir(); });
   $('todas-pastas').addEventListener('click', () => abrirPasta(''));
   $('voltar-pasta').addEventListener('click', () => abrirPasta(pastas.find(p => p.pasta === filtros.valores().pasta)?.pai || ''));

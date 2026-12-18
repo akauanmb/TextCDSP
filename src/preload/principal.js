@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('textcdsp', {
   salvarPerfil: entrada => ipcRenderer.invoke('perfil:salvar', entrada),
   // Biblioteca
   listar: () => ipcRenderer.invoke('biblioteca:listar'),
+  lerDetalhes: pedido => ipcRenderer.invoke('biblioteca:detalhes', pedido),
   listarUso: () => ipcRenderer.invoke('uso:listar'),
   resumoUso: () => ipcRenderer.invoke('uso:resumo'),
   limparUso: pedido => ipcRenderer.invoke('uso:limpar', pedido),

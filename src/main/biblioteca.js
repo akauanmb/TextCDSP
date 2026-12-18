@@ -2,6 +2,7 @@
 
 const { metadadosDoSnippet } = require('../shared/filtrosBiblioteca');
 const uso = require('./meuUso');
+const { obterCatalogo, invalidarCatalogo } = require('./catalogo');
 
 // Lógica de disco da janela Biblioteca, sem Electron (os caminhos vêm por parâmetro):
 //   - monta a lista de snippets (oficiais + pessoais);
@@ -34,6 +35,7 @@ const { montarArvore, chaveDe, chaveDeOrdem, CHAVE_RAIZ } = require('../shared/a
 const { mesmosFilhos, definirOrdemDaPasta, renomearNaOrdem } = require('../shared/ordem');
 const { lerOrdemDoArquivo, alterarOrdem } = require('./ordem');
 const docsNativos = require('./docsNativos');
+const { resumoFormatado } = require('../shared/painelRapido');
 const remocoesPastas = require('./remocoesPastas');
 const { pastaVisivel } = require('../shared/remocoesPastas');
 const { emFila } = require('./filaBiblioteca');
@@ -42,8 +44,15 @@ const ARQUIVO_PESSOAL = 'pessoal.yml';
 const CATEGORIA_PESSOAL = 'Pessoal';
 // Limite de segurança da prévia formatada (texto, em caracteres). A prévia em texto puro (previewCompleto) não tem limite.
 const LIMITE_PREVIEW_FORMATADO = 20000;
+const resumos = new Map();
 
 const comparar = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
+function congelar(valor, vistos = new WeakSet()) {
+  if (!valor || typeof valor !== 'object' || vistos.has(valor)) return valor;
+  vistos.add(valor);
+  for (const filho of Object.values(valor)) congelar(filho, vistos);
+  return Object.freeze(valor);
+}
 
 // ---------------------------------------------------------------------------
 // Leitura
@@ -84,7 +93,7 @@ function montarPreviewFormatado(snippet, agora) {
 }
 
 // Monta a biblioteca completa: a lista (com os dados brutos usados para copiar) e o estado do pessoal.yml.
-async function montar(caminhos, agora) {
+async function construirCatalogo(caminhos) {
   const oficiais = await lerOficiais(caminhos);
   const textoPessoal = await lerPessoalTexto(caminhos);
   const pessoal = lerPessoais(textoPessoal || '');
@@ -107,6 +116,7 @@ async function montar(caminhos, agora) {
   if (pessoal.valido && pessoal.matches.length > 0) arquivos.push({ nome: ARQUIVO_PESSOAL, conteudo: textoPessoal });
   const resultado = validarBiblioteca(arquivos);
 
+  const indiceNativo = docsNativos.lerIndice(caminhos);
   const repeticoes = new Map();
   const itens = resultado.snippets.map((s) => {
     const chave = `${s.arquivo}::${s.trigger}`;
@@ -116,7 +126,7 @@ async function montar(caminhos, agora) {
     const dadosDoArquivo = ehPessoal ? pessoal.matches.find((m) => m.trigger === s.trigger) : null;
     const matchOficial = ehPessoal ? null : (matchesPorArquivo.get(s.arquivo) || []).find((m) => m.trigger === s.trigger);
     const editado = ehPessoal ? null : ajusteVisivel(s.arquivo, s.trigger);
-    const pastaOrganizada = ehPessoal ? null : docsNativos.pastaBiblioteca(caminhos, { arquivo: s.arquivo, trigger: editado ? editado.ajuste.trigger : s.trigger });
+    const pastaOrganizada = ehPessoal ? null : docsNativos.pastaBiblioteca(caminhos, { arquivo: s.arquivo, trigger: editado ? editado.ajuste.trigger : s.trigger }, indiceNativo);
     // Pessoal: o atalho foi escrito pela janela (replace ou html). Oficial: a saída é um replace ou html de texto.
     const editavel = ehPessoal ? Boolean(dadosDoArquivo && dadosDoArquivo.editavel) : Boolean(matchOficial && matchOficial.editavel);
     return {
@@ -134,10 +144,6 @@ async function montar(caminhos, agora) {
         tipo: s.tipo,
         campos: s.campos,
         preview: s.preview,
-        previewCompleto: montarTextoParaCopia(s, agora).texto,
-        // Para snippets em html: a árvore já limpa pela lista de formatacao.js, que a janela monta elemento a elemento
-        // (nunca como HTML). null nos outros.
-        previewFormatado: montarPreviewFormatado(s, agora),
         // O que podeInserir (src/shared/inserir.js) precisa saber do snippet.
         formato: s.formato,
         temVariaveis: s.temVariaveis,
@@ -159,13 +165,20 @@ async function montar(caminhos, agora) {
   });
   itens.sort((a, b) => comparar(a.visivel.trigger, b.visivel.trigger) || comparar(a.visivel.id, b.visivel.id));
   for (const i of itens) i.visivel.filtros = metadadosDoSnippet(i.visivel,
-    i.visivel.origem === 'pessoal' ? null : docsNativos.origemBiblioteca(caminhos, i.visivel));
+    i.visivel.origem === 'pessoal' ? null : docsNativos.origemBiblioteca(caminhos, i.visivel, indiceNativo));
 
+  // O núcleo não depende de favoritos, ordem, perfil ou hora da consulta.
+  return { itens: congelar(itens), pessoal: congelar(pessoal), oficiais: congelar(oficiais), textoPessoal, ajustes: congelar(ajustes) };
+}
+
+async function montar(caminhos) {
+  const base = await obterCatalogo(caminhos, () => construirCatalogo(caminhos));
+  const itens = base.itens.map(i => ({ ...i, visivel: { ...i.visivel } }));
   // Favoritos (Marco 19): quais snippets estão marcados, e a ordem em que foram favoritados.
   const listaFavoritos = caminhos.favoritos ? lerFavoritosDoArquivo(caminhos).favoritos : [];
   for (const i of itens) i.visivel.favorito = listaFavoritos.some((f) => mesmaChave(f, chaveDoSnippet(i.visivel)));
   const favoritos = idsDosFavoritos(listaFavoritos, itens.map((i) => i.visivel));
-  return { itens, pessoal, oficiais, textoPessoal, ajustes, favoritos };
+  return { ...base, itens, favoritos };
 }
 
 // ---------------------------------------------------------------------------
@@ -190,14 +203,19 @@ function contarSimbolosComDefeito(pessoal, ajustes) {
  * @param {object} caminhos
  * @param {{aplicadoEm?: string|null, agora?: Date}} [opcoes] aplicadoEm = data da última versão oficial aplicada
  */
-async function carregarBiblioteca(caminhos, { aplicadoEm = null, agora = new Date() } = {}) {
-  const { itens, pessoal, ajustes, favoritos } = await montar(caminhos, agora);
-  const snippets = itens.map((i) => i.visivel);
+async function carregarBiblioteca(caminhos, { aplicadoEm = null, agora = new Date(), detalhada = false } = {}) {
+  const { itens, pessoal, ajustes, favoritos, versaoCatalogo } = await montar(caminhos);
+  const snippets = itens.map(i => {
+    if (detalhada) return detalhesDoItem(i, agora);
+    const { campos, textoOriginal, htmlOriginal, ...leve } = i.visivel;
+    return leve;
+  });
   const lidaOrdem = lerOrdemDoArquivo(caminhos);
   const remocoes = remocoesPastas.lerRemocoes(caminhos);
   const pastasOficiais = remocoes.invalido ? [] : docsNativos.pastasDaBiblioteca(caminhos).filter(p => pastaVisivel(p, remocoes.regras));
   return {
     snippets,
+    versaoCatalogo,
     ...(pastasOficiais.length ? { pastasOficiais } : {}),
     // ids dos favoritos, na ordem em que foram favoritados (a pasta "Favoritos" da árvore).
     favoritos,
@@ -211,6 +229,49 @@ async function carregarBiblioteca(caminhos, { aplicadoEm = null, agora = new Dat
     prefixosTrigger: [...PREFIXOS_TRIGGER],
     exemploAtalho: exemplosDeAtalho('ola'),
   };
+}
+
+// Os detalhes são calculados para um único snippet, com a hora atual. Nunca ficam
+// no cache global de conteúdo nem são usados para copiar no lugar da fonte bruta.
+function detalhesDoItem(item, agora) {
+  return { ...item.visivel, previewCompleto: montarTextoParaCopia(item.bruto, agora).texto,
+    previewFormatado: montarPreviewFormatado(item.bruto, agora) };
+}
+async function lerDetalhes(caminhos, pedido, agora = new Date()) {
+  if (!pedido || typeof pedido.id !== 'string'
+    || (pedido.versaoCatalogo !== undefined && !Number.isSafeInteger(pedido.versaoCatalogo))) {
+    return { ok: false, mensagem: 'Não foi possível abrir este snippet. Atualize a lista.' };
+  }
+  const catalogo = await montar(caminhos);
+  if (pedido.versaoCatalogo !== undefined && pedido.versaoCatalogo !== catalogo.versaoCatalogo) {
+    return { ok: false, mudou: true, mensagem: 'A Biblioteca mudou. A lista será atualizada.' };
+  }
+  const item = catalogo.itens.find(i => i.visivel.id === pedido.id);
+  if (!item) return { ok: false, mudou: true, mensagem: 'Este snippet não existe mais. Atualize a lista.' };
+  return { ok: true, versaoCatalogo: catalogo.versaoCatalogo, snippet: detalhesDoItem(item, agora) };
+}
+async function lerResumos(caminhos, pedido, agora = new Date()) {
+  if (!pedido || !Array.isArray(pedido.ids) || pedido.ids.length > 50 || pedido.ids.some(id => typeof id !== 'string')
+    || (pedido.versaoCatalogo !== undefined && !Number.isSafeInteger(pedido.versaoCatalogo))) {
+    return { ok: false, mensagem: 'Não foi possível carregar os resumos.' };
+  }
+  const catalogo = await montar(caminhos);
+  if (pedido.versaoCatalogo !== undefined && pedido.versaoCatalogo !== catalogo.versaoCatalogo) return { ok: false, mudou: true };
+  const ids = new Set(pedido.ids), lista = [];
+  for (const item of catalogo.itens) {
+    if (!ids.has(item.visivel.id)) continue;
+    const chave = catalogo.versaoCatalogo + ':' + item.visivel.id;
+    let comecoFormatado = resumos.get(chave);
+    if (comecoFormatado === undefined || item.bruto.temVariaveis) {
+      comecoFormatado = item.bruto.formato === 'html' ? resumoFormatado(montarPreviewFormatado(item.bruto, agora)) : null;
+      if (!item.bruto.temVariaveis) {
+        resumos.set(chave, comecoFormatado);
+        if (resumos.size > 100) resumos.delete(resumos.keys().next().value);
+      }
+    }
+    lista.push({ id: item.visivel.id, comecoFormatado });
+  }
+  return { ok: true, versaoCatalogo: catalogo.versaoCatalogo, resumos: lista };
 }
 
 // ---------------------------------------------------------------------------
@@ -308,6 +369,7 @@ async function gravarPessoal(caminhos, novoConteudo, conteudoAnterior) {
   try {
     await fsp.writeFile(temporario, novoConteudo, 'utf8');
     await fsp.rename(temporario, caminhos.pessoalYml);
+    invalidarCatalogo(caminhos);
   } catch (erro) {
     await fsp.rm(temporario, { force: true }).catch(() => {});
     throw erro;
@@ -553,6 +615,8 @@ module.exports = {
   ARQUIVO_PESSOAL,
   CATEGORIA_PESSOAL,
   carregarBiblioteca,
+  lerDetalhes,
+  lerResumos,
   prepararCopia,
   prepararInsercao,
   prepararCampos,

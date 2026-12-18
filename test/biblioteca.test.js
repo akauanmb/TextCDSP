@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { criarCaminhos } = require('../src/main/caminhos');
 const { PESSOAL_INICIAL } = require('../src/main/motor');
-const { carregarBiblioteca, prepararCopia, salvarPessoal, excluirPessoal, corrigirSimbolosPessoais, alternarFavorito } = require('../src/main/biblioteca');
+const { carregarBiblioteca: listarBiblioteca, prepararCopia, salvarPessoal, excluirPessoal, corrigirSimbolosPessoais, alternarFavorito } = require('../src/main/biblioteca');
 const { lerPessoais } = require('../src/shared/pessoais');
 const { filtrarSnippets } = require('../src/shared/busca');
 
@@ -790,3 +790,5 @@ test('favoritos: arquivo de favoritos danificado não impede salvar um atalho e 
   assert.equal((await salvarPessoal(a.caminhos, { operacao: 'editar', triggerOriginal: '/ola', trigger: '/oi', label: 'S', texto: 'x' })).ok, true);
   assert.equal(fs.readFileSync(a.caminhos.favoritos, 'utf8'), '{ quebrado');
 });
+
+function carregarBiblioteca(caminhos, opcoes = {}) { return listarBiblioteca(caminhos, { ...opcoes, detalhada: true }); }

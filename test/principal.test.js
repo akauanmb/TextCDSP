@@ -112,7 +112,7 @@ test('janelaPrincipal.js: só os canais da Biblioteca, das Configurações e da 
   const codigo = ler('src', 'main', 'janelaPrincipal.js');
   assert.deepEqual(canaisDe(codigo, /ipcMain\.handle\('([^']+)'/g), [
     'atualizacao:analisar', 'atualizacao:instalar',
-    'biblioteca:campos', 'biblioteca:copiar', 'biblioteca:corrigir-simbolos', 'biblioteca:inserir', 'biblioteca:listar', 'config:ler', 'config:salvar', 'favoritos:alternar', 'favoritos:limpar', 'fonte:escolher', 'fonte:testar',
+    'biblioteca:campos', 'biblioteca:copiar', 'biblioteca:corrigir-simbolos', 'biblioteca:detalhes', 'biblioteca:inserir', 'biblioteca:listar', 'config:ler', 'config:salvar', 'favoritos:alternar', 'favoritos:limpar', 'fonte:escolher', 'fonte:testar',
     'janela:minimizar-para-icone', 'janela:minimizar-para-painel', 'oficial:ajustes', 'oficial:ler', 'oficial:remover', 'oficial:restaurar', 'oficial:salvar', 'ordem:mover', 'ordem:restaurar',
     'pastas:listar-removidas', 'pastas:preparar-remocao', 'pastas:remover', 'pastas:restaurar', 'pastas:restaurar-todas',
     'perfil:ler', 'perfil:salvar',
