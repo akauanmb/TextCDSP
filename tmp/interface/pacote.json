@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "versao": "0.9.27",
+  "arquivosComparados": [
+    "src/shared/listaVirtual.js",
+    "src/shared/cargaCompartilhada.js",
+    "src/renderer/comum/listaVirtual.js",
+    "src/renderer/principal/biblioteca.js",
+    "src/renderer/principal/perfil.js",
+    "src/renderer/principal/meuUso.js",
+    "src/renderer/rapido/rapido.js",
+    "src/renderer/principal/index.html",
+    "src/renderer/rapido/index.html",
+    "src/renderer/principal/estilo.css",
+    "src/renderer/rapido/estilo.css"
+  ],
+  "bytes": 203355785,
+  "sha256": "af07b4d36c639c82a5f7bc841305022ff3fa9d7f19009ee244614fca8198cb7c"
+}

@@ -1,0 +1,36 @@
+{
+  "etapa": "antes",
+  "medidas": [
+    {
+      "quantidade": 1000,
+      "renderMs": [
+        96.8,
+        79.7,
+        128.1
+      ],
+      "tecladoCincoMovimentosMs": 687.8,
+      "linhasAdicionadasAoMover": 5000,
+      "primeiraLinhaMantida": false,
+      "nosDOM": 1000,
+      "nosDOMAposRolar": 1000,
+      "totalResultados": "1000 resultados",
+      "leiturasAoAplicarPerfil": 2
+    },
+    {
+      "quantidade": 5000,
+      "renderMs": [
+        318.8,
+        364.2,
+        526.8
+      ],
+      "tecladoCincoMovimentosMs": 2515.7,
+      "linhasAdicionadasAoMover": 25000,
+      "primeiraLinhaMantida": false,
+      "nosDOM": 5000,
+      "nosDOMAposRolar": 5000,
+      "totalResultados": "5000 resultados",
+      "leiturasAoAplicarPerfil": 2
+    }
+  ],
+  "metodo": "Três buscas e cinco movimentos por teclado por tamanho; mede JS/DOM com layout forçado, sem somar a espera pelos quadros. Dados fictícios, mesmo tamanho de janela."
+}

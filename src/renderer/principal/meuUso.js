@@ -3,7 +3,7 @@
 (function () {
   const { api, $, el, secaoAtiva, aoMudarSecao } = window.CDSPComum;
   const { pesquisarSnippets, origemDoSnippet } = window.CDSPBusca;
-  let dados = { recentes: [], maisUtilizados: [] }, aba = 'recentes', ocupado = false, pedidoCarga = 0, limpeza = null;
+  let dados = { recentes: [], maisUtilizados: [] }, aba = 'recentes', ocupado = false, limpeza = null;
   const data = valor => new Date(valor).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   function mensagem(texto) { $('uso-mensagem').textContent = texto || ''; }
   function render() {
@@ -17,27 +17,28 @@
     $('uso-frequentes').tabIndex = aba === 'maisUtilizados' ? 0 : -1;
     $('uso-resultados').setAttribute('aria-labelledby', aba === 'recentes' ? 'uso-recentes' : 'uso-frequentes');
     $('uso-resumo').textContent = `${visiveis.length} ${visiveis.length === 1 ? 'item' : 'itens'}${aba === 'recentes' ? ' · Até 50 snippets distintos' : ''}`;
-    const foco = document.activeElement.closest?.('[data-uso-id]');
-    const focoId = foco?.dataset.usoId, focoAcao = document.activeElement.dataset?.acaoUso;
-    $('uso-lista').replaceChildren(...visiveis.map(i => {
+    listaVirtual.definir(visiveis.map(i => ({ ...i, aproximada: Boolean(correspondencias.get(i.id)?.aproximada) })), { mensagemVazia: $('uso-busca').value.trim() ? 'Nenhum item encontrado nesta lista.' : 'Nenhum uso registrado nesta lista.' });
+  }
+  const listaVirtual = window.CDSPListaVirtual.criar({
+    raiz: $('uso-lista'), chave: i => i.id, estimar: () => 155,
+    assinar: i => JSON.stringify([i, aba, ocupado]),
+    criarVazio: texto => el('li', { texto }),
+    criarNo: i => {
       const origem = origemDoSnippet(i);
       const botao = (nome, acao, principal = false) => el('button', { type: 'button', 'data-acao-uso': acao, classe: principal ? 'principal' : '', disabled: ocupado || (acao === 'inserir' && !i.podeInserir), aoClicar: () => agir(i, acao) }, nome);
       return el('li', { 'data-uso-id': i.id }, el('h2', { texto: i.label || i.trigger }),
         el('div', { classe: 'uso-origem' }, el('code', { texto: i.trigger }), el('span', { classe: `marcador-origem ${origem.tipo}`, texto: origem.rotulo }), el('span', { texto: origem.caminho })),
         el('p', { classe: 'uso-dados', texto: aba === 'recentes' ? 'Último uso: ' + data(i.ultimoUso) : i.total + (i.total === 1 ? ' uso' : ' usos') + ' · Último: ' + data(i.ultimoUso),
           title: `${i.copias} ${i.copias === 1 ? 'cópia' : 'cópias'}, ${i.insercoes} ${i.insercoes === 1 ? 'inserção' : 'inserções'}` }),
-        correspondencias.get(i.id)?.aproximada ? el('span', { classe: 'correspondencia-aproximada', texto: 'Correspondência aproximada' }) : null,
+        i.aproximada ? el('span', { classe: 'correspondencia-aproximada', texto: 'Correspondência aproximada' }) : null,
         el('div', { classe: 'uso-acoes' }, botao(i.precisaPreencher ? 'Preencher e inserir' : 'Inserir', 'inserir', true), botao('Copiar', 'copiar'), botao('Abrir na Biblioteca', 'abrir')));
-    }));
-    if (!visiveis.length) $('uso-lista').append(el('li', { texto: $('uso-busca').value.trim() ? 'Nenhum item encontrado nesta lista.' : 'Nenhum uso registrado nesta lista.' }));
-    if (focoId && focoAcao) [...$('uso-lista').querySelectorAll('[data-uso-id]')].find(n => n.dataset.usoId === focoId)?.querySelector(`[data-acao-uso="${focoAcao}"]`)?.focus();
-  }
-  async function carregar(preservarMensagem = false) {
-    const pedido = ++pedidoCarga;
-    try {
-      const r = await api.listarUso(); if (pedido !== pedidoCarga) return;
-      dados = r; if (r.erro || !preservarMensagem) mensagem(r.erro); render();
-    } catch { mensagem('Não foi possível carregar Meu uso. Tente abrir a seção novamente.'); }
+    }
+  });
+  const cargaUso = window.CDSPCargaCompartilhada.criar({ ler: () => api.listarUso(), aplicar: (r, pedido) => {
+    dados = r; if (r.erro || !pedido.preservarMensagem) mensagem(r.erro); render();
+  } });
+  function carregar(preservarMensagem = false) {
+    return cargaUso.carregar({ preservarMensagem }).catch(() => mensagem('Não foi possível carregar Meu uso. Tente abrir a seção novamente.'));
   }
   async function agir(item, acao) {
     if (ocupado) return;
@@ -93,9 +94,10 @@
     finally { $('uso-confirmar-sim').disabled = false; }
   });
   api.aoMudarUso(() => {
+    cargaUso.invalidar();
     if (secaoAtiva() === 'meu-uso' && !ocupado) carregar();
     if (secaoAtiva() === 'configuracoes') carregarResumo();
   });
-  api.aoMudar(() => { if (secaoAtiva() === 'meu-uso' && !ocupado) carregar(); });
+  api.aoMudar(() => { cargaUso.invalidar(); if (secaoAtiva() === 'meu-uso' && !ocupado) carregar(); });
   aoMudarSecao(secao => { if (secao === 'meu-uso') carregar(); if (secao === 'configuracoes') carregarResumo(); });
 })();

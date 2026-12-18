@@ -66,7 +66,7 @@ app.whenReady().then(async () => {
         await clicar(w, '#alternar-favoritos');
         assert.equal(await avaliar(w, () => document.querySelector('#favoritos').hidden), true);
         assert.equal(await contar(), 0);
-        await mudar(w, 'busca', 'Ministerio Publico'); assert.equal(await contar(), 50);
+        await mudar(w, 'busca', 'Ministerio Publico'); assert.equal(await avaliar(w, () => Number(document.querySelector('#resultados').dataset.totalItens)), 50); assert((await contar()) < 20);
         assert(await avaliar(w, () => document.querySelector('#total-resultados').textContent.startsWith('50 de ')));
         await mudar(w, 'busca', '   '); assert.equal(await contar(), 0);
         assert.equal(await avaliar(w, () => document.querySelector('#total-resultados').textContent), '');
@@ -141,7 +141,7 @@ app.whenReady().then(async () => {
         await clicar(w, '#abrir-filtros'); await clicar(w, '#filtros-limpar');
         assert.equal(await avaliar(w, () => document.querySelector('#busca').value), 'Minsterio Publico');
         assert.equal(await avaliar(w, () => document.querySelector('#quantidade-filtros').hidden), true);
-        assert.equal(await contar(), 50);
+        assert.equal(await avaliar(w, () => Number(document.querySelector('#resultados').dataset.totalItens)), 50); assert((await contar()) < 20);
         await mudar(w, 'busca', ''); assert.equal(await contar(), 0);
         verificacoes.push('rapido: Limpar fecha a tela, remove condições e preserva texto da busca; consulta vazia volta ao repouso');
 

@@ -105,8 +105,11 @@
   let confirmandoLimparFavoritos = false;
   let mensagem = { texto: '', tipo: '' };
   let consultaUso = null;
-  let snippetsPerfil = [], arvoreCompleta = [];
+  let snippetsPerfil = [], arvoreCompleta = [], assinaturaArvore = null, assinaturaDados = null, assinaturaConteudo = null, assinaturaSetores = null;
   function montarArvorePerfil() {
+    const assinatura = JSON.stringify([assinaturaConteudo, dados.favoritos, dados.ordem, dados.pastasOficiais, dados.perfil?.setores, Boolean(consultaUso)]);
+    if (assinatura === assinaturaArvore) return;
+    assinaturaArvore = assinatura;
     arvoreCompleta = montarArvore(dados.snippets, dados.favoritos || [], dados.ordem || {}, dados.pastasOficiais || []);
     if (consultaUso) { arvore = arvoreCompleta; return; }
     arvore = montarArvore(snippetsPerfil, dados.favoritos || [], dados.ordem || {},
@@ -226,16 +229,31 @@
     }, s.favorito ? '★' : '☆');
   }
 
+  const listaVirtual = window.CDSPListaVirtual.criar({ raiz: $('lista'), chave: l => l.chave,
+    estimar: l => l.no.tipo === 'snippet' ? 85 : 44,
+    assinar: l => JSON.stringify([l.no.tipo, l.nivel, modoBusca, podeArrastar(l), l.no.nome, l.no.snippet?.label,
+      l.no.snippet?.trigger, l.no.snippet?.categoria, l.no.snippet?.origem, Boolean(l.correspondencia?.aproximada)]),
+    criarNo: criarItem, obterAtivo: () => cursor, obterFixos: () => arrastando ? [arrastando.chave] : [],
+    criarVazio: texto => el('li', { classe: 'vazio-lista', role: 'presentation', texto }),
+    atualizarNo: (no, l) => {
+      const atributo = (k, v) => { if (no.getAttribute(k) !== String(v)) no.setAttribute(k, String(v)); };
+      atributo('aria-selected', l.chave === cursor); atributo('aria-posinset', l.posicao); atributo('aria-setsize', l.tamanho);
+      if (l.no.tipo !== 'snippet') atributo('aria-expanded', Boolean(l.aberto));
+      const item = l.no.snippet || l.no, estrela = no.querySelector('button.estrela');
+      if (estrela) {
+        const nome = item.trigger || item.nome, acao = item.favorito ? `Tirar ${nome} dos favoritos` : `Favoritar ${nome}`;
+        if (estrela.textContent !== (item.favorito ? '★' : '☆')) estrela.textContent = item.favorito ? '★' : '☆';
+        estrela.classList.toggle('favorito', Boolean(item.favorito)); estrela.setAttribute('aria-pressed', String(Boolean(item.favorito)));
+        estrela.setAttribute('aria-label', acao); estrela.title = acao + ' (Ctrl+D)';
+      }
+      const total = no.querySelector('.no-total'); if (total && total.textContent !== String(l.no.total)) total.textContent = String(l.no.total);
+      const seta = no.querySelector('.seta'); if (seta) seta.textContent = l.aberto ? '▾' : '▸';
+    } });
+  let ultimoCursorRenderizado = null;
   function renderLista() {
-    const lista = $('lista');
-    lista.replaceChildren();
-    if (linhas.length === 0) {
-      lista.append(el('li', { classe: 'vazio-lista', role: 'presentation', texto: dados.snippets.length === 0 ? 'Nenhum snippet ainda.' : 'Nenhum snippet encontrado.' }));
-      return;
-    }
-    for (const linha of linhas) lista.append(criarItem(linha));
-    const atual = lista.querySelector('[aria-selected="true"]');
-    if (atual) atual.scrollIntoView({ block: 'nearest' });
+    listaVirtual.definir(linhas, { garantir: cursor !== ultimoCursorRenderizado ? cursor : null,
+      mensagemVazia: dados.snippets.length === 0 ? 'Nenhum snippet ainda.' : 'Nenhum snippet encontrado.' });
+    ultimoCursorRenderizado = cursor;
   }
 
   function renderRodape() {
@@ -290,6 +308,9 @@
     } else {
       linhas = linhasVisiveis(arvore, (chave) => abertos.has(chave));
     }
+    const totais = new Map(), posicoes = new Map();
+    for (const l of linhas) totais.set(l.paiChave, (totais.get(l.paiChave) || 0) + 1);
+    for (const l of linhas) { l.posicao = (posicoes.get(l.paiChave) || 0) + 1; posicoes.set(l.paiChave, l.posicao); l.tamanho = totais.get(l.paiChave); }
     $('total-resultados').textContent = modoBusca ? `${linhas.length} ${linhas.length === 1 ? 'resultado' : 'resultados'}` : '';
   }
 
@@ -440,6 +461,16 @@
   // Arrastar só começa pela alça: o resto da linha continua clicável como sempre.
   let arrasteDaAlca = false;
   let arrastando = null; // { chave, pai }
+  let quadroArraste = null, passoArraste = 0;
+  function pararRolagemArraste() {
+    passoArraste = 0; if (quadroArraste !== null) cancelAnimationFrame(quadroArraste); quadroArraste = null;
+  }
+  function rolarArraste() {
+    quadroArraste = null;
+    if (!arrastando || !passoArraste) return;
+    $('lista').scrollTop += passoArraste; listaVirtual.atualizar();
+    quadroArraste = requestAnimationFrame(rolarArraste);
+  }
   const linhaDoEvento = (evento) => {
     const li = evento.target instanceof Element ? evento.target.closest('li[data-chave]') : null;
     return li ? { li, linha: linhas.find((l) => l.chave === li.dataset.chave) } : null;
@@ -466,6 +497,11 @@
     achado.li.classList.add('arrastando');
   });
   $('lista').addEventListener('dragover', (e) => {
+    if (arrastando) {
+      const visor = $('lista').getBoundingClientRect();
+      passoArraste = e.clientY < visor.top + 32 ? -12 : e.clientY > visor.bottom - 32 ? 12 : 0;
+      if (passoArraste && quadroArraste === null) quadroArraste = requestAnimationFrame(rolarArraste);
+    }
     const achado = linhaDoEvento(e);
     if (!arrastando || !achado || !achado.linha) return;
     const { li, linha } = achado;
@@ -480,6 +516,7 @@
     }
   });
   $('lista').addEventListener('drop', (e) => {
+    pararRolagemArraste();
     const achado = linhaDoEvento(e);
     if (!arrastando || !achado || !achado.linha) return;
     e.preventDefault();
@@ -490,10 +527,12 @@
     moverLinha(chave, achado.linha.chave, depois);
   });
   $('lista').addEventListener('dragend', () => {
+    pararRolagemArraste();
     arrastando = null;
     arrasteDaAlca = false;
     limparMarcas();
   });
+  $('lista').addEventListener('dragleave', e => { if (!$('lista').contains(e.relatedTarget)) pararRolagemArraste(); });
 
   // Setas para cima e para baixo percorrem as linhas visíveis.
   function mover(passo) {
@@ -1126,16 +1165,27 @@
   // Carga de dados
   // ---------------------------------------------------------------------
 
-  async function recarregar({ selecionarTrigger, origem = 'pessoal' } = {}) {
+  const cargaBiblioteca = window.CDSPCargaCompartilhada.criar({ ler: () => api.listar(), aplicar: aplicarDados });
+  function recarregar(pedido = {}) { return cargaBiblioteca.carregar(pedido); }
+  function aplicarDados(novosDados, { selecionarTrigger, origem = 'pessoal' } = {}) {
     const anterior = selecionado();
-    const novosDados = await api.listar();
-    if (novosDados.versaoCatalogo !== dados.versaoCatalogo) detalhes.clear();
+    const conteudo = novosDados.versaoCatalogo === undefined ? JSON.stringify(novosDados.snippets) : novosDados.versaoCatalogo;
+    const setores = JSON.stringify(novosDados.perfil?.setores || []);
+    const assinatura = JSON.stringify([conteudo, novosDados.favoritos, novosDados.ordem, novosDados.pastasOficiais, novosDados.perfil,
+      novosDados.erroPessoal, novosDados.erroOrdem, novosDados.simbolosComDefeito]);
+    const mesmos = assinaturaDados === assinatura, mesmoConteudo = assinaturaConteudo === conteudo, mesmosSetores = assinaturaSetores === setores;
+    assinaturaDados = assinatura; assinaturaConteudo = conteudo; assinaturaSetores = setores;
+    if (mesmoConteudo) {
+      const novos = new Map(novosDados.snippets.map(s => [s.id, s]));
+      for (const s of dados.snippets) s.favorito = novos.get(s.id)?.favorito;
+      novosDados = { ...novosDados, snippets: dados.snippets };
+    } else { detalhes.clear(); numeroDetalhe++; detalheEmCarga = null; erroDetalhe = null; }
     for (const s of novosDados.snippets) if (s.temVariaveis) detalhes.delete(s.id);
-    numeroDetalhe++; detalheEmCarga = null; erroDetalhe = null;
     dados = novosDados;
-    snippetsPerfil = window.CDSPPerfil.selecionar(dados.snippets, dados.perfil);
+    if (mesmos && !selecionarTrigger) { renderRodape(); if (anterior?.temVariaveis && !formulario && !preenchendo) { detalhes.delete(anterior.id); renderPainel(); } return; }
+    if (!mesmoConteudo || !mesmosSetores) snippetsPerfil = window.CDSPPerfil.selecionar(dados.snippets, dados.perfil);
     const filtro = $('filtro-pasta'), pastaAnterior = filtro.value;
-    filtro.replaceChildren(el('option', { value: '', texto: 'Todas as pastas' }), ...listarPastas(snippetsPerfil).map(p => el('option', { value: p, texto: p.split('/').join(' › ') })));
+    if (!mesmoConteudo || !mesmosSetores) filtro.replaceChildren(el('option', { value: '', texto: 'Todas as pastas' }), ...listarPastas(snippetsPerfil).map(p => el('option', { value: p, texto: p.split('/').join(' › ') })));
     filtro.value = [...filtro.options].some(o => o.value === pastaAnterior) ? pastaAnterior : '';
     filtro.title = filtro.selectedOptions[0].textContent;
     filtrosUI.atualizar({ reconciliar: true });
@@ -1211,7 +1261,14 @@
     // Com o formulário de preenchimento aberto, o Enter de um botão é do botão.
     if (preenchendo && tag === 'BUTTON') return;
 
-    if ((evento.key === 'ArrowDown' || evento.key === 'ArrowUp') && evento.altKey) {
+    if (['Home', 'End', 'PageDown', 'PageUp'].includes(evento.key) && tag !== 'INPUT' && tag !== 'BUTTON') {
+      evento.preventDefault();
+      const salto = Math.max(1, Math.floor($('lista').clientHeight / 85));
+      const atual = Math.max(0, indiceDoCursor());
+      const i = evento.key === 'Home' ? 0 : evento.key === 'End' ? linhas.length - 1
+        : Math.min(Math.max(atual + (evento.key === 'PageDown' ? salto : -salto), 0), linhas.length - 1);
+      if (linhas[i]) irParaChave(linhas[i].chave);
+    } else if ((evento.key === 'ArrowDown' || evento.key === 'ArrowUp') && evento.altKey) {
       // Alt+↑ e Alt+↓: sobe ou desce o item marcado entre os vizinhos (ordem manual, Marco 22).
       evento.preventDefault();
       moverComTeclado(evento.key === 'ArrowDown' ? 1 : -1);
@@ -1251,6 +1308,7 @@
   $('faixa-arquivo-abrir').addEventListener('click', abrirArquivo);
   $('faixa-simbolos-corrigir').addEventListener('click', () => corrigirSimbolos());
   api.aoMudar(() => {
+    cargaBiblioteca.invalidar();
     recarregar().catch(() => {});
   });
 
@@ -1275,9 +1333,11 @@
   }
   $('restaurar-busca-uso').addEventListener('click', () => { restaurarConsultaUso(); $('busca').focus(); });
   window.CDSPComum.aoMudarSecao(secao => { if (secao !== 'biblioteca') restaurarConsultaUso(); });
-  window.CDSPBiblioteca = { abrirComPerfil: async () => {
+  window.CDSPBiblioteca = { abrirComPerfil: async perfilAplicado => {
     await cargaInicial;
-    await recarregar();
+    // A notificação pode ter terminado antes da resposta do salvamento.
+    const normalizar = window.CDSPPerfil.normalizar;
+    if (!perfilAplicado || JSON.stringify(normalizar(dados.perfil)) !== JSON.stringify(normalizar(perfilAplicado))) await recarregar();
     irParaSecao('biblioteca');
     if (!formulario && !preenchendo) $('busca').focus();
   }, abrirDoUso: async (id, preencher = false) => {
@@ -1293,6 +1353,7 @@
     filtrosUI.limpar();
     for (const c of chavesDosAncestrais(arvore, id)) abertos.add(c);
     marcarSnippet(id); atualizarLista(); irParaSecao('biblioteca');
+    listaVirtual.garantir(chaveDoSnippet(id));
     if (preencher) await abrirPreenchimento(s);
     else $('lista').focus();
     return { ok: true };

@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "verificacoes": [
+    "5.000 resultados lógicos e menos de 30 linhas montadas",
+    "End monta e revela o último resultado sem depender do DOM anterior",
+    "Enter e Ctrl+Enter usam o ID original de um resultado fora da primeira janela",
+    "Home e PageUp/PageDown navegam pela coleção completa",
+    "Botão focado fica preservado durante rolagem, com DOM limitado",
+    "Redimensionamento mantém o descendente ativo acessível",
+    "Alt+seta reordena entre todos os irmãos, incluindo os não montados",
+    "Arraste mantém a origem montada e rola nas bordas do visor",
+    "Mais utilizados virtualiza 5.000 itens e permite chegar ao último",
+    "Painel rápido preserva limite de 50, renderiza a janela visível e navega até o fim",
+    "Tab atravessa a borda da janela virtual sem pular resultados",
+    "Shift+Tab retorna ao resultado anterior mantendo foco no botão",
+    "Limpar busca restaura o bloco de favoritos",
+    "Nenhuma exceção nas duas interfaces"
+  ]
+}

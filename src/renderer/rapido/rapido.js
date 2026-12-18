@@ -18,7 +18,7 @@
   const { valoresIniciais, montarCampos, focarPrimeiro, tratarTeclas, focarAoAtivar } = window.CDSPFormularioCampos;
   const $ = (id) => document.getElementById(id);
 
-  let itens = [], todosItens = [], todasPastas = [], perfil = null, pastaFavoritaAberta = '';
+  let itens = [], todosItens = [], todasPastas = [], perfil = null, assinaturaDados = null, pastaFavoritaAberta = '';
   const P = window.CDSPPerfil;
   let versaoCatalogo, geracaoResumos = 0;
   const resumos = new Map(), resumosTentados = new Set();
@@ -131,7 +131,7 @@
       title: item.label,
       aoClicar: () => {
         selecionadoId = item.id;
-        desenhar();
+        atualizarSelecao();
       },
     },
     el('div', { classe: 'item-texto' },
@@ -205,10 +205,31 @@
     }).catch(() => {}); // A prévia em texto continua disponível; a próxima carga tenta novamente.
   }
 
+  const listasVirtuais = new Map(['resultados', 'favoritos'].map(id => [id, window.CDSPListaVirtual.criar({
+    raiz: $(id), chave: i => i.id, estimar: () => 84,
+    assinar: i => JSON.stringify([i.tipo, i.label, i.trigger, i.categoria, i.comeco, i.podeInserir, i.precisaPreencher, Boolean(i.correspondencia?.aproximada)]),
+    criarNo: linha, obterAtivo: () => selecionadoId,
+    criarVazio: texto => el('li', { classe: 'vazio', role: 'presentation', texto }),
+    aoRenderizar: solicitarResumosVisiveis,
+    atualizarNo: (no, item, indice) => {
+      const resumo = resumos.get(item.id);
+      if (resumo && no._resumoFormatado !== resumo) { no.querySelector('.item-comeco')?.replaceWith(comecoDoItem({ ...item, comecoFormatado: resumo })); no._resumoFormatado = resumo; }
+      no.setAttribute('aria-selected', String(item.id === selecionadoId)); no.setAttribute('aria-posinset', String(indice + 1));
+      no.setAttribute('aria-setsize', $(id).dataset.totalItens);
+      const estrela = no.querySelector('button.estrela');
+      if (estrela) {
+        if (estrela.textContent !== (item.favorito ? '★' : '☆')) estrela.textContent = item.favorito ? '★' : '☆';
+        estrela.classList.toggle('favorito', Boolean(item.favorito)); estrela.setAttribute('aria-pressed', String(Boolean(item.favorito)));
+        estrela.setAttribute('aria-label', `${item.favorito ? 'Tirar dos favoritos' : 'Favoritar'}: ${item.trigger || item.label}`);
+      }
+    } })]));
+  const selecoesRenderizadas = new Map();
   function desenharLista(ul, lista, vazio) {
-    ul.replaceChildren(...(lista.length > 0 ? lista.map(linha) : vazio ? [el('li', { classe: 'vazio', role: 'presentation', texto: vazio })] : []));
-    const marcado = ul.querySelector('[aria-selected="true"]');
-    if (marcado) marcado.scrollIntoView({ block: 'nearest' });
+    listasVirtuais.get(ul.id).definir(lista, { garantir: selecoesRenderizadas.get(ul.id) !== selecionadoId ? selecionadoId : null, mensagemVazia: vazio });
+    selecoesRenderizadas.set(ul.id, selecionadoId);
+  }
+  function atualizarSelecao() {
+    for (const [id, lista] of listasVirtuais) { lista.atualizar(selecionadoId); selecoesRenderizadas.set(id, selecionadoId); }
   }
 
   function desenhar() {
@@ -222,12 +243,14 @@
     $('seta-favoritos').textContent = favoritosExpandidos ? '▾' : '▸';
     $('total-favoritos').textContent = String(favoritos.length);
     $('favoritos').hidden = !favoritosExpandidos;
-    desenharLista($('favoritos'), favoritos, 'Nenhum favorito. Busque um atalho e clique na estrela (☆) dele.');
+    $('bloco-favoritos').hidden = buscando();
+    document.body.classList.toggle('buscando', buscando());
     const texto = $('busca').value.trim(), ativo = buscando(), consulta = consultarResultados(), encontrados = consulta.lista;
     // Com texto na busca, o bloco dos favoritos some e os resultados ocupam o espaço dele (classe "buscando").
     $('bloco-favoritos').hidden = ativo;
     document.body.classList.toggle('buscando', ativo);
     desenharLista($('resultados'), encontrados, ativo ? 'Nenhum snippet encontrado.' : '');
+    desenharLista($('favoritos'), favoritos, 'Nenhum favorito. Busque um atalho e clique na estrela (☆) dele.');
     const total = consulta.total;
     $('total-resultados').textContent = ativo ? `${encontrados.length < total ? `${encontrados.length} de ` : ''}${total} ${total === 1 ? 'resultado' : 'resultados'}` : '';
     if (pasta && !texto && filtros.quantidade() === 1) $('total-resultados').textContent = `${total} snippet(s) nesta pasta e subpastas`;
@@ -411,7 +434,7 @@
     const atual = lista.findIndex((i) => i.id === selecionadoId);
     const novo = atual === -1 ? 0 : Math.min(Math.max(atual + passo, 0), lista.length - 1);
     selecionadoId = lista[novo].id;
-    desenhar();
+    atualizarSelecao();
   }
 
   // ---------------------------------------------------------------------
@@ -425,28 +448,32 @@
       || (pastaFavoritaAberta && (p.pasta === pastaFavoritaAberta || p.pasta.startsWith(pastaFavoritaAberta + '/')))
       || favoritos.some(f => f.tipo === 'pasta' && f.pasta === p.pasta));
   }
-  async function carregar() {
-    try {
-      const dados = await api.listar();
-      if (dados.versaoCatalogo !== versaoCatalogo) resumos.clear();
-      versaoCatalogo = dados.versaoCatalogo; geracaoResumos++; resumosTentados.clear();
-      todosItens = dados.itens || [];
-      for (const item of todosItens) if (resumos.has(item.id) && !item.resumoDinamico) item.comecoFormatado = resumos.get(item.id);
-      perfil = dados.perfil;
-      favoritos = dados.favoritos || [];
-      todasPastas = dados.pastas || [];
-      atualizarEscopo();
-      const resumo = P.resumo(perfil), padrao = P.normalizar(perfil);
-      $('perfil-resumo-rapido').textContent = padrao.setores.length ? `${padrao.setores.length} setor(es)` : padrao.funcao;
-      $('perfil-resumo-rapido').title = resumo;
-      $('perfil-resumo-rapido').hidden = !padrao.setores.length && padrao.funcao === 'Geral';
-      favoritosExpandidos = dados.favoritosExpandidos === true;
-      filtros.atualizar();
-    } catch {
-      mensagem('Não foi possível carregar os snippets. Abra o TextCDSP completo.', 'erro');
+  const cargaPainel = window.CDSPCargaCompartilhada.criar({ ler: () => api.listar(), aplicar: aplicarDados });
+  function carregar() { return cargaPainel.carregar().catch(() => mensagem('Não foi possível carregar os snippets. Abra o TextCDSP completo.', 'erro')); }
+  function aplicarDados(dados) {
+    const assinatura = JSON.stringify([dados.versaoCatalogo === undefined ? dados.itens : dados.versaoCatalogo, dados.favoritos,
+      dados.pastas, dados.perfil, dados.favoritosExpandidos]);
+    if (assinatura === assinaturaDados && favoritosExpandidos === (dados.favoritosExpandidos === true)) {
+      for (const item of todosItens) if (item.resumoDinamico) { resumos.delete(item.id); resumosTentados.delete(item.id); }
+      solicitarResumosVisiveis(); return;
     }
+    assinaturaDados = assinatura;
+    if (dados.versaoCatalogo !== versaoCatalogo) resumos.clear();
+    versaoCatalogo = dados.versaoCatalogo; geracaoResumos++; resumosTentados.clear();
+    todosItens = dados.itens || [];
+    for (const item of todosItens) if (resumos.has(item.id) && !item.resumoDinamico) item.comecoFormatado = resumos.get(item.id);
+    perfil = dados.perfil;
+    favoritos = dados.favoritos || [];
+    todasPastas = dados.pastas || [];
+    atualizarEscopo();
+    const resumo = P.resumo(perfil), padrao = P.normalizar(perfil);
+    $('perfil-resumo-rapido').textContent = padrao.setores.length ? `${padrao.setores.length} setor(es)` : padrao.funcao;
+    $('perfil-resumo-rapido').title = resumo;
+    $('perfil-resumo-rapido').hidden = !padrao.setores.length && padrao.funcao === 'Geral';
+    favoritosExpandidos = dados.favoritosExpandidos === true;
+    filtros.atualizar();
     const lista = listaAtiva();
-    if (!lista.some((i) => i.id === selecionadoId)) selecionadoId = lista.length > 0 ? lista[0].id : null;
+    if (!lista.some(i => i.id === selecionadoId)) selecionadoId = lista.length > 0 ? lista[0].id : null;
     desenhar();
   }
 
@@ -486,15 +513,23 @@
     const pasta = pastas.find(p => p.pasta === filtros.valores().pasta); if (pasta) favoritar(pasta);
   });
 
-  $('busca').addEventListener('keydown', (e) => {
+  function navegarLista(e) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       mover(e.key === 'ArrowDown' ? 1 : -1);
-    } else if (e.key === 'Enter') {
+    } else if (['Home', 'End', 'PageDown', 'PageUp'].includes(e.key) && e.target.tagName !== 'INPUT') {
+      e.preventDefault();
+      const lista = listaAtiva(), atual = Math.max(0, lista.findIndex(i => i.id === selecionadoId));
+      const visor = $(buscando() ? 'resultados' : 'favoritos'), passo = Math.max(1, Math.floor(visor.clientHeight / 84));
+      const indice = e.key === 'Home' ? 0 : e.key === 'End' ? lista.length - 1 : Math.min(lista.length - 1, Math.max(0, atual + (e.key === 'PageDown' ? passo : -passo)));
+      selecionadoId = lista[indice]?.id || null; atualizarSelecao();
+    } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
       e.preventDefault();
       agirNoMarcado();
     }
-  });
+  }
+  $('busca').addEventListener('keydown', navegarLista);
+  for (const id of ['resultados', 'favoritos']) { $(id).tabIndex = 0; $(id).addEventListener('keydown', navegarLista); }
 
   $('alternar-favoritos').addEventListener('click', () => {
     favoritosExpandidos = !favoritosExpandidos;
@@ -534,6 +569,7 @@
   });
 
   api.aoMudarPerfil?.(() => {
+    cargaPainel.invalidar();
     pastaFavoritaAberta = '';
     carregar();
   });

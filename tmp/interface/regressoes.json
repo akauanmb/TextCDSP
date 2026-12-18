@@ -1,0 +1,172 @@
+{
+  "ok": true,
+  "resultados": [
+    {
+      "arquivo": "perfis/resultado.json",
+      "ok": true,
+      "verificacoes": [
+        "Meu perfil seleciona múltiplos subsetores e função; lembrar restaura em nova instância",
+        "Biblioteca e painel aplicam união de Medicamentos/Terapias, preservam comuns e pessoais e toleram erros",
+        "Abrir origem de pasta favorita ou item de Meu uso fora do perfil preserva e restaura o contexto anterior",
+        "Favoritos de snippet e pasta de outro setor permanecem acessíveis, na ordem original; HTML e cópia intactos",
+        "Limpar filtros encerra acesso à pasta favorita externa e retoma o escopo do perfil",
+        "Toda a CDSP reabre acervo; desmarcar lembrar remove preferência anterior; pedido inválido recusado",
+        "Aplicar perfil com ou sem lembrar abre a Biblioteca automaticamente, com a seleção já aplicada",
+        "Seleção temporária funciona na sessão e não reaparece em nova instância",
+        "Falha ao salvar mantém Meu perfil aberto e preserva seleção e favoritos",
+        "Resumo discreto do perfil conserva painel utilizável em 280 × 360",
+        "IPC de alteração do perfil recusa outra janela"
+      ]
+    },
+    {
+      "arquivo": "filtros-combinados/resultado.json",
+      "ok": true,
+      "verificacoes": [
+        "rapido: correspondência textual calculada uma vez e reutilizada entre lista, contagens e redesenho",
+        "rapido: inicial vazio, favoritos no bloco próprio e ausência de cards/filtros avançados",
+        "rapido: recolher favoritos não cria resultados; limpar consulta remove lista e contagem",
+        "rapido: pasta explícita mostra conteúdo; Todas as pastas e recarga voltam ao estado vazio",
+        "rapido: resultados e rodapé acessíveis em 360 × 470 e 280 × 360, sem controles cortados",
+        "rapido: retorno ao repouso não duplica favoritos nos resultados",
+        "rapido: rascunho não altera resultados ou contador; Cancelar descarta escolhas",
+        "rapido: Aplicar combina quatro filtros antes do limite e mostra somente contador e Limpar",
+        "rapido: Tab permanece na tela; Esc cancela sem recolher painel nem perder filtros aplicados",
+        "rapido: Limpar fecha a tela, remove condições e preserva texto da busca; consulta vazia volta ao repouso",
+        "rapido: Enter no seletor não insere; Ctrl+Enter aplica; seleção sem resultados mantém contador e pode ser limpa",
+        "rapido: recarga reconcilia aplicados e rascunho separadamente, sem roubar foco ou manter guia ausente",
+        "rapido: formulário de atalho pode abrir durante edição de filtros, descartando só o rascunho",
+        "rapido: tela rolável e Aplicar/Limpar/Cancelar cabem nos dois tamanhos, sem reduzir a lista ao voltar",
+        "principal: correspondência textual calculada uma vez e reutilizada entre lista, contagens e redesenho",
+        "principal: cinco filtros combinados, contagens por identidade, sugestões identificadas e texto seguro",
+        "principal: teclado dos seletores preservado e ação usa ID original depois de filtrar",
+        "principal: remoção individual preserva outras condições, zero resultados não apaga escolhas e limpar restaura navegação",
+        "principal: sem classificação disponível; recarga remove origem indisponível e preserva consulta e demais filtros"
+      ]
+    },
+    {
+      "arquivo": "busca-pastas/resultado.json",
+      "passou": true,
+      "verificacoes": [
+        "rapido: pasta e descendentes antes do limite, contagem e marcador",
+        "rapido: teclado do seletor e ação no resultado filtrado",
+        "rapido: vazio, filtro sem texto, recarga, Prompts e layout",
+        "rapido: exemplos, três alterações, exatos antes de favoritos, aviso e ação no original",
+        "rapido: pasta removida volta a Todas as pastas",
+        "principal: pasta e descendentes antes do limite, contagem e marcador",
+        "principal: teclado do seletor e ação no resultado filtrado",
+        "principal: vazio, filtro sem texto, recarga, Prompts e layout",
+        "principal: exemplos, três alterações, exatos antes de favoritos, aviso e ação no original",
+        "principal: pasta removida volta a Todas as pastas"
+      ],
+      "acoes": [
+        {
+          "canal": "rapido:inserir",
+          "id": "aba"
+        },
+        {
+          "canal": "rapido:inserir",
+          "id": "ministerio"
+        },
+        {
+          "canal": "biblioteca:copiar",
+          "id": "aba",
+          "modo": "texto"
+        },
+        {
+          "canal": "biblioteca:copiar",
+          "id": "ministerio",
+          "modo": "texto"
+        }
+      ]
+    },
+    {
+      "arquivo": "pastas-favoritas/resultado.json",
+      "ok": true,
+      "verificacoes": [
+        "Migração v1 preserva favoritos e ordem; estrela da pasta grava referência v2",
+        "Favoritos expansíveis incluem subpastas e vazias; referência abre origem e não oferece remover original",
+        "Painel abre pastas e subpastas por clique/Enter; inserção usa somente ID do snippet original",
+        "Busca aproximada sem duplicação; pastas favoritas acessíveis no filtro e consulta preservada",
+        "Pasta vazia navegável; desfavoritar pai mantém subpasta e snippets explícitos",
+        "Remover oculta referências; restauração recupera estrutura e favoritos automaticamente",
+        "Navegação cabe no painel mínimo de 280 × 360",
+        "Limpar favoritos preserva originais; nenhuma exceção nas páginas"
+      ]
+    },
+    {
+      "arquivo": "meu-uso/resultado.json",
+      "ok": true,
+      "verificacoes": [
+        "Menu Meu uso abre listas vazias em seção própria, sem controles adicionais na Biblioteca",
+        "Copiar atalho e favoritar não contam; copiar conteúdo preserva HTML e payload nativo e conta uma vez",
+        "Inserção da janela aguarda conclusão real; falha não conta; sucesso conserva formatação nativa",
+        "Ações de Copiar/Inserir da própria seção atualizam uso e preservam a busca local",
+        "Recentes ordena pelo último uso; Mais utilizados por frequência; busca local tolera digitação e mantém as listas",
+        "Abrir na Biblioteca preserva filtros anteriores e não descarta um rascunho de edição aberto",
+        "Preencher e inserir reutiliza o formulário real; cancelar não conta e respostas ficam fora do histórico",
+        "Pessoal renomeado mantém histórico; remover pasta oculta oficiais e restaurar recupera suas quantidades",
+        "Configurações cancela ou limpa listas independentemente, preservando snippets e favoritos",
+        "IPC de Meu uso recusa outra janela; nenhuma exceção nas páginas"
+      ]
+    },
+    {
+      "arquivo": "catalogo/interface.json",
+      "ok": true,
+      "verificacoes": [
+        "Listagem inicial usa somente metadados e não solicita detalhes de itens não selecionados",
+        "Um único detalhe preserva Título 2, fonte, recuo, bordas e igualdade do HTML/payload nativo ao copiar e inserir",
+        "Resposta atrasada de outro tópico não substitui a seleção nem o editor pessoal; HTML original chega sob demanda",
+        "Falha ao buscar detalhes oferece nova tentativa e não reutiliza conteúdo de outra revisão",
+        "Painel solicita resumos apenas dos itens visíveis e mantém negrito/cor dos favoritos",
+        "Canal de detalhes recusa remetente de outra janela"
+      ],
+      "quantidadePedidosDetalhes": 8,
+      "quantidadePedidosResumos": 1
+    },
+    {
+      "arquivo": "ensaio-pastas/resultado.json",
+      "passou": true,
+      "verificacoes": [
+        "Cancelar preserva a pasta e os snippets",
+        "Confirmar remove pasta, subpastas, snippets e atalhos",
+        "Configurações restaura a estrutura e seus snippets",
+        "Cancelar a recuperação em lote mantém as pastas removidas",
+        "Restaurar todas as pastas recupera Pessoal sem desfazer ajustes individuais",
+        "Restaurar snippets conserva as pastas removidas",
+        "Conflito de restauração é mostrado sem sobrescrever conteúdo",
+        "Limpar Favoritos desmarca referências e conserva os snippets"
+      ]
+    }
+  ],
+  "aberturas": [
+    {
+      "ok": true,
+      "caso": "novo",
+      "inicial": "perfil",
+      "reabertura": "meu-uso",
+      "explicita": "configuracoes"
+    },
+    {
+      "ok": true,
+      "caso": "lembrado",
+      "inicial": "biblioteca",
+      "reabertura": "meu-uso",
+      "explicita": "configuracoes"
+    },
+    {
+      "ok": true,
+      "caso": "temporario",
+      "inicial": "perfil",
+      "reabertura": "meu-uso",
+      "explicita": "configuracoes"
+    },
+    {
+      "ok": true,
+      "caso": "corrompido",
+      "inicial": "perfil",
+      "reabertura": "meu-uso",
+      "explicita": "configuracoes"
+    }
+  ],
+  "cenarios": 76
+}

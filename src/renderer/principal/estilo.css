@@ -151,12 +151,14 @@ code { padding: 1px 4px; background: var(--fundo); border-radius: 3px; font-fami
 #lista li { padding: 8px 10px; border-bottom: 1px solid var(--fundo); cursor: pointer; }
 #lista li:last-child { border-bottom: 0; }
 
-.meu-uso { padding: 22px; overflow-y: auto; height: 100%; }
+.meu-uso { padding: 22px; overflow-y: auto; height: 100%; display: flex; flex-direction: column; }
 .meu-uso h1 { margin: 0 0 8px; }
 .uso-abas { display: flex; gap: 6px; margin: 16px 0 10px; }
 .uso-abas [aria-selected="true"] { color: #fff; background: var(--azul); border-color: var(--azul); }
 #uso-busca { max-width: 600px; }
-#uso-lista { list-style: none; padding: 0; margin: 10px 0; }
+#uso-resultados { display: flex; flex: 1 1 auto; min-height: 100px; }
+#uso-lista { list-style: none; padding: 0; margin: 10px 0; width: 100%; overflow-y: auto; overflow-anchor: none; }
+#uso-lista > li.espacador-virtual { padding: 0; margin: 0; border: 0; min-height: 0; pointer-events: none; }
 #uso-lista li { margin-bottom: 10px; padding: 14px; border: 1px solid var(--borda); border-radius: 6px; background: var(--branco); }
 #uso-lista h2 { margin: 0 0 5px; font-size: 16px; }
 .uso-origem { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; color: var(--suave); font-size: 12px; }
@@ -386,3 +388,7 @@ dd { margin: 0; }
 .ajuste-nome { font-weight: 600; }
 .ajuste-estado, .ajuste-motivo { color: var(--suave); font-size: 13px; overflow-wrap: anywhere; }
 #ajustes-mensagem.erro { color: var(--erro); }
+
+/* A rolagem usa alturas medidas e espaçadores fora da árvore acessível. */
+#lista { overflow-anchor: none; }
+#lista > li.espacador-virtual { display: block; padding: 0; margin: 0; border: 0; min-height: 0; pointer-events: none; }

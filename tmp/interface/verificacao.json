@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "node": {
+    "testes": 1124,
+    "falhas": 0,
+    "log": "tmp/testes-interface-final.log"
+  },
+  "electron": {
+    "interface": 12,
+    "regressoes": 76,
+    "total": 88
+  },
+  "build": "0.9.27"
+}

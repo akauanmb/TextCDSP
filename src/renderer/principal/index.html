@@ -53,7 +53,7 @@
             <button id="expandir-todos" type="button">Expandir todos</button>
             <button id="recolher-todos" type="button">Recolher todos</button>
           </div>
-          <ul id="lista" role="tree" aria-label="Snippets"></ul>
+          <ul id="lista" tabindex="0" role="tree" aria-label="Snippets"></ul>
           <button id="novo" type="button" class="principal">Novo atalho pessoal</button>
         </aside>
 
@@ -197,6 +197,9 @@
     </div>
   </div>
 
+  <script src="../../shared/cargaCompartilhada.js"></script>
+  <script src="../../shared/listaVirtual.js"></script>
+  <script src="../comum/listaVirtual.js"></script>
   <script src="../../shared/busca.js"></script>
   <script src="../../shared/classificacaoConteudo.js"></script>
   <script src="../../shared/filtrosBiblioteca.js"></script>
