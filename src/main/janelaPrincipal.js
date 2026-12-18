@@ -53,7 +53,9 @@ const SECOES = Object.freeze(['biblioteca', 'meu-uso', 'perfil', 'configuracoes'
 function criarJanelaPrincipal({ caminhos, log, perfil = criarPerfil({ arquivo: caminhos.perfil, log }), obterConfig, salvarConfig, aplicador, obterAplicadoEm, inserirTexto = async () => ({ ok: false }), versaoApp = '', analisarAtualizacao = async () => ({ situacao: 'erro', mensagem: 'Indisponível.' }), instalarAtualizacao = async () => {}, aoMostrar = () => {}, aoEsconder = () => {}, aoFechar = () => {} }) {
   let janela = null;
   let paginaPronta = false;
-  let ultimaSecao = 'biblioteca'; // a seção pedida por último; é onde uma janela nova abre
+  // Só define o destino da primeira abertura. Reabrir a janela na mesma sessão
+  // preserva a navegação; pedidos explícitos (Configurações, formulário...) prevalecem.
+  let ultimaSecao = perfil.ler().perfil.lembrar ? 'biblioteca' : 'perfil';
 
   const existe = () => janela && !janela.isDestroyed();
 

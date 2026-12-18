@@ -2,6 +2,12 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
+## Tela inicial — 0.9.23 candidata, 18/12/2026
+
+A primeira abertura sem seção explícita mostra Meu perfil se Lembrar função e subsetores estiver desmarcado. Com preferência lembrada, abre Biblioteca. Perfil ausente, temporário de sessão anterior ou arquivo inválido também começa em Meu perfil; arquivo inválido continua preservado. A seção permanece no menu lateral. Reabrir a janela já existente não interrompe a navegação; pedidos explícitos de Biblioteca, Configurações e preenchimento têm prioridade. O início automático com o Windows continua em segundo plano.
+
+Validação: 1.102 testes Node e quatro processos independentes do Electron para perfil novo, lembrado, temporário e corrompido. Cada processo também verifica reabertura na seção atual e abertura explícita de Configurações. Ensaio: `scripts/testes-perfil/abertura.js <caso>`; evidências `tmp/perfis/abertura-*.json`. Instalador candidato: `dist/TextCDSP-Setup-0.9.23.exe`, sem instalação automática ou publicação de Release. Conteúdo e favoritos não foram alterados.
+
 ## Perfis — 0.9.22 candidata, 18/12/2026
 
 Nova seção Meu perfil permite função e seleção múltipla de subsetores. Nenhum selecionado corresponde a Toda a CDSP. A união dos subsetores delimita Biblioteca/painel e suas contagens, combinando-se com consulta e facetas. Conteúdos comuns, pessoais e sem vínculo conhecido permanecem disponíveis. Setor deriva somente da pasta temática principal: subtópico Fora do SUS dentro de Medicamentos continua em Medicamentos. Funções da proposta: Geral, Minutação, Triagem, Correção, Protocolo, Administrativo, Procurador e Gestão; priorizam tipos em resultados de mesma qualidade, depois dos favoritos, sem esconder tipos ou mudar a ordem manual.

@@ -852,7 +852,7 @@ function iniciarAplicativo() {
       log.info('Iniciado com o Windows: sem a janela principal');
       if (configuracao.minimizarParaIcone) iconeFlutuante.mostrar();
     } else {
-      janelaPrincipal.abrir('biblioteca');
+      janelaPrincipal.abrir(); // Meu perfil, ou Biblioteca quando há um perfil lembrado.
     }
 
     // Marco 26: o canal do formulário abre antes do motor, para o primeiro atalho com campos já encontrar quem ouça.
