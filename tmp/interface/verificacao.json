@@ -6,9 +6,9 @@
     "log": "tmp/testes-interface-final.log"
   },
   "electron": {
-    "interface": 12,
+    "interface": 14,
     "regressoes": 76,
-    "total": 88
+    "total": 90
   },
   "build": "0.9.27"
 }

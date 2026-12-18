@@ -27,8 +27,8 @@ Após rolar ao fim, permaneceram oito linhas montadas. A primeira linha foi pres
 
 `npm test`: 1.124 testes aprovados (seis novos sobre alturas variáveis, janela com 10.000 itens, limites, cargas concorrentes, invalidação e recuperação após erro).
 
-`electron scripts/testes-interface/ensaio.js`: 12 cenários aprovados com 5.000 itens: DOM limitado, último resultado, IDs de copiar/inserir, Home/End/PageUp/PageDown, botão focado durante rolagem, redimensionamento, Mais utilizados, painel com 50 resultados lógicos, Tab, Shift+Tab, retorno aos favoritos e ausência de exceções. Eventos sintéticos e preloads reais; sem motor ou clipboard do usuário.
+`electron scripts/testes-interface/ensaio.js`: 14 cenários aprovados com 5.000 itens: DOM limitado, último resultado, IDs de copiar/inserir, Home/End/PageUp/PageDown, botão focado durante rolagem, redimensionamento, reordenação entre todos os irmãos, arraste com rolagem nas bordas, Mais utilizados, painel com 50 resultados lógicos, Tab, Shift+Tab, retorno aos favoritos e ausência de exceções. Eventos sintéticos e preloads reais; sem motor ou clipboard do usuário.
 
-76 cenários de regressão Electron aprovados (88 com os 12 novos): perfis, filtros, favoritos de pastas, busca por pasta, Meu uso, catálogo e remoção/restauração; abertura em processos novos com perfil novo, lembrado, temporário e corrompido. Resultados consolidados em `tmp/interface/regressoes.json`.
+76 cenários de regressão Electron aprovados (90 com os 14 novos): perfis, filtros, favoritos de pastas, busca por pasta, Meu uso, catálogo e remoção/restauração; abertura em processos novos com perfil novo, lembrado, temporário e corrompido. Resultados consolidados em `tmp/interface/regressoes.json`.
 
 Instalador local: `dist/TextCDSP-Setup-0.9.27.exe`, sem instalação automática, push ou publicação de Release. A pendência histórica de imagens em colagem no Docs continua separada desta etapa; não há nova afirmação de fidelidade 1:1.

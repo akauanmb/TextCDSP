@@ -2,19 +2,11 @@
 
 Salvo em 14/12/2026, a pedido do usuário, para continuar em outra sessão.
 
-## Interface virtual — 0.9.27 candidata, 18/12/2026
-
-Etapa 4 concluída: Biblioteca, painel rápido e Meu uso montam somente a janela visível e margem de segurança. Modelo puro em `src/shared/listaVirtual.js`, componente DOM em `src/renderer/comum/listaVirtual.js` e cargas concorrentes em `src/shared/cargaCompartilhada.js`. Biblioteca reutiliza catálogo/árvore quando a revisão e os metadados não mudam. Aplicar perfil compartilha a leitura com a notificação. Favoritos, perfis, busca aproximada, conteúdo nativo, foco, ordem manual e navegação pela coleção completa preservados.
-
-1.124 testes Node, 85 verificações Electron e quatro cenários de abertura aprovados. Com 5.000 resultados fictícios, mediana de atualização 364,2 → 8,7 ms; cinco setas 2.515,7 → 9,5 ms; linhas no DOM 5.000 → 10; leituras ao aplicar perfil 2 → 1. Medições locais de JS/DOM, sem extrapolação para abertura total/memória. Relatório/metodologia em `docs/DESEMPENHO-INTERFACE-2026-12-18.md`; scripts em `scripts/testes-interface/`, evidências em `tmp/interface/`.
-
-Instalador candidato `dist/TextCDSP-Setup-0.9.27.exe`, sem instalação automática, push ou Release. Preservada a pendência histórica de imagens no Docs.
-
 ## Interface — 0.9.27 candidata, 18/12/2026
 
 Etapa 4 concluída: listas virtuais em Biblioteca, painel rápido e Meu uso; reutilização de nós por identidade; foco, âncora de rolagem, alturas variáveis e navegação por teclado preservados. Cargas simultâneas reunidas e dados equivalentes não remontam a interface. A aplicação de perfil evita segunda leitura inclusive quando a notificação termina antes da resposta do salvamento.
 
-1.124 testes Node e 88 cenários Electron aprovados: 12 novos de interface e 76 de regressão de perfis, filtros, favoritos, busca, Meu uso, catálogo, pastas e abertura. Relatório: `docs/DESEMPENHO-INTERFACE-2026-12-18.md`; scripts: `scripts/testes-interface/`; evidências e comparação: `tmp/interface/`. Com 5.000 itens, dez linhas no DOM; cinco movimentos por teclado passaram de 2.515,7 para 13,2 ms na amostra local. Não mede desempenho global do aplicativo.
+1.124 testes Node e 90 cenários Electron aprovados: 14 novos de interface e 76 de regressão de perfis, filtros, favoritos, busca, Meu uso, catálogo, pastas e abertura. Relatório: `docs/DESEMPENHO-INTERFACE-2026-12-18.md`; scripts: `scripts/testes-interface/`; evidências e comparação: `tmp/interface/`. Com 5.000 itens, dez linhas no DOM; cinco movimentos por teclado passaram de 2.515,7 para 13,2 ms na amostra local. Não mede desempenho global do aplicativo.
 
 Instalador candidato `dist/TextCDSP-Setup-0.9.27.exe`, sem instalação automática nem Release. Conteúdo e transporte nativo preservados; a pendência histórica de imagens no Docs permanece.
 
